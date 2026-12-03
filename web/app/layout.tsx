@@ -2,26 +2,20 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 
-// The three faces stand for the three sides of the product: the human
-// document, the engine, and the machine output.
+// Two faces. Archivo carries every word a person reads: its width axis
+// gives the expanded, heavy lettering of a model-shop presentation board
+// for display, and a plain normal width for text. JetBrains Mono is kept
+// for what is literally code, data or a measurement.
 //
 // Self-hosted (app/fonts, OFL-1.1, from Fontsource) rather than
 // next/font/google: that fetches from Google at build time, and a bad
 // response there fails the build — in CI, or on a launch-day deploy.
-// Each file is the latin variable-weight face, covering the same weights
-// the Google import requested.
-const display = localFont({
-  src: "./fonts/bricolage-grotesque-latin-wght-normal.woff2",
-  weight: "200 800",
-  variable: "--font-display",
+const sans = localFont({
+  src: "./fonts/archivo-latin-wdth-normal.woff2",
+  weight: "100 900",
+  variable: "--font-sans",
   display: "swap",
-});
-
-const body = localFont({
-  src: "./fonts/newsreader-latin-wght-normal.woff2",
-  weight: "200 800",
-  variable: "--font-body",
-  display: "swap",
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
 });
 
 const mono = localFont({
@@ -45,7 +39,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    <html lang="en" data-theme="light" className={`${sans.variable} ${mono.variable}`}>
       <body>{children}</body>
     </html>
   );

@@ -3,7 +3,7 @@
  *
  * This is not a renderer — the output pane deliberately shows the raw
  * Markdown, because the raw Markdown is the product. It only marks up
- * enough to rubricate: headings in cinnabar, tables and fences in lapis,
+ * enough to mark structure: headings and tables in basswood, fences in ink,
  * frontmatter and page anchors dimmed.
  */
 

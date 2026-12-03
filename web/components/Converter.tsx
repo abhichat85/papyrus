@@ -77,18 +77,31 @@ export default function Converter() {
     const form = new FormData();
     form.append("file", payload, payload.name);
 
+    // The hero's card model listens for these, so it can show the
+    // structure of the visitor's own file rather than a fixed sample.
+    window.dispatchEvent(new CustomEvent("papyrus:busy", { detail: { name: payload.name } }));
+    let converted: Result | null = null;
+
     try {
       const response = await fetch("/api/convert", { method: "POST", body: form });
       const body = await response.json();
       if (!response.ok) {
         setError(body.error ?? "Conversion failed.");
       } else {
-        setResult(body as Result);
+        converted = body as Result;
+        setResult(converted);
       }
     } catch {
       setError("Could not reach the converter. Check that the engine is running.");
     } finally {
       setBusy(false);
+      window.dispatchEvent(
+        new CustomEvent("papyrus:converted", {
+          detail: converted
+            ? { name: converted.filename, markdown: converted.markdown, recovered: converted.recovered }
+            : null,
+        }),
+      );
     }
   }, []);
 
@@ -282,9 +295,9 @@ export default function Converter() {
           )}
         </div>
 
-        {/* The seam: papyrus is two layers of reed pressed at 90°. Every
-            cinnabar tick is a heading the engine recovered, at its height
-            in the document. Lapis ticks are tables. */}
+        {/* The seam is the Document IR, so it is basswood. Every ink tick is
+            a heading the engine recovered, at its height in the document;
+            the heavier ticks are tables. */}
         <div className="seam" aria-hidden="true">
           {busy && <div className="seam-sweep" />}
           {marks.map((mark, index) => (
@@ -339,19 +352,7 @@ export default function Converter() {
             )}
 
             {result?.headline && view !== "before" && (
-              <p
-                className="mono"
-                style={{
-                  fontSize: "0.72rem",
-                  color: "var(--cinnabar)",
-                  borderLeft: "2px solid var(--cinnabar)",
-                  paddingLeft: "0.6rem",
-                  margin: "0 0 0.9rem",
-                  lineHeight: 1.6,
-                }}
-              >
-                {result.headline}
-              </p>
+              <p className="recovered-line">{result.headline}</p>
             )}
 
             {result && view === "before" && (
