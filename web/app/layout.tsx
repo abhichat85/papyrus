@@ -1,26 +1,32 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, JetBrains_Mono, Newsreader } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
 // The three faces stand for the three sides of the product: the human
 // document, the engine, and the machine output.
-const display = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
+//
+// Self-hosted (app/fonts, OFL-1.1, from Fontsource) rather than
+// next/font/google: that fetches from Google at build time, and a bad
+// response there fails the build — in CI, or on a launch-day deploy.
+// Each file is the latin variable-weight face, covering the same weights
+// the Google import requested.
+const display = localFont({
+  src: "./fonts/bricolage-grotesque-latin-wght-normal.woff2",
+  weight: "200 800",
   variable: "--font-display",
   display: "swap",
 });
 
-const body = Newsreader({
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
+const body = localFont({
+  src: "./fonts/newsreader-latin-wght-normal.woff2",
+  weight: "200 800",
   variable: "--font-body",
   display: "swap",
 });
 
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
+const mono = localFont({
+  src: "./fonts/jetbrains-mono-latin-wght-normal.woff2",
+  weight: "100 800",
   variable: "--font-mono",
   display: "swap",
 });
