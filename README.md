@@ -58,13 +58,13 @@ Text extraction throws away the structure a model needs to reason.
 ## Install
 
 ```bash
-git clone https://github.com/abhichat85/papyrus.git
-cd papyrus
-uv pip install -e ".[api]"
+pip install papyrus-engine            # CLI, Python library, MCP server
+uvx --from papyrus-engine papyrus convert report.pdf   # or try it without installing
 ```
 
-Optional extras: `[ocr]` for scanned PDFs and images (needs Tesseract on the
-host), `[dev]` for the test suite.
+Optional extras: `[api]` for the HTTP service, `[ocr]` for scanned PDFs and
+images (needs Tesseract on the host). From source: `git clone` this repo and
+`uv pip install -e ".[api,dev]"`.
 
 ## Use it
 
@@ -101,8 +101,11 @@ curl -F file=@report.pdf http://localhost:8787/v1/convert
 **MCP — give your agent eyes on any file**
 
 ```bash
-claude mcp add papyrus -- papyrus-mcp
+claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp
 ```
+
+Nothing to install first: `uvx` fetches it on the agent's first call. Any
+MCP host works the same way: point it at `uvx --from papyrus-engine papyrus-mcp`.
 
 Your agent can already read `.txt` and `.md`. This lets it read the PDF, the
 deck and the spreadsheet too. Five tools: `inspect_document` (what is this,
@@ -204,6 +207,18 @@ Binary test fixtures and demo documents are **built, not committed** — a
 `make samples` regenerate them from `tests/make_fixtures.py` and
 `scripts/make_samples.py`.
 
+## License
+
+Papyrus's own code is **Apache-2.0**.
+
+PDF support comes from [PyMuPDF](https://github.com/pymupdf/PyMuPDF), which
+is dual-licensed under **AGPL-3.0** or a commercial license from Artifex.
+Installing `papyrus-engine` installs PyMuPDF, so if you ship Papyrus inside
+a product, or run it as a network service, PyMuPDF's AGPL terms apply to
+that combined work unless you hold an Artifex license. Running it locally
+or using it in open-source work is unaffected. Everything else Papyrus
+depends on is under a permissive license.
+
 ---
 
-Built by [Einstein Labs](https://einsteinlabs.ai). Apache-2.0.
+Built by [Einstein Labs](https://einsteinlabs.ai).
