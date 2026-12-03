@@ -494,9 +494,18 @@ def _pptx_chart(chart: Any) -> Block | None:
         row = [category]
         for s in series:
             values = list(s.values)
-            row.append("" if i >= len(values) or values[i] is None else str(values[i]))
+            row.append(_number(values[i]) if i < len(values) else "")
         rows.append(row)
     return table(rows, header=header, caption=f"Chart data: {chart.chart_type}")
+
+
+def _number(value: Any) -> str:
+    """A chart value as a person would write it: 8.2, not 8.200000000000001."""
+    if value is None:
+        return ""
+    if isinstance(value, float):
+        return f"{value:.15g}"
+    return str(value)
 
 
 def _emit_pptx_picture(shape: Any, doc: Document, index: int, options: ConvertOptions) -> None:
@@ -551,7 +560,16 @@ class XlsxParser(BaseParser):
                     doc.warn(f"Skipped hidden sheet '{name}'.")
                     continue
 
-                rows, truncated = _sheet_rows(sheet, limits, budget)
+                if not hasattr(sheet, "iter_rows"):
+                    # A chart sheet holds a chart and no cells.
+                    doc.warn(f"Skipped chart sheet '{name}' — it has no cells to convert.")
+                    continue
+                try:
+                    rows, truncated = _sheet_rows(sheet, limits, budget)
+                except Exception as exc:
+                    # One unreadable sheet must not sink the others.
+                    doc.warn(f"Could not read sheet '{name}': {type(exc).__name__}.")
+                    continue
                 budget -= sum(len(r) for r in rows)
                 if any(not cell.strip() for row in rows for cell in row):
                     blank_cells = True

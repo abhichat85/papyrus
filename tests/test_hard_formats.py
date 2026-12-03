@@ -328,3 +328,79 @@ def test_a_binary_member_is_reported_not_dumped(convert):
     markdown = convert(HARD / "mixed.zip").markdown
     assert "binary.dat" in markdown
     assert "\x00" not in markdown
+
+
+# ── found by the public corpus (bench/corpus.json) ───────────────────
+
+
+def _workbook_with_chartsheet() -> bytes:
+    import io
+
+    import openpyxl
+    from openpyxl.chart import BarChart, Reference
+
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.title = "Data"
+    for row in [("Quarter", "Sales"), ("Q1", 8.2), ("Q2", 3.2)]:
+        sheet.append(row)
+    chart = BarChart()
+    chart.add_data(Reference(sheet, min_col=2, min_row=1, max_row=3), titles_from_data=True)
+    book.create_chartsheet("Chart").add_chart(chart)
+    out = io.BytesIO()
+    book.save(out)
+    return out.getvalue()
+
+
+def test_a_chart_sheet_does_not_sink_the_whole_workbook():
+    # Apache POI's WithChartSheet.xlsx: openpyxl's Chartsheet has no rows,
+    # and the whole conversion used to fail on it.
+    from papyrus import convert_bytes
+
+    result = convert_bytes(_workbook_with_chartsheet(), "book.xlsx")
+    tables = [b for b in result.document.blocks if isinstance(b, Table) or b.type == "table"]
+    assert tables, "the data sheet must still convert"
+    assert "Q1" in result.markdown
+    assert any("Chart" in w for w in result.document.warnings)
+
+
+def test_chart_values_drop_float_noise():
+    from papyrus.parsers.office import _number
+
+    assert _number(8.200000000000001) == "8.2"
+    assert _number(3.0) == "3"
+    assert _number(1234567.5) == "1234567.5"
+    assert _number(None) == ""
+    assert _number("n/a") == "n/a"
+
+
+def test_stacked_pdf_rows_are_split_back_into_rows():
+    # Borderless academic tables (Attention Is All You Need, Table 4) come
+    # out of the table finder as one row per group, lines stacked in cells.
+    from papyrus.parsers.pdf import _unstack_rows
+
+    rows = [
+        ["Parser", "Training", "F1"],
+        ["Vinyals [37]\nPetrov [29]", "WSJ only\nWSJ only", "88.3\n90.4"],
+        ["Transformer", "WSJ only", "91.3"],
+    ]
+    assert _unstack_rows(rows) == [
+        ["Parser", "Training", "F1"],
+        ["Vinyals [37]", "WSJ only", "88.3"],
+        ["Petrov [29]", "WSJ only", "90.4"],
+        ["Transformer", "WSJ only", "91.3"],
+    ]
+
+
+def test_wrapped_prose_cells_are_not_split():
+    from papyrus.parsers.pdf import _unstack_rows
+
+    rows = [["Term", "Meaning"], ["Net retention\nrate", "Revenue kept from\nexisting customers"]]
+    assert _unstack_rows(rows) == rows
+
+
+def test_uneven_stacks_are_left_alone():
+    from papyrus.parsers.pdf import _unstack_rows
+
+    rows = [["Layer", "Cost"], ["Self-Attention\nRecurrent", "O(1)\nO(n)\nO(log n)"]]
+    assert _unstack_rows(rows) == rows

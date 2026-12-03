@@ -194,7 +194,7 @@ def _extract_tables(page: Any, doc: Document) -> tuple[list[tuple[float, Block]]
             rows = [[clean(c or "") for c in row] for row in candidate.extract()]
         except Exception:
             continue
-        rows = trim(rows)
+        rows = trim(_unstack_rows(rows))
         # Two cells in a line is a layout artefact, not a table.
         if len(rows) < 2 or len(rows[0]) < 2:
             continue
@@ -202,6 +202,33 @@ def _extract_tables(page: Any, doc: Document) -> tuple[list[tuple[float, Block]]
         blocks.append((float(candidate.bbox[1]), table(body, header=header, page=page.number + 1)))
         boxes.append(candidate.bbox)
     return blocks, boxes
+
+
+_NUMERIC_LINE = re.compile(r"^[\s\d.,%±+\-−×·()$€£]+$")
+
+
+def _unstack_rows(rows: list[list[str]]) -> list[list[str]]:
+    """Split rows whose cells hold several stacked rows back apart.
+
+    Borderless tables have no rules between rows, so the table finder
+    returns one row per visual group with each cell's lines stacked:
+    ``["Vinyals\\nPetrov", "88.3\\n90.4"]``. A row is split only when the
+    evidence is strong: every filled cell has the same number of lines,
+    and at least one of them is all numbers. Two wrapped prose cells,
+    which happen to share a line count, stay as they are.
+    """
+    out: list[list[str]] = []
+    for row in rows:
+        stacks = [cell.split("\n") if cell else [] for cell in row]
+        filled = [s for s in stacks if s]
+        heights = {len(s) for s in filled}
+        numeric = any(all(_NUMERIC_LINE.match(line) for line in s) for s in filled)
+        if len(filled) >= 2 and len(heights) == 1 and heights != {1} and numeric:
+            height = heights.pop()
+            out.extend([s[i].strip() if s else "" for s in stacks] for i in range(height))
+        else:
+            out.append(row)
+    return out
 
 
 def _pdf_header_hint(candidate: Any, rows: list[list[str]]) -> bool | None:

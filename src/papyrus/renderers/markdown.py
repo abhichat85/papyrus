@@ -33,13 +33,21 @@ class MarkdownRenderer:
         # their own heading structure — adding a title would duplicate it.
         # So does a document whose first heading already says the title,
         # which happens whenever the title was inferred from the filename.
+        has_body = False
         if doc.title and not doc.metadata.get("passthrough") and not _title_is_repeated(doc):
             parts.append(f"# {_inline_safe(doc.title)}")
+            has_body = True
 
         for block in doc.blocks:
             chunk = self.block(block)
-            if chunk:
-                parts.append(chunk)
+            if not chunk:
+                continue
+            # A rule before any content separates nothing, and a file that
+            # opens with `---` is read as YAML frontmatter by most tools.
+            if chunk == "---" and not has_body:
+                continue
+            parts.append(chunk)
+            has_body = True
 
         body = "\n\n".join(p for p in parts if p).strip()
         return body + "\n" if body else ""
@@ -224,12 +232,20 @@ def _html(text: str) -> str:
 
 
 def _title_is_repeated(doc: Document) -> bool:
-    """True when the document opens with a heading that says the title."""
+    """True when the document opens with its own title heading.
+
+    That is either a heading that says the title, or any H1 at all: the
+    metadata title ("Annual Report 2025") rarely matches the page's own
+    H1 ("Annual Report") word for word, and two H1s back to back is a
+    duplicate either way. The title still travels in the frontmatter.
+    """
     for block in doc.blocks:
         if block.type == "page_break":
             continue
         if block.type != "heading":
             return False
+        if block.level == 1:
+            return True
         return _inline_safe(str(block.content)).casefold() == _inline_safe(doc.title or "").casefold()
     return False
 
