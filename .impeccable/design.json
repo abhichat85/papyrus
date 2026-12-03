@@ -1,0 +1,617 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T22:56:01+00:00",
+  "title": "Design System: Papyrus",
+  "extensions": {
+    "colorMeta": {
+      "mat": {
+        "role": "primary",
+        "displayName": "Cutting-Mat Green",
+        "canonical": "#22543d",
+        "tonalRamp": [
+          "oklch(15.0% 0.033 161.2)",
+          "oklch(26.4% 0.043 161.2)",
+          "oklch(37.9% 0.052 161.2)",
+          "oklch(49.3% 0.062 161.2)",
+          "oklch(60.7% 0.062 161.2)",
+          "oklch(72.1% 0.052 161.2)",
+          "oklch(83.6% 0.043 161.2)",
+          "oklch(95.0% 0.033 161.2)"
+        ]
+      },
+      "mat-deep": {
+        "role": "primary",
+        "displayName": "Mat Shadow Green",
+        "canonical": "#173b2a",
+        "tonalRamp": [
+          "oklch(15.0% 0.026 160.8)",
+          "oklch(26.4% 0.033 160.8)",
+          "oklch(37.9% 0.041 160.8)",
+          "oklch(49.3% 0.048 160.8)",
+          "oklch(60.7% 0.048 160.8)",
+          "oklch(72.1% 0.041 160.8)",
+          "oklch(83.6% 0.033 160.8)",
+          "oklch(95.0% 0.026 160.8)"
+        ]
+      },
+      "mat-ink": {
+        "role": "primary",
+        "displayName": "Mat Chalk",
+        "canonical": "#e9f1ec",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 158.8)",
+          "oklch(26.4% 0.007 158.8)",
+          "oklch(37.9% 0.008 158.8)",
+          "oklch(49.3% 0.010 158.8)",
+          "oklch(60.7% 0.010 158.8)",
+          "oklch(72.1% 0.008 158.8)",
+          "oklch(83.6% 0.007 158.8)",
+          "oklch(95.0% 0.005 158.8)"
+        ]
+      },
+      "mat-faint": {
+        "role": "primary",
+        "displayName": "Mat Sage",
+        "canonical": "#b9cfc2",
+        "tonalRamp": [
+          "oklch(15.0% 0.015 159.8)",
+          "oklch(26.4% 0.019 159.8)",
+          "oklch(37.9% 0.023 159.8)",
+          "oklch(49.3% 0.028 159.8)",
+          "oklch(60.7% 0.028 159.8)",
+          "oklch(72.1% 0.023 159.8)",
+          "oklch(83.6% 0.019 159.8)",
+          "oklch(95.0% 0.015 159.8)"
+        ]
+      },
+      "mat-line": {
+        "role": "primary",
+        "displayName": "Mat Grid Line",
+        "canonical": "rgba(233, 241, 236, 0.16)",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 158.8)",
+          "oklch(26.4% 0.007 158.8)",
+          "oklch(37.9% 0.008 158.8)",
+          "oklch(49.3% 0.010 158.8)",
+          "oklch(60.7% 0.010 158.8)",
+          "oklch(72.1% 0.008 158.8)",
+          "oklch(83.6% 0.007 158.8)",
+          "oklch(95.0% 0.005 158.8)"
+        ]
+      },
+      "mat-line-soft": {
+        "role": "primary",
+        "displayName": "Mat Grid Line, Fine",
+        "canonical": "rgba(233, 241, 236, 0.07)",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 158.8)",
+          "oklch(26.4% 0.007 158.8)",
+          "oklch(37.9% 0.008 158.8)",
+          "oklch(49.3% 0.010 158.8)",
+          "oklch(60.7% 0.010 158.8)",
+          "oklch(72.1% 0.008 158.8)",
+          "oklch(83.6% 0.007 158.8)",
+          "oklch(95.0% 0.005 158.8)"
+        ]
+      },
+      "bass": {
+        "role": "secondary",
+        "displayName": "Basswood",
+        "canonical": "#d8b682",
+        "tonalRamp": [
+          "oklch(15.0% 0.039 77.8)",
+          "oklch(26.4% 0.050 77.8)",
+          "oklch(37.9% 0.061 77.8)",
+          "oklch(49.3% 0.073 77.8)",
+          "oklch(60.7% 0.073 77.8)",
+          "oklch(72.1% 0.061 77.8)",
+          "oklch(83.6% 0.050 77.8)",
+          "oklch(95.0% 0.039 77.8)"
+        ]
+      },
+      "bass-front": {
+        "role": "secondary",
+        "displayName": "Basswood Edge",
+        "canonical": "#c49a60",
+        "tonalRamp": [
+          "oklch(15.0% 0.044 74.4)",
+          "oklch(26.4% 0.058 74.4)",
+          "oklch(37.9% 0.071 74.4)",
+          "oklch(49.3% 0.084 74.4)",
+          "oklch(60.7% 0.084 74.4)",
+          "oklch(72.1% 0.071 74.4)",
+          "oklch(83.6% 0.058 74.4)",
+          "oklch(95.0% 0.044 74.4)"
+        ]
+      },
+      "bass-side": {
+        "role": "secondary",
+        "displayName": "Basswood Side",
+        "canonical": "#b0864d",
+        "tonalRamp": [
+          "oklch(15.0% 0.044 73.5)",
+          "oklch(26.4% 0.058 73.5)",
+          "oklch(37.9% 0.071 73.5)",
+          "oklch(49.3% 0.084 73.5)",
+          "oklch(60.7% 0.084 73.5)",
+          "oklch(72.1% 0.071 73.5)",
+          "oklch(83.6% 0.058 73.5)",
+          "oklch(95.0% 0.044 73.5)"
+        ]
+      },
+      "bass-ink": {
+        "role": "secondary",
+        "displayName": "Basswood Ink",
+        "canonical": "#7a5523",
+        "tonalRamp": [
+          "oklch(15.0% 0.040 71.6)",
+          "oklch(26.4% 0.052 71.6)",
+          "oklch(37.9% 0.064 71.6)",
+          "oklch(49.3% 0.076 71.6)",
+          "oklch(60.7% 0.076 71.6)",
+          "oklch(72.1% 0.064 71.6)",
+          "oklch(83.6% 0.052 71.6)",
+          "oklch(95.0% 0.040 71.6)"
+        ]
+      },
+      "bass-wash": {
+        "role": "secondary",
+        "displayName": "Basswood Wash",
+        "canonical": "rgba(216, 182, 130, 0.22)",
+        "tonalRamp": [
+          "oklch(15.0% 0.039 77.8)",
+          "oklch(26.4% 0.050 77.8)",
+          "oklch(37.9% 0.061 77.8)",
+          "oklch(49.3% 0.073 77.8)",
+          "oklch(60.7% 0.073 77.8)",
+          "oklch(72.1% 0.061 77.8)",
+          "oklch(83.6% 0.050 77.8)",
+          "oklch(95.0% 0.039 77.8)"
+        ]
+      },
+      "board": {
+        "role": "neutral",
+        "displayName": "Mount Board",
+        "canonical": "#f5f4f0",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 95.1)",
+          "oklch(26.4% 0.003 95.1)",
+          "oklch(37.9% 0.004 95.1)",
+          "oklch(49.3% 0.005 95.1)",
+          "oklch(60.7% 0.005 95.1)",
+          "oklch(72.1% 0.004 95.1)",
+          "oklch(83.6% 0.003 95.1)",
+          "oklch(95.0% 0.003 95.1)"
+        ]
+      },
+      "board-raised": {
+        "role": "neutral",
+        "displayName": "Raised Board",
+        "canonical": "#fbfaf7",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 91.4)",
+          "oklch(26.4% 0.003 91.4)",
+          "oklch(37.9% 0.003 91.4)",
+          "oklch(49.3% 0.004 91.4)",
+          "oklch(60.7% 0.004 91.4)",
+          "oklch(72.1% 0.003 91.4)",
+          "oklch(83.6% 0.003 91.4)",
+          "oklch(95.0% 0.002 91.4)"
+        ]
+      },
+      "board-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Board",
+        "canonical": "#ebe9e3",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 91.5)",
+          "oklch(26.4% 0.005 91.5)",
+          "oklch(37.9% 0.006 91.5)",
+          "oklch(49.3% 0.008 91.5)",
+          "oklch(60.7% 0.008 91.5)",
+          "oklch(72.1% 0.006 91.5)",
+          "oklch(83.6% 0.005 91.5)",
+          "oklch(95.0% 0.004 91.5)"
+        ]
+      },
+      "shade": {
+        "role": "neutral",
+        "displayName": "Board Shade",
+        "canonical": "#e4e1d9",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 89.7)",
+          "oklch(26.4% 0.007 89.7)",
+          "oklch(37.9% 0.009 89.7)",
+          "oklch(49.3% 0.010 89.7)",
+          "oklch(60.7% 0.010 89.7)",
+          "oklch(72.1% 0.009 89.7)",
+          "oklch(83.6% 0.007 89.7)",
+          "oklch(95.0% 0.006 89.7)"
+        ]
+      },
+      "shade-deep": {
+        "role": "neutral",
+        "displayName": "Deep Board Shade",
+        "canonical": "#d3cfc5",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 88.7)",
+          "oklch(26.4% 0.009 88.7)",
+          "oklch(37.9% 0.011 88.7)",
+          "oklch(49.3% 0.013 88.7)",
+          "oklch(60.7% 0.013 88.7)",
+          "oklch(72.1% 0.011 88.7)",
+          "oklch(83.6% 0.009 88.7)",
+          "oklch(95.0% 0.007 88.7)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1b1c1e",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 264.5)",
+          "oklch(26.4% 0.003 264.5)",
+          "oklch(37.9% 0.003 264.5)",
+          "oklch(49.3% 0.004 264.5)",
+          "oklch(60.7% 0.004 264.5)",
+          "oklch(72.1% 0.003 264.5)",
+          "oklch(83.6% 0.003 264.5)",
+          "oklch(95.0% 0.002 264.5)"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "canonical": "#4a4c50",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 264.5)",
+          "oklch(26.4% 0.005 264.5)",
+          "oklch(37.9% 0.006 264.5)",
+          "oklch(49.3% 0.007 264.5)",
+          "oklch(60.7% 0.007 264.5)",
+          "oklch(72.1% 0.006 264.5)",
+          "oklch(83.6% 0.005 264.5)",
+          "oklch(95.0% 0.003 264.5)"
+        ]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "canonical": "#6b6d71",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 264.5)",
+          "oklch(26.4% 0.004 264.5)",
+          "oklch(37.9% 0.005 264.5)",
+          "oklch(49.3% 0.006 264.5)",
+          "oklch(60.7% 0.006 264.5)",
+          "oklch(72.1% 0.005 264.5)",
+          "oklch(83.6% 0.004 264.5)",
+          "oklch(95.0% 0.003 264.5)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "rgba(27, 28, 30, 0.16)",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 264.5)",
+          "oklch(26.4% 0.003 264.5)",
+          "oklch(37.9% 0.003 264.5)",
+          "oklch(49.3% 0.004 264.5)",
+          "oklch(60.7% 0.004 264.5)",
+          "oklch(72.1% 0.003 264.5)",
+          "oklch(83.6% 0.003 264.5)",
+          "oklch(95.0% 0.002 264.5)"
+        ]
+      },
+      "rule-soft": {
+        "role": "neutral",
+        "displayName": "Soft Rule",
+        "canonical": "rgba(27, 28, 30, 0.08)",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 264.5)",
+          "oklch(26.4% 0.003 264.5)",
+          "oklch(37.9% 0.003 264.5)",
+          "oklch(49.3% 0.004 264.5)",
+          "oklch(60.7% 0.004 264.5)",
+          "oklch(72.1% 0.003 264.5)",
+          "oklch(83.6% 0.003 264.5)",
+          "oklch(95.0% 0.002 264.5)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline only; Archivo 800, expanded (wdth 110 on the hero, 118 on the base class)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings, max 20ch; closing title larger at clamp(2.1rem, 4.4vw, 3.4rem)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Stage, job and FAQ headings; drop-zone prompt at 1.3rem / 760."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "Paragraph under each heading, soft ink, max 52ch."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running copy; secondary paragraphs 0.92-0.98rem soft ink, max 60ch."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Plate labels, pane heads, table headers, button text. Sentence case, widened by wdth, never tracked or uppercased."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Code, Markdown output, hex, file facts, floor tags and stage keys only. Ligatures off."
+      }
+    },
+    "shadows": [
+      {
+        "name": "lift-1",
+        "value": "2px 3px 6px -2px rgba(27, 28, 30, 0.22)",
+        "purpose": "Buttons and floor tags resting just above the board."
+      },
+      {
+        "name": "lift-1-hover",
+        "value": "3px 5px 10px -3px rgba(27, 28, 30, 0.3)",
+        "purpose": "Button hover, with a -1px/-1px translate toward the light."
+      },
+      {
+        "name": "lift-2",
+        "value": "6px 10px 22px -10px rgba(27, 28, 30, 0.32)",
+        "purpose": "Code cards and the card-model plate."
+      },
+      {
+        "name": "lift-3",
+        "value": "12px 20px 40px -18px rgba(27, 28, 30, 0.36)",
+        "purpose": "Converter and the kept comparison sheet."
+      },
+      {
+        "name": "on-mat",
+        "value": "3px 5px 10px -4px rgba(0, 0, 0, 0.45)",
+        "purpose": "White-card button laid on the mat."
+      },
+      {
+        "name": "cast",
+        "value": "rgba(8, 24, 16, 0.55) fill, blur(14px), translate(16px, 6px)",
+        "purpose": "Cast shadow under the 3D card model on the mat (pipeline objects use rgba(27,28,30,0.2), blur 9px)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "lift",
+        "value": "1150ms keyframes on --lift: hold, step 0.34, 0.68, overshoot 1.16, settle 1; steps(1,end) between cubic-bezier(0.2, 0.9, 0.3, 1) moves",
+        "purpose": "Card-model floors step apart in whole card thicknesses on conversion."
+      },
+      {
+        "name": "solid",
+        "value": "260ms steps(3, end)",
+        "purpose": "Floors collapse to a solid block while a new file is read."
+      },
+      {
+        "name": "tag-in",
+        "value": "1150ms, opacity 0 until 74% then 1",
+        "purpose": "Floor tags appear only after the floors settle."
+      },
+      {
+        "name": "press",
+        "value": "120ms ease-out",
+        "purpose": "Button lift and press."
+      },
+      {
+        "name": "drop-over",
+        "value": "160ms ease-out",
+        "purpose": "Drop-zone border and fill on drag over."
+      },
+      {
+        "name": "seam-mark-in",
+        "value": "420ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Seam ticks draw in from the left."
+      },
+      {
+        "name": "seam-sweep",
+        "value": "1.1s linear infinite",
+        "purpose": "Basswood sweep down the seam while reading."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "durations 0.01ms; model shown settled (--lift: 1)",
+        "purpose": "Reduced motion is static."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "nav-compact",
+        "value": "max-width: 640px"
+      },
+      {
+        "name": "jobs-single",
+        "value": "max-width: 720px"
+      },
+      {
+        "name": "ways-single",
+        "value": "max-width: 760px"
+      },
+      {
+        "name": "compare-single",
+        "value": "max-width: 780px"
+      },
+      {
+        "name": "converter-stack",
+        "value": "max-width: 860px"
+      },
+      {
+        "name": "rail-hidden",
+        "value": "max-width: 900px"
+      },
+      {
+        "name": "hero-stack",
+        "value": "max-width: 980px"
+      },
+      {
+        "name": "pipeline-list",
+        "value": "max-width: 1060px (object scales to 0.72, key stays 0.72rem)"
+      },
+      {
+        "name": "short-screen",
+        "value": "min-width: 981px and max-height: 860px"
+      },
+      {
+        "name": "plate-narrow",
+        "value": "@container plate max-width: 460px (model 0.8, tags 11px) / 380px (model 0.68, tag detail hidden)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action colour: mat green, lifts toward the light on hover, presses flat on active.",
+      "html": "<button class=\"ds-btn\">Choose a file</button>",
+      "css": ".ds-btn{font-family:var(--sans);font-weight:650;font-stretch:106%;font-size:0.9rem;line-height:1.2;padding:0.62rem 1rem;border:1.5px solid var(--mat-deep);border-radius:3px;background:var(--mat);color:var(--mat-ink);cursor:pointer;box-shadow:var(--lift-1);transition:transform 120ms ease-out,box-shadow 120ms ease-out,background-color 120ms ease-out;} .ds-btn:hover{transform:translate(-1px,-1px);box-shadow:3px 5px 10px -3px rgba(27,28,30,0.3);} .ds-btn:active{transform:translate(0,0);box-shadow:none;} .ds-btn:focus-visible{outline:2px solid var(--mat);outline-offset:3px;}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary action: a white card edged in ink.",
+      "html": "<button class=\"ds-btn ds-btn-ghost\">Copy</button>",
+      "css": ".ds-btn{font-family:var(--sans);font-weight:650;font-stretch:106%;font-size:0.9rem;line-height:1.2;padding:0.62rem 1rem;border:1.5px solid var(--mat-deep);border-radius:3px;background:var(--mat);color:var(--mat-ink);cursor:pointer;box-shadow:var(--lift-1);transition:transform 120ms ease-out,box-shadow 120ms ease-out,background-color 120ms ease-out;} .ds-btn:hover{transform:translate(-1px,-1px);box-shadow:3px 5px 10px -3px rgba(27,28,30,0.3);} .ds-btn:active{transform:translate(0,0);box-shadow:none;} .ds-btn:focus-visible{outline:2px solid var(--mat);outline-offset:3px;} .ds-btn-ghost{background:var(--board-raised);color:var(--ink);border-color:var(--ink);}"
+    },
+    {
+      "name": "Buttons on the Mat",
+      "kind": "button",
+      "refersTo": "button-on-mat",
+      "description": "On the cutting mat the primary becomes a white card laid on it; ghost goes transparent with a sage edge.",
+      "html": "<div class=\"ds-mat\"><button class=\"ds-btn ds-on\">Choose a file</button> <button class=\"ds-btn ds-on-ghost\">annual-report.pdf</button></div>",
+      "css": ".ds-btn{font-family:var(--sans);font-weight:650;font-stretch:106%;font-size:0.9rem;line-height:1.2;padding:0.62rem 1rem;border:1.5px solid var(--mat-deep);border-radius:3px;background:var(--mat);color:var(--mat-ink);cursor:pointer;box-shadow:var(--lift-1);transition:transform 120ms ease-out,box-shadow 120ms ease-out,background-color 120ms ease-out;} .ds-btn:hover{transform:translate(-1px,-1px);box-shadow:3px 5px 10px -3px rgba(27,28,30,0.3);} .ds-btn:active{transform:translate(0,0);box-shadow:none;} .ds-btn:focus-visible{outline:2px solid var(--mat);outline-offset:3px;} .ds-mat{background-color:var(--mat);background-image:linear-gradient(var(--mat-line) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line) 1px,transparent 1px),linear-gradient(var(--mat-line-soft) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line-soft) 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px;color:var(--mat-ink);padding:1.25rem;display:flex;gap:0.5rem;flex-wrap:wrap;} .ds-on{background:var(--board-raised);color:var(--ink);border-color:var(--ink);box-shadow:3px 5px 10px -4px rgba(0,0,0,0.45);} .ds-on-ghost{background:transparent;color:var(--mat-ink);border-color:var(--mat-faint);box-shadow:none;padding:0.36rem 0.65rem;font-size:0.8rem;} .ds-on-ghost:hover{border-color:var(--mat-ink);}"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "refersTo": "tab-selected",
+      "description": "Output view switch; the selected tab is outlined in ink on board.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" aria-selected=\"true\">Markdown</button><button class=\"ds-tab\" aria-selected=\"false\">Chunks</button><button class=\"ds-tab\" aria-selected=\"false\">Before</button></div>",
+      "css": ".ds-tabs{display:flex;gap:0.35rem;} .ds-tab{font-family:var(--sans);font-weight:600;font-size:0.78rem;padding:0.3rem 0.65rem;border:1.5px solid transparent;border-radius:3px;background:transparent;color:var(--ink-soft);cursor:pointer;} .ds-tab:hover{color:var(--ink);} .ds-tab[aria-selected=\"true\"]{color:var(--ink);border-color:var(--ink);background:var(--board);} .ds-tab:focus-visible{outline:2px solid var(--mat);outline-offset:3px;}"
+    },
+    {
+      "name": "Floor Tag",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "Mono plate annotation naming a model floor, set flat on the plate to the right of its pin; wood tone for the IR floor. A secondary detail (.tag-extra) hides when the plate is 380px or narrower.",
+      "html": "<span class=\"ds-tag\"><b>7</b> headings</span> <span class=\"ds-tag ds-tag-wood\">provenance<span class=\"ds-tag-extra\"> \u00b7 sha256</span></span>",
+      "css": ".ds-tag{display:inline-block;font-family:var(--mono);font-size:12px;line-height:1;padding:6px 9px;background:var(--board-raised);color:var(--ink);border:1.5px solid var(--ink);box-shadow:var(--lift-1);white-space:nowrap;} .ds-tag b{font-weight:700;} .ds-tag-wood{background:var(--bass);}"
+    },
+    {
+      "name": "Code Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Square ink-edged card on Lift 2 with a ruled head bar; recovered strings in basswood ink.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-bar\"><span>Command line</span></div><pre><span class=\"ds-cm\"># one file, or a whole tree</span>\n<span class=\"ds-kw\">papyrus</span> convert report.pdf</pre></div>",
+      "css": ".ds-card{border:1.5px solid var(--ink);background:var(--board-raised);box-shadow:var(--lift-2);color:var(--ink);} .ds-card-bar{padding:0.5rem 0.85rem;border-bottom:1px solid var(--rule);font-family:var(--sans);font-weight:700;font-stretch:110%;font-size:0.82rem;} .ds-card pre{margin:0;padding:1rem 1.05rem;font-family:var(--mono);font-size:0.8rem;line-height:1.7;font-variant-ligatures:none;overflow-x:auto;} .ds-cm{color:var(--ink-faint);} .ds-kw{font-weight:700;}"
+    },
+    {
+      "name": "Drop Zone",
+      "kind": "input",
+      "refersTo": "mat-plate",
+      "description": "File input on the cutting mat: dashed sage edge, solid chalk while a file is over it.",
+      "html": "<div class=\"ds-mat2\"><div class=\"ds-drop\"><h3>Drop a file</h3><p>PDF, Word, PowerPoint, Excel, HTML, EPUB and more.</p></div></div>",
+      "css": ".ds-mat2{background-color:var(--mat);background-image:linear-gradient(var(--mat-line) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line) 1px,transparent 1px),linear-gradient(var(--mat-line-soft) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line-soft) 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px;color:var(--mat-ink);padding:0.95rem;} .ds-drop{display:flex;flex-direction:column;align-items:center;gap:0.9rem;padding:2rem 1.25rem;text-align:center;border:1.5px dashed var(--mat-faint);border-radius:3px;transition:background-color 160ms ease-out,border-color 160ms ease-out;} .ds-drop:hover{border-style:solid;border-color:var(--mat-ink);background-color:rgba(233,241,236,0.1);} .ds-drop h3{margin:0;font-family:var(--sans);font-weight:760;font-stretch:112%;font-size:1.3rem;letter-spacing:-0.015em;} .ds-drop p{margin:0;font-size:0.92rem;color:var(--mat-faint);max-width:36ch;}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Sticky board bar, ink rule beneath, full-width heavy wordmark.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-wordmark\" href=\"#\">Papyrus <span>v0.1</span></a><div class=\"ds-links\"><a href=\"#\">Pipeline</a><a href=\"#\">Formats</a><a href=\"#\">GitHub</a></div></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:64px;padding:0 1rem;background:var(--board);border-bottom:1.5px solid var(--ink);} .ds-wordmark{font-family:var(--sans);font-weight:820;font-stretch:125%;font-size:1.2rem;letter-spacing:-0.02em;text-decoration:none;color:var(--ink);} .ds-wordmark span{font-family:var(--mono);font-weight:400;font-size:0.66rem;color:var(--ink-faint);letter-spacing:0.04em;} .ds-links{display:flex;gap:1.25rem;font-family:var(--sans);font-weight:500;font-size:0.9rem;} .ds-links a{color:var(--ink-soft);text-decoration:none;} .ds-links a:hover{color:var(--ink);text-decoration:underline;} .ds-links a:focus-visible{outline:2px solid var(--mat);outline-offset:3px;}"
+    },
+    {
+      "name": "Recovered Line",
+      "kind": "custom",
+      "refersTo": "recovered-line",
+      "description": "The headline Papyrus recovered from a file: recovered structure, so basswood on wash, never mat.",
+      "html": "<p class=\"ds-recovered\">Annual Report 2025 \u203a Executive Summary</p>",
+      "css": ".ds-recovered{margin:0;font-family:var(--mono);font-variant-ligatures:none;font-size:0.76rem;line-height:1.55;color:var(--bass-ink);background:var(--bass-wash);border:1px solid rgba(122,85,35,0.35);border-radius:3px;padding:0.45rem 0.65rem;}"
+    },
+    {
+      "name": "Warning Note",
+      "kind": "custom",
+      "refersTo": "warning",
+      "description": "Basswood-edged note for conversion warnings.",
+      "html": "<div class=\"ds-warn\">2 tables had merged header cells; kept as written.</div>",
+      "css": ".ds-warn{border:1.5px solid var(--bass-ink);background:var(--bass-wash);border-radius:3px;padding:0.55rem 0.75rem;font-family:var(--sans);font-size:0.86rem;line-height:1.5;color:var(--ink);}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Card Model Studio",
+    "overview": "The page is a model-maker's bench under daylight: everything cut from the same white mount board, edged with an ink line, lit by one raking light from the upper left. A file is a solid white-card model that Papyrus lifts into labelled floors. Basswood marks the Document IR and the structure recovered from it; the green cutting mat is where files are dropped and the only colour an action or active state takes. Depth is built from one slab primitive, and motion steps rather than glides.",
+    "keyCharacteristics": [
+      "White mount board ground, every cut edge a 1.5px ink line",
+      "One light, upper left; shadows fall down and right",
+      "Basswood means structure",
+      "Mat green means action, active state and file drop",
+      "Archivo on its width axis; JetBrains Mono only for code and data",
+      "Square cards, 3px radius on controls only"
+    ],
+    "rules": [
+      {
+        "name": "The One Action Colour Rule",
+        "body": "Mat green is reserved for actions, active and focus states and file-drop surfaces; the hero answer line is the single non-interactive exception.",
+        "section": "colors"
+      },
+      {
+        "name": "The Basswood Means Structure Rule",
+        "body": "Wood tone marks the IR and only what Papyrus recovered from a document.",
+        "section": "colors"
+      },
+      {
+        "name": "The Inverse-On-Mat Rule",
+        "body": "On the mat the primary button becomes a white card laid on it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Width-Axis Rule",
+        "body": "Hierarchy comes from weight and Archivo's wdth axis, not a second display family.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Ligature Code Rule",
+        "body": "pre and code disable ligatures so -- is shown as typed.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Light Rule",
+        "body": "All shadows fall down and to the right.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Lifted Sheet Rule",
+        "body": "What matters more is raised more; what lost something is sunk.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do build every 3D object from the slab primitive at rotateX 56deg / rotateZ -38deg.",
+      "Do edge every cut surface with a 1.5px ink line and offset every shadow down and right.",
+      "Do colour recovered headings and tables in basswood ink wherever output is shown.",
+      "Do step motion in whole increments with at most one overshoot; show the settled state under reduced motion.",
+      "Do keep labels sentence case and widen them with the wdth axis, not letter-spacing."
+    ],
+    "donts": [
+      "Don't use mat green on anything that isn't an action, active state, focus or file-drop surface.",
+      "Don't introduce a dark theme.",
+      "Don't round cards; radius is for controls (3px) and the mat plate (4px).",
+      "Don't stack a label over a section heading; section labels live in the margin rail.",
+      "Don't let floor tags ride inside the 3D scene; they sit flat on the plate, never left of their pin.",
+      "Don't shrink a plate annotation with its object; scale the object, keep the key legible.",
+      "Don't centre or colour shadows, or add glows."
+    ]
+  }
+}
