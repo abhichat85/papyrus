@@ -25,7 +25,9 @@ def pytest_generate_tests(metafunc):  # pragma: no cover - collection hook
 @pytest.fixture(scope="module", autouse=True)
 def _fixtures():
     generator = Path(__file__).parent / "make_hard_fixtures.py"
-    if not (HARD / "hard.xlsx").exists() or (HARD / "hard.xlsx").stat().st_mtime < generator.stat().st_mtime:
+    sources = (generator, Path(__file__).parent.parent / "bench" / "make_long_pdf.py")
+    newest = HARD / "financial-12p.pdf"  # written last
+    if not newest.exists() or any(newest.stat().st_mtime < s.stat().st_mtime for s in sources):
         subprocess.run([sys.executable, str(generator)], check=True, capture_output=True)
 
 
@@ -694,3 +696,29 @@ def test_a_page_sized_table_that_drops_its_text_is_read_as_text():
     assert _keep_table(words, most, page_share=0.86)  # keeps 90%: a real full-page table
     assert _keep_table(words, half, page_share=0.25)  # small table with awkward cells stays
     assert _keep_table("a b c", [["a"]], page_share=0.9)  # too little text to judge
+
+
+# ══════════════════════════════════════════════════════════════════════
+# The support matrix's own fixtures (EPUB, XML, a long financial PDF)
+# ══════════════════════════════════════════════════════════════════════
+
+
+def test_epub_keeps_chapters_headings_and_table(convert, fixtures):
+    r = convert(fixtures / "hard" / "book.epub")
+    assert r.document.title == "Field Notes"
+    assert "# Chapter One" in r.markdown or "## Chapter One" in r.markdown
+    assert "| Station | Reading |" in r.markdown
+
+
+def test_xml_document_converts_to_readable_text(convert, fixtures):
+    r = convert(fixtures / "hard" / "catalog.xml")
+    assert "Papyrus Field Guide" in r.markdown
+    # Mixed content stays one sentence; the inline <em> isn't torn out.
+    assert "How to read any document without an LLM." in r.markdown
+
+
+def test_long_financial_pdf_keeps_tables_and_drops_running_header(convert, fixtures):
+    r = convert(fixtures / "hard" / "financial-12p.pdf")
+    assert r.document.metadata["pages"] == 12
+    assert r.markdown.count("| Region |") >= 10
+    assert "removed_running_text" in r.document.metadata

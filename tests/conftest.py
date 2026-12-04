@@ -24,7 +24,8 @@ def pytest_sessionstart(session) -> None:
     if _stale(FIXTURES / "sample.docx", generator):
         subprocess.run([sys.executable, str(generator)], check=True, capture_output=True)
     hard = here / "make_hard_fixtures.py"
-    if _stale(FIXTURES / "hard" / "hard.xlsx", hard):
+    # financial-12p.pdf is written last, by bench/make_long_pdf.py.
+    if _stale(FIXTURES / "hard" / "financial-12p.pdf", hard, here.parent / "bench" / "make_long_pdf.py"):
         subprocess.run([sys.executable, str(hard)], check=True, capture_output=True)
 
 

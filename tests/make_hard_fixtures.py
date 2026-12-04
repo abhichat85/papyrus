@@ -367,6 +367,117 @@ def text_hard() -> None:
     inner.unlink()
 
 
+# ══════════════════════════════════════════════════════════════════════
+# The support matrix's fixtures: EPUB, XML, a long financial PDF
+# ══════════════════════════════════════════════════════════════════════
+
+
+def _png(width: int, height: int) -> bytes:
+    """A valid grey PNG built by hand, so the EPUB needs no imaging library."""
+    import struct
+    import zlib
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    pixels = b"".join(b"\x00" + b"\x80" * width for _ in range(height))
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(pixels))
+        + chunk(b"IEND", b"")
+    )
+
+
+def epub_book() -> None:
+    """A two-chapter EPUB: headings, a paragraph, a table and an image.
+
+    Chapters are listed in the spine in reading order, which is not the
+    order they sit in the zip, so a converter that walks the zip gets it
+    wrong.
+    """
+    container = (
+        '<?xml version="1.0"?>\n'
+        '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+        '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>'
+        "</rootfiles></container>"
+    )
+    opf = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">'
+        '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
+        '<dc:identifier id="id">urn:uuid:papyrus-field-notes</dc:identifier>'
+        "<dc:title>Field Notes</dc:title><dc:creator>Papyrus Tests</dc:creator><dc:language>en</dc:language>"
+        "</metadata><manifest>"
+        '<item id="ch2" href="text/ch2.xhtml" media-type="application/xhtml+xml"/>'
+        '<item id="ch1" href="text/ch1.xhtml" media-type="application/xhtml+xml"/>'
+        '<item id="map" href="images/map.png" media-type="image/png"/>'
+        '</manifest><spine><itemref idref="ch1"/><itemref idref="ch2"/></spine></package>'
+    )
+    xhtml = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>{title}</title></head><body>{body}</body></html>'
+    )
+    ch1 = xhtml.format(
+        title="Chapter One",
+        body=(
+            "<h1>Chapter One</h1>"
+            "<p>We set out before dawn and took readings at each station along the ridge.</p>"
+            "<table><thead><tr><th>Station</th><th>Reading</th></tr></thead>"
+            "<tbody><tr><td>Ridge</td><td>14.2</td></tr><tr><td>Valley</td><td>9.8</td></tr></tbody></table>"
+        ),
+    )
+    ch2 = xhtml.format(
+        title="Chapter Two",
+        body=(
+            "<h2>Chapter Two</h2>"
+            "<p>The map below shows where each station sits.</p>"
+            '<img src="../images/map.png" alt="Map of the stations"/>'
+        ),
+    )
+    with zipfile.ZipFile(HARD / "book.epub", "w") as z:
+        # The mimetype entry must come first and be stored, not deflated.
+        z.writestr(zipfile.ZipInfo("mimetype"), "application/epub+zip", compress_type=zipfile.ZIP_STORED)
+        z.writestr("META-INF/container.xml", container, compress_type=zipfile.ZIP_DEFLATED)
+        z.writestr("OEBPS/text/ch2.xhtml", ch2, compress_type=zipfile.ZIP_DEFLATED)
+        z.writestr("OEBPS/text/ch1.xhtml", ch1, compress_type=zipfile.ZIP_DEFLATED)
+        z.writestr("OEBPS/images/map.png", _png(4, 3))
+        z.writestr("OEBPS/content.opf", opf, compress_type=zipfile.ZIP_DEFLATED)
+
+
+def xml_catalog() -> None:
+    """A real XML document: nested records, attributes, mixed content."""
+    (HARD / "catalog.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        "<catalog>\n"
+        '  <book id="bk101" lang="en">\n'
+        "    <title>Papyrus Field Guide</title>\n"
+        "    <author>Ada Reed</author>\n"
+        '    <price currency="USD">29.95</price>\n'
+        "    <description>How to read <em>any</em> document without an LLM.</description>\n"
+        "  </book>\n"
+        '  <book id="bk102" lang="fr">\n'
+        "    <title>Notes de terrain</title>\n"
+        "    <author>Émile Durand</author>\n"
+        '    <price currency="EUR">24.00</price>\n'
+        "    <description>Relevés &amp; cartes.</description>\n"
+        "  </book>\n"
+        "</catalog>\n",
+        encoding="utf-8",
+    )
+
+
+def pdf_financial() -> None:
+    """Twelve report pages with a running header and a ruled table on each."""
+    import importlib.util
+
+    script = Path(__file__).parent.parent / "bench" / "make_long_pdf.py"
+    spec = importlib.util.spec_from_file_location("make_long_pdf", script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.build(HARD / "financial-12p.pdf", pages=12, header="Acme Corp — Annual Report")
+
+
 def main() -> None:
     HARD.mkdir(parents=True, exist_ok=True)
     text_hard()
@@ -378,6 +489,9 @@ def main() -> None:
     pptx_hard()
     pdf_two_column()
     pdf_no_text()
+    epub_book()
+    xml_catalog()
+    pdf_financial()
     count = len(list(HARD.iterdir()))
     print(f"{count} hard fixtures written to {HARD}")
 
