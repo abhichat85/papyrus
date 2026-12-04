@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import CopyButton from "@/components/CopyButton";
+import Ico, { type IconName } from "@/components/Ico";
 
 export type Step = {
   /** Its address on the page: #cli selects and scrolls to this tab. */
@@ -14,6 +15,20 @@ export type Step = {
   /** What the panel shows: the command, then real output. */
   shows: string;
 };
+
+/** Each way in keeps one mark wherever it appears: tab, card bar, hero shortcut. */
+export const WAY_ICONS: Record<string, IconName> = {
+  cli: "cli",
+  python: "python",
+  mcp: "mcp",
+  docker: "docker",
+  http: "http",
+  curl: "curl",
+  typescript: "typescript",
+  chunks: "chunks",
+};
+
+const wayIcon = (id: string): IconName => WAY_ICONS[id] ?? "cli";
 
 /**
  * One list of ways in on the left, the terminal card for the chosen one
@@ -54,15 +69,21 @@ export default function CommandPanel({ steps, label }: { steps: Step[]; label: s
               document.getElementById(steps[next]?.id ?? "")?.focus();
             }}
           >
-            <span className="cpanel-name">{item.name}</span>
+            <span className="cpanel-name">
+              <Ico name={wayIcon(item.id)} />
+              {item.name}
+            </span>
             <span className="cpanel-line">{item.line}</span>
           </button>
         ))}
       </div>
       <div className="cpanel-card" role="tabpanel" id="cp-panel" aria-labelledby={step.id}>
         <div className="cpanel-bar">
-          <span>{step.name}</span>
-          <CopyButton text={step.command} label="Copy command" className="btn btn--ghost btn--small" />
+          <span className="with-ico">
+            <Ico name={wayIcon(step.id)} />
+            {step.name}
+          </span>
+          <CopyButton text={step.command} label="Copy command" icon className="btn btn--ghost btn--small" />
         </div>
         <pre className="cpanel-code">{step.shows}</pre>
       </div>

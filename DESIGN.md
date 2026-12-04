@@ -79,7 +79,7 @@ rounded:
   md: "4px"
 spacing:
   gutter: "clamp(1rem, 4vw, 4rem)"
-  band: "clamp(4rem, 9vw, 7rem)"
+  band: "clamp(3rem, 6.5vw, 5.5rem)"
   section-head: "clamp(2.25rem, 4vw, 3.25rem)"
   seam: "30px"
   frame-pad: "clamp(1.4rem, 3vw, 2.4rem)"
@@ -267,7 +267,7 @@ A warm off-white board with near-black ink, one natural wood, and one deep green
 
 ## Layout
 
-A single centred shell (max 1280px, gutter clamp(1rem, 4vw, 4rem)) holds every band. Sections are separated by a 1px rule and padded by the band spacing.
+A single centred shell (max 1280px, gutter clamp(1rem, 4vw, 4rem)) holds every band. Sections are separated by a 1px rule and padded by the band spacing (`--band`, clamp(3rem, 6.5vw, 5.5rem)). Because every section also changes ground, the band stays a step tighter than a single-ground page would need. The rhythm is two intervals: heading to content is the section-head step, section to section is twice the band. The three product tiles and the pricing plans belong to the hero above them, so they sit without a rule, a short step under it, and get a full band before the next ground. A closing section's own band is the footer's room: the footer adds no margin after one.
 
 Each section is a **sheet**: a two-column grid with a 9.5rem margin rail on the left holding a sticky plate label (sentence case, ink rule above it, top 92px), and the content beside it. The plate label never sits over the heading. Below 900px the rail is dropped and the plate is hidden.
 
@@ -400,6 +400,8 @@ Basswood-ink 1.5px border, basswood wash fill, 3px radius, ink text at 0.86rem.
 - **Do** keep labels in sentence case, weight 600–700, and widen them with the wdth axis rather than letter-spacing.
 - **Do** keep the one nav (with the Products menu and "Convert a file") and the one five-column footer on every page.
 
+- **Do** lead every important label with an icon: rail plates, card and plan titles, job, question and comparison headings, table row heads, ways in, and buttons. Icons come from Lucide only, at stroke 2 and 1.1em, in the text's own colour (soft ink on question and row heads), sitting on the label's first line. A trailing arrow marks a tile's link. Display headings (h1, h2) and footer and menu links carry no icon; the pipeline stages already carry their objects.
+
 ### Don't:
 - **Don't** use mat green on anything that isn't an action, active state, focus, or file-drop surface; the answer line of a page hero is the only exception.
 - **Don't** introduce a dark theme; the world is light only (`color-scheme: light`).
@@ -410,3 +412,4 @@ Basswood-ink 1.5px border, basswood wash fill, 3px radius, ink text at 0.86rem.
 - **Don't** centre or colour shadows, or add glows.
 - **Don't** use stepped zero-blur offset shadows; they are retired.
 - **Don't** set footer or menu headings in mono.
+- **Don't** draw icons with Unicode glyphs or emoji, mix icon sets, or tint an icon mat green unless the label it leads is an action.

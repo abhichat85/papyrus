@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import CommandPanel, { type Step } from "@/components/CommandPanel";
 import Frame from "@/components/Frame";
+import Ico from "@/components/Ico";
 import HostingTable from "@/components/HostingTable";
 import ProductHero from "@/components/ProductHero";
 import SiteFooter from "@/components/SiteFooter";
@@ -94,6 +95,7 @@ export default function DevPage() {
             <>
               <div className="phero-row">
                 <a className="btn btn--large" href={DEV_ACCESS_URL} id="access">
+                  <Ico name="key" />
                   Request beta access
                 </a>
                 <Link className="text-link" href="/core">
@@ -111,15 +113,16 @@ export default function DevPage() {
           ]}
           caption="POST /v1/convert · nothing stored"
           surfaces={[
-            { label: "curl", href: "#curl" },
-            { label: "TypeScript", href: "#typescript" },
-            { label: "Chunks for RAG", href: "#chunks" },
+            { label: "curl", href: "#curl", icon: "curl" },
+            { label: "TypeScript", href: "#typescript", icon: "typescript" },
+            { label: "Chunks for RAG", href: "#chunks", icon: "chunks" },
           ]}
         />
 
         <Frame
           id="call"
           rail="First call"
+          icon="curl"
           title="Send a file. Read the answer."
           lede="Set PAPYRUS_API and PAPYRUS_KEY from your beta invite. The API is the same one you can run yourself with Papyrus Core."
         >
@@ -129,22 +132,23 @@ export default function DevPage() {
         <Frame
           id="limits"
           rail="The beta"
+          icon="beta"
           title="What the beta gives you."
           lede="The Free plan we're starting the beta with. Paid plans with more pages come after it."
         >
           <table className="ledger ledger--wide">
             <tbody>
-              <tr><th scope="row">Pages a month</th><td>1,000</td></tr>
-              <tr><th scope="row">File size</th><td>10 MB</td></tr>
-              <tr><th scope="row">Pages per document</th><td>50</td></tr>
-              <tr><th scope="row">Requests</th><td>10 a minute</td></tr>
-              <tr><th scope="row">Your files</th><td>converted in memory, never stored</td></tr>
-              <tr><th scope="row">Every response</th><td>a request ID, and the pages it counted</td></tr>
+              <tr><th scope="row"><span className="with-ico"><Ico name="pages" />Pages a month</span></th><td>1,000</td></tr>
+              <tr><th scope="row"><span className="with-ico"><Ico name="size" />File size</span></th><td>10 MB</td></tr>
+              <tr><th scope="row"><span className="with-ico"><Ico name="formats" />Pages per document</span></th><td>50</td></tr>
+              <tr><th scope="row"><span className="with-ico"><Ico name="status" />Requests</span></th><td>10 a minute</td></tr>
+              <tr><th scope="row"><span className="with-ico"><Ico name="privacy" />Your files</span></th><td>converted in memory, never stored</td></tr>
+              <tr><th scope="row"><span className="with-ico"><Ico name="key" />Every response</span></th><td>a request ID, and the pages it counted</td></tr>
             </tbody>
           </table>
         </Frame>
 
-        <Frame rail="Compared" title="Dev, Core or Cloud." lede="Pick by who you want running it.">
+        <Frame rail="Compared" icon="side" title="Dev, Core or Cloud." lede="Pick by who you want running it.">
           <HostingTable current="dev" />
         </Frame>
       </main>

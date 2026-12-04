@@ -4,22 +4,24 @@ import Converter from "@/components/Converter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
 import StageObject from "@/components/StageObject";
+import GithubMark from "@/components/GithubMark";
+import Ico, { type IconName } from "@/components/Ico";
 
-const FORMATS: [string, string][] = [
-  ["pdf", "Outline, font-ranked headings, geometric tables, running headers dropped"],
-  ["docx", "Styles, true document order, list nesting, hyperlinks, inline emphasis"],
-  ["pptx", "Slides as sections, reading order, speaker notes, chart source data"],
-  ["xlsx", "Every sheet, number formats honoured, regions split on blank rows"],
-  ["html · xml", "DOM walk — headings, nested lists, tables, fenced code, links"],
-  ["epub", "Chapters in spine order, Dublin Core metadata"],
-  ["csv · tsv", "Delimiter sniffed, header row detected, numeric columns aligned"],
-  ["json · jsonl", "Arrays of objects become tables; nesting becomes headings"],
-  ["ipynb", "Cells, outputs, errors and plots"],
-  ["eml", "Headers, preferred body part, attachment manifest"],
-  ["rtf", "Text and emphasis recovered without a dependency"],
-  ["zip", "Every member converted, recursively, with the bombs refused"],
-  ["images", "Metadata, and a text layer when OCR is enabled"],
-  ["code · text · md", "Fenced with the right language; Markdown passes through"],
+const FORMATS: [string, IconName, string][] = [
+  ["pdf", "pdf", "Outline, font-ranked headings, geometric tables, running headers dropped"],
+  ["docx", "docx", "Styles, true document order, list nesting, hyperlinks, inline emphasis"],
+  ["pptx", "pptx", "Slides as sections, reading order, speaker notes, chart source data"],
+  ["xlsx", "xlsx", "Every sheet, number formats honoured, regions split on blank rows"],
+  ["html · xml", "html", "DOM walk — headings, nested lists, tables, fenced code, links"],
+  ["epub", "epub", "Chapters in spine order, Dublin Core metadata"],
+  ["csv · tsv", "csv", "Delimiter sniffed, header row detected, numeric columns aligned"],
+  ["json · jsonl", "json", "Arrays of objects become tables; nesting becomes headings"],
+  ["ipynb", "ipynb", "Cells, outputs, errors and plots"],
+  ["eml", "eml", "Headers, preferred body part, attachment manifest"],
+  ["rtf", "rtf", "Text and emphasis recovered without a dependency"],
+  ["zip", "zip", "Every member converted, recursively, with the bombs refused"],
+  ["images", "image", "Metadata, and a text layer when OCR is enabled"],
+  ["code · text · md", "code", "Fenced with the right language; Markdown passes through"],
 ];
 
 const STAGES = [
@@ -68,9 +70,9 @@ export default function Home() {
             the structure that makes the text worth reading.
           </p>
           <ul className="hero-note">
-            <li>22 formats</li>
-            <li>No LLM in the path</li>
-            <li>Runs on your machine</li>
+            <li><Ico name="formats" />22 formats</li>
+            <li><Ico name="noLlm" />No LLM in the path</li>
+            <li><Ico name="local" />Runs on your machine</li>
           </ul>
         </div>
 
@@ -87,26 +89,47 @@ export default function Home() {
       <section className="trio-band" aria-label="Papyrus products">
         <div className="shell trio">
           <Link className="trio-item" href="/cloud">
-            <span className="trio-name">Papyrus Cloud</span>
+            <span className="trio-name">
+              <Ico name="cloud" />
+              Papyrus Cloud
+            </span>
             <span className="trio-line">This converter, the link trick and free tools. In your browser, nothing stored.</span>
-            <span className="trio-go">Use it free</span>
+            <span className="trio-go">
+              Use it free
+              <Ico name="next" />
+            </span>
           </Link>
           <Link className="trio-item" href="/core">
-            <span className="trio-name">Papyrus Core</span>
+            <span className="trio-name">
+              <Ico name="core" />
+              Papyrus Core
+            </span>
             <span className="trio-line">The open-source engine for your own machine: CLI, Python, MCP server, Docker.</span>
-            <span className="trio-go">Install it</span>
+            <span className="trio-go">
+              Install it
+              <Ico name="next" />
+            </span>
           </Link>
           <Link className="trio-item" href="/dev">
-            <span className="trio-name">Papyrus Dev</span>
+            <span className="trio-name">
+              <Ico name="dev" />
+              Papyrus Dev
+            </span>
             <span className="trio-line">The same engine as a hosted API, for when you&apos;d rather not run it.</span>
-            <span className="trio-go">Join the beta</span>
+            <span className="trio-go">
+              Join the beta
+              <Ico name="next" />
+            </span>
           </Link>
         </div>
       </section>
 
       <section id="mcp" data-ground="sunk">
         <div className="shell band sheet">
-          <p className="plate">One line</p>
+          <p className="plate">
+            <Ico name="mcp" />
+            One line
+          </p>
           <div className="sheet-body mcp-grid">
             <div>
               <h2>Give your agent eyes on any file.</h2>
@@ -125,7 +148,10 @@ export default function Home() {
 
             <div className="slab-card">
               <div className="slab-bar">
-                <span className="slab-label">Install</span>
+                <span className="slab-label">
+                  <Ico name="install" />
+                  Install
+                </span>
               </div>
               <pre>
 <span className="cm"># Claude Code</span>{`
@@ -152,7 +178,10 @@ claude mcp add papyrus -- papyrus-mcp
 
       <section id="why">
         <div className="shell band sheet">
-          <p className="plate">The argument</p>
+          <p className="plate">
+            <Ico name="compare" />
+            The argument
+          </p>
           <div className="sheet-body">
             <div className="section-head">
               <h2>Text extraction gets the words and loses the meaning.</h2>
@@ -165,7 +194,10 @@ claude mcp add papyrus -- papyrus-mcp
 
             <div className="compare">
               <div className="compare-loss">
-                <h3>Extracted text</h3>
+                <h3>
+                  <Ico name="flatText" />
+                  Extracted text
+                </h3>
                 <pre className="loss">
 {`Annual Report 2025 | Confidential      `}<s>← on every page</s>{`
 
@@ -181,7 +213,10 @@ EBITDA 0.9M 2.1M                        `}<s>← was a table</s>{`
                 </pre>
               </div>
               <div className="compare-kept">
-                <h3>Papyrus</h3>
+                <h3>
+                  <Ico name="structure" />
+                  Papyrus
+                </h3>
                 <pre>
 <span className="fm">{`---
 source: {filename: report.pdf, sha256: 9f2a…}
@@ -207,7 +242,10 @@ conservative plan set at the start of the period.
 
       <section id="pipeline" data-ground="sunk">
         <div className="shell band sheet">
-          <p className="plate">How it works</p>
+          <p className="plate">
+            <Ico name="pipeline" />
+            How it works
+          </p>
           <div className="sheet-body">
             <div className="section-head">
               <h2>One contract in the middle.</h2>
@@ -233,7 +271,10 @@ conservative plan set at the start of the period.
 
       <section id="formats">
         <div className="shell band sheet">
-          <p className="plate">Coverage</p>
+          <p className="plate">
+            <Ico name="coverage" />
+            Coverage
+          </p>
           <div className="sheet-body">
             <div className="section-head">
               <h2>What each format actually keeps.</h2>
@@ -247,9 +288,14 @@ conservative plan set at the start of the period.
                 </tr>
               </thead>
               <tbody>
-                {FORMATS.map(([name, kept]) => (
+                {FORMATS.map(([name, icon, kept]) => (
                   <tr key={name}>
-                    <td>{name}</td>
+                    <td>
+                      <span className="with-ico">
+                        <Ico name={icon} />
+                        {name}
+                      </span>
+                    </td>
                     <td>{kept}</td>
                   </tr>
                 ))}
@@ -261,7 +307,10 @@ conservative plan set at the start of the period.
 
       <section id="use" data-ground="sunk">
         <div className="shell band sheet">
-          <p className="plate">Four ways in</p>
+          <p className="plate">
+            <Ico name="cli" />
+            Four ways in
+          </p>
           <div className="sheet-body">
             <div className="section-head">
               <h2>A command, an import, an endpoint, or a tool call.</h2>
@@ -270,7 +319,10 @@ conservative plan set at the start of the period.
             <div className="ways">
               <div className="slab-card">
                 <div className="slab-bar">
-                  <span className="slab-label">Command line</span>
+                  <span className="slab-label">
+                  <Ico name="cli" />
+                  Command line
+                </span>
                 </div>
                 <pre>
 <span className="cm"># one file, or a whole tree</span>{`
@@ -287,7 +339,10 @@ conservative plan set at the start of the period.
 
               <div className="slab-card">
                 <div className="slab-bar">
-                  <span className="slab-label">Python</span>
+                  <span className="slab-label">
+                  <Ico name="python" />
+                  Python
+                </span>
                 </div>
                 <pre>
 <span className="kw">from</span>{` papyrus `}<span className="kw">import</span>{` convert, ConvertOptions
@@ -306,7 +361,10 @@ result.write(`}<span className="st">&quot;out/&quot;</span>{`)      `}<span clas
 
               <div className="slab-card">
                 <div className="slab-bar">
-                  <span className="slab-label">HTTP</span>
+                  <span className="slab-label">
+                  <Ico name="http" />
+                  HTTP
+                </span>
                 </div>
                 <pre>
 <span className="kw">papyrus</span>{` serve --port 8787
@@ -324,7 +382,10 @@ curl -F file=@report.pdf \\
 
               <div className="slab-card">
                 <div className="slab-bar">
-                  <span className="slab-label">MCP</span>
+                  <span className="slab-label">
+                  <Ico name="mcp" />
+                  MCP
+                </span>
                 </div>
                 <pre>
 <span className="kw">claude</span>{` mcp add papyrus -- papyrus-mcp
@@ -344,7 +405,10 @@ curl -F file=@report.pdf \\
 
       <section id="who">
         <div className="shell band sheet">
-          <p className="plate">What it is for</p>
+          <p className="plate">
+            <Ico name="agents" />
+            What it is for
+          </p>
           <div className="sheet-body">
             <div className="section-head">
               <h2>Four jobs, one unglamorous step.</h2>
@@ -353,7 +417,10 @@ curl -F file=@report.pdf \\
             <div className="jobs">
               <div>
                 <div className="job-head">
-                  <h3>Filling an index</h3>
+                  <h3>
+                    <Ico name="retrieval" />
+                    Filling an index
+                  </h3>
                   <span className="job-key">retrieval</span>
                 </div>
                 <p>
@@ -363,7 +430,10 @@ curl -F file=@report.pdf \\
               </div>
               <div>
                 <div className="job-head">
-                  <h3>Handing files to a model</h3>
+                  <h3>
+                    <Ico name="agents" />
+                    Handing files to a model
+                  </h3>
                   <span className="job-key">agents</span>
                 </div>
                 <p>
@@ -373,7 +443,10 @@ curl -F file=@report.pdf \\
               </div>
               <div>
                 <div className="job-head">
-                  <h3>Building a test set</h3>
+                  <h3>
+                    <Ico name="evals" />
+                    Building a test set
+                  </h3>
                   <span className="job-key">evals</span>
                 </div>
                 <p>
@@ -383,7 +456,10 @@ curl -F file=@report.pdf \\
               </div>
               <div>
                 <div className="job-head">
-                  <h3>Moving a decade of files</h3>
+                  <h3>
+                    <Ico name="archives" />
+                    Moving a decade of files
+                  </h3>
                   <span className="job-key">archives</span>
                 </div>
                 <p>
@@ -398,7 +474,10 @@ curl -F file=@report.pdf \\
 
       <section id="faq" data-ground="sunk">
         <div className="shell band sheet">
-          <p className="plate">Straight answers</p>
+          <p className="plate">
+            <Ico name="question" />
+            Straight answers
+          </p>
           <div className="sheet-body">
             <div className="section-head">
               <h2>The questions people actually ask.</h2>
@@ -406,7 +485,10 @@ curl -F file=@report.pdf \\
 
             <div className="faq">
               <div>
-                <h3>Does it use an LLM?</h3>
+                <h3>
+                  <Ico name="noLlm" />
+                  Does it use an LLM?
+                </h3>
                 <p>
                   No. There is no LLM call in the conversion path, which is what makes cost
                   predictable and output reproducible. An AI cleanup pass belongs after the
@@ -414,7 +496,10 @@ curl -F file=@report.pdf \\
                 </p>
               </div>
               <div>
-                <h3>What happens to my documents?</h3>
+                <h3>
+                  <Ico name="privacy" />
+                  What happens to my documents?
+                </h3>
                 <p>
                   Nothing is written to disk and nothing is retained. The hosted demo converts in
                   memory and discards; run the container and the file never leaves your network at
@@ -422,7 +507,10 @@ curl -F file=@report.pdf \\
                 </p>
               </div>
               <div>
-                <h3>How is this different from pdftotext or MarkItDown?</h3>
+                <h3>
+                  <Ico name="compare" />
+                  How is this different from pdftotext or MarkItDown?
+                </h3>
                 <p>
                   Those give you the words. Papyrus keeps the structure the words were arranged in —
                   heading levels, table headers, reading order, page provenance — because that is the
@@ -430,7 +518,10 @@ curl -F file=@report.pdf \\
                 </p>
               </div>
               <div>
-                <h3>What about scanned PDFs?</h3>
+                <h3>
+                  <Ico name="scan" />
+                  What about scanned PDFs?
+                </h3>
                 <p>
                   It detects them and says so rather than returning a confident blank. Install the
                   OCR extra and pass <code>--ocr</code> to transcribe them; that path needs Tesseract
@@ -438,7 +529,10 @@ curl -F file=@report.pdf \\
                 </p>
               </div>
               <div>
-                <h3>Will it choke on a 400 MB zip of mixed junk?</h3>
+                <h3>
+                  <Ico name="zip" />
+                  Will it choke on a 400 MB zip of mixed junk?
+                </h3>
                 <p>
                   It will refuse it, on purpose, and tell you which ceiling it hit. Every limit —
                   size, pages, cells, archive members, compression ratio, nesting depth — is an
@@ -446,7 +540,10 @@ curl -F file=@report.pdf \\
                 </p>
               </div>
               <div>
-                <h3>Can I add a format?</h3>
+                <h3>
+                  <Ico name="addFormat" />
+                  Can I add a format?
+                </h3>
                 <p>
                   A parser is one file of about 150 lines that returns the intermediate
                   representation. It inherits the whole invariant suite the moment its fixture lands,
@@ -460,7 +557,10 @@ curl -F file=@report.pdf \\
 
       <section id="local">
         <div className="shell band sheet">
-          <p className="plate">Where it runs</p>
+          <p className="plate">
+            <Ico name="local" />
+            Where it runs
+          </p>
           <div className="sheet-body close-grid">
             <div>
               <h2 className="close-title">Your documents never leave the building.</h2>
@@ -470,8 +570,14 @@ curl -F file=@report.pdf \\
                 matter of running a container next to the files it reads.
               </p>
               <div className="actions">
-                <a className="btn" href="https://github.com/abhichat85/papyrus">Get the source</a>
-                <a className="btn btn--ghost" href="#top">Try it above</a>
+                <a className="btn" href="https://github.com/abhichat85/papyrus">
+                  <GithubMark />
+                  Get the source
+                </a>
+                <a className="btn btn--ghost" href="#top">
+                  <Ico name="up" />
+                  Try it above
+                </a>
               </div>
             </div>
 

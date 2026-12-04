@@ -55,6 +55,7 @@
   --body: var(--sans);
 
   --gutter: clamp(1rem, 4vw, 4rem);
+  --band: clamp(3rem, 6.5vw, 5.5rem);
   --seam-width: 30px;
 }
 
@@ -153,9 +154,14 @@ pre, code {
 
 section { border-top: 1px solid var(--rule); }
 
+/* Section rhythm. Every section now changes ground (plain board, then
+   sunk board), so the colour edge does part of the separating and the
+   band can stay a step tighter than a single-ground page would need.
+   Tight inside a group, generous between groups: heading to content is
+   --section-head, section to section is twice --band. */
 .band {
-  padding-top: clamp(4rem, 9vw, 7rem);
-  padding-bottom: clamp(4rem, 9vw, 7rem);
+  padding-top: var(--band);
+  padding-bottom: var(--band);
 }
 
 /* Each section is a sheet: its plate label sits in the margin rail,
@@ -266,7 +272,7 @@ section { border-top: 1px solid var(--rule); }
   column-gap: clamp(1.5rem, 4vw, 4rem);
   row-gap: clamp(1.25rem, 2.6vw, 2.25rem);
   padding-top: clamp(1.25rem, 3.4vw, 2.5rem);
-  padding-bottom: clamp(3rem, 6vw, 5rem);
+  padding-bottom: clamp(2rem, 4.5vw, 4rem);
 }
 
 .hero-copy { grid-area: copy; align-self: center; }
@@ -309,15 +315,6 @@ section { border-top: 1px solid var(--rule); }
 }
 
 .hero-note li { display: flex; align-items: center; gap: 0.5rem; }
-/* A basswood offcut, cut on the diagonal: a mark, never a checkbox. */
-.hero-note li::before {
-  content: "";
-  width: 9px;
-  height: 9px;
-  background: var(--bass);
-  border: 1.5px solid var(--ink);
-  transform: rotate(45deg);
-}
 
 /* ── the cutting mat ────────────────────────────────────────── */
 
@@ -943,7 +940,10 @@ section { border-top: 1px solid var(--rule); }
   color: var(--mat-ink);
   cursor: pointer;
   text-decoration: none;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
   box-shadow: var(--lift-1);
   transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 120ms ease-out;
 }
@@ -2166,7 +2166,7 @@ section[data-ground="sunk"] .plate { background: var(--board-sunk); }
 .toolrow-line { font-size: 0.86rem; line-height: 1.45; color: var(--ink-soft); }
 
 /* Homepage: the three products, one tile each. */
-.trio-band { padding: clamp(1.5rem, 4vw, 3rem) 0 clamp(0.5rem, 2vw, 1rem); }
+.trio-band { border-top: 0; padding: 0 0 var(--band); }
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(0.9rem, 2vw, 1.5rem); }
 .trio-item {
   display: grid;
@@ -2192,7 +2192,7 @@ section[data-ground="sunk"] .plate { background: var(--board-sunk); }
 .pricing-head h1 { font-size: clamp(2.6rem, 5vw, 4.4rem); font-stretch: 116%; }
 .pricing-head h1 .answer { color: var(--mat); display: block; }
 .pricing-head .lede { margin-top: 1.1rem; }
-.pricing-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.6rem); padding-top: 2.4rem; padding-bottom: 1rem; }
+.pricing-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.6rem); border-top: 0; padding-top: clamp(2rem, 4vw, 3rem); padding-bottom: var(--band); }
 .plan {
   display: grid;
   align-content: start;
@@ -2207,7 +2207,7 @@ section[data-ground="sunk"] .plate { background: var(--board-sunk); }
 .plan-price { margin: 0; font-size: 2.6rem; font-weight: 900; font-stretch: 118%; line-height: 1; }
 .plan-price span { font-size: 0.9rem; font-weight: 500; font-stretch: 100%; color: var(--ink-faint); }
 .plan-line { margin: 0; color: var(--ink-soft); }
-.plan-points { margin: 0.2rem 0 0.6rem; padding-left: 1.1rem; display: grid; gap: 0.35rem; font-size: 0.93rem; }
+.plan-points { margin: 0.2rem 0 0.6rem; padding-left: 0; list-style: none; display: grid; gap: 0.35rem; font-size: 0.93rem; }
 .plan .btn { justify-self: start; }
 .qa { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 2.2rem; margin-bottom: 1.6rem; }
 .qa h3 { margin: 0 0 0.35rem; font-size: 1.02rem; }
@@ -2218,7 +2218,7 @@ section[data-ground="sunk"] .plate { background: var(--board-sunk); }
 
 /* ══ footer ════════════════════════════════════════════════════ */
 .site-footer {
-  margin-top: clamp(3rem, 7vw, 5rem);
+  margin-top: var(--band);
   padding: clamp(2.5rem, 5vw, 3.5rem) 0 2rem;
   border-top: 1.5px solid var(--ink);
   background: var(--board-sunk);
@@ -2294,6 +2294,59 @@ section[data-ground="sunk"] .plate { background: var(--board-sunk); }
 @media (max-width: 560px) {
   .nav-convert-long { display: none; }
   .nav-convert-short { display: inline; }
+  /* The phone nav has no room for a mark; the short label carries it. */
+  .nav-convert .ico { display: none; }
 }
 
 .install code { display: block; align-self: center; }
+
+/* ══ icons ═════════════════════════════════════════════════════
+   One Lucide set at one stroke, in the text's own colour: a mark
+   leads a label, it never replaces one, and it never takes the mat
+   green unless the label it leads is an action. */
+.ico { width: 1.1em; height: 1.1em; flex: none; stroke-linecap: round; stroke-linejoin: round; }
+.gh-mark { width: 16px; height: 16px; flex: none; }
+.with-ico,
+.trio-name,
+.trio-go,
+.slab-label,
+.cpanel-name,
+.toolrow-name,
+.phero-surfaces a,
+.hero-note li { display: inline-flex; align-items: center; gap: 0.45em; }
+.trio-go .ico { transition: transform 140ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+.trio-item:hover .trio-go .ico { transform: translateX(3px); }
+
+/* Labels that can wrap keep their mark on the first line. */
+.plate,
+.plan-name,
+.jobs h3,
+.faq h3,
+.qa h3,
+.compare h3,
+.plan-points li { display: flex; align-items: flex-start; gap: 0.5em; }
+.plate .ico,
+.plan-name .ico,
+.jobs h3 .ico,
+.faq h3 .ico,
+.qa h3 .ico,
+.plan-points li .ico { margin-top: 0.1em; }
+.plate { gap: 0.4em; }
+/* The rail label is a desktop margin note; on one column it stays hidden (never stacked over the heading). */
+@media (max-width: 900px) { .plate { display: none; } }
+.faq h3 .ico,
+.jobs h3 .ico,
+.qa h3 .ico { color: var(--ink-soft); }
+.plan-points li .ico { width: 1em; height: 1em; margin-top: 0.2em; color: var(--ink-soft); }
+.hero-note .ico { color: var(--ink); }
+.htable th .with-ico { gap: 0.5em; }
+.htable tbody th .ico { color: var(--ink-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .trio-go .ico { transition: none; }
+}
+
+/* A closing section's own band is the footer's breathing room; the
+   footer's ink edge and sunk ground do the rest. */
+section + .site-footer,
+main:has(> section:last-child) + .site-footer { margin-top: 0; }

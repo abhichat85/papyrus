@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Frame from "@/components/Frame";
+import Ico, { type IconName } from "@/components/Ico";
 import HostingTable from "@/components/HostingTable";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 const PLANS = [
   {
     name: "Papyrus Core",
+    icon: "core" as IconName,
     price: "Free",
     per: "forever",
     line: "The open-source engine, on your machine.",
@@ -22,6 +24,7 @@ const PLANS = [
   },
   {
     name: "Papyrus Cloud",
+    icon: "cloud" as IconName,
     price: "Free",
     per: "no sign-up",
     line: "Papyrus in your browser, plus free tools.",
@@ -30,6 +33,7 @@ const PLANS = [
   },
   {
     name: "Papyrus Dev",
+    icon: "dev" as IconName,
     price: "Free",
     per: "in the beta",
     line: "The engine as a hosted API.",
@@ -38,21 +42,25 @@ const PLANS = [
   },
 ];
 
-const QUESTIONS: [string, string][] = [
+const QUESTIONS: [string, IconName, string][] = [
   [
     "Why is so much of it free?",
+    "cost",
     "Papyrus Core is open source, so running it yourself will always be free. Cloud is free to use and is paid for by sponsors on the free tools. Dev will have paid plans for people who need more pages than the free one.",
   ],
   [
     "What will Dev's paid plans cost?",
+    "dev",
     "We'll publish prices once the beta has shown us what people use. They'll be monthly plans with pages included, and the Free plan stays.",
   ],
   [
     "Do you keep my files?",
+    "privacy",
     "No. Uploads are converted in memory and discarded. The one thing cached is the result of converting a public link, for a day, so shared links stay fast.",
   ],
   [
     "Can my team get a private deployment?",
+    "team",
     "Managed deployments for teams are planned. Tell us what you need and we'll talk.",
   ],
 ];
@@ -76,14 +84,20 @@ export default function PricingPage() {
         <section className="shell pricing-plans" aria-label="Plans">
           {PLANS.map((plan) => (
             <article className="plan" key={plan.name}>
-              <h2 className="plan-name">{plan.name}</h2>
+              <h2 className="plan-name">
+                <Ico name={plan.icon} />
+                {plan.name}
+              </h2>
               <p className="plan-price">
                 {plan.price} <span>{plan.per}</span>
               </p>
               <p className="plan-line">{plan.line}</p>
               <ul className="plan-points">
                 {plan.points.map((point) => (
-                  <li key={point}>{point}</li>
+                  <li key={point}>
+                    <Ico name="check" />
+                    {point}
+                  </li>
                 ))}
               </ul>
               {plan.action.href.startsWith("/") ? (
@@ -99,21 +113,25 @@ export default function PricingPage() {
           ))}
         </section>
 
-        <Frame rail="Side by side" title="What each one gives you.">
+        <Frame rail="Side by side" icon="side" title="What each one gives you.">
           <HostingTable />
         </Frame>
 
-        <Frame rail="Straight answers" tone="sunk" title="Questions about cost.">
+        <Frame rail="Straight answers" icon="question" tone="sunk" title="Questions about cost.">
           <div className="qa">
-            {QUESTIONS.map(([question, answer]) => (
+            {QUESTIONS.map(([question, icon, answer]) => (
               <div key={question}>
-                <h3>{question}</h3>
+                <h3>
+                  <Ico name={icon} />
+                  {question}
+                </h3>
                 <p>{answer}</p>
               </div>
             ))}
           </div>
           <div className="close-actions">
             <a className="btn btn--ghost" href={TEAMS_URL}>
+              <Ico name="team" />
               Ask about a team deployment
             </a>
           </div>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import CommandPanel, { type Step } from "@/components/CommandPanel";
 import CopyButton from "@/components/CopyButton";
+import GithubMark from "@/components/GithubMark";
 import Frame from "@/components/Frame";
 import HostingTable from "@/components/HostingTable";
 import ProductHero from "@/components/ProductHero";
@@ -118,12 +119,13 @@ export default function CorePage() {
                     </span>
                   ))}
                 </code>
-                <CopyButton text={INSTALL_SHORT} label="Copy" className="btn" />
+                <CopyButton text={INSTALL_SHORT} label="Copy" icon className="btn" />
               </div>
               <div className="phero-row">
                 <CopyButton
                   text={AGENT_PROMPT}
                   label="Set up with your coding agent"
+                  icon="agents"
                   copied="Prompt copied — paste it to your agent"
                   className="btn btn--ghost"
                 />
@@ -141,16 +143,17 @@ export default function CorePage() {
           ]}
           caption="papyrus convert report.pdf · on your machine"
           surfaces={[
-            { label: "CLI", href: "#cli" },
-            { label: "Python", href: "#python" },
-            { label: "MCP", href: "#mcp" },
-            { label: "Docker", href: "#docker" },
+            { label: "CLI", href: "#cli", icon: "cli" },
+            { label: "Python", href: "#python", icon: "python" },
+            { label: "MCP", href: "#mcp", icon: "mcp" },
+            { label: "Docker", href: "#docker", icon: "docker" },
           ]}
         />
 
         <Frame
           id="surfaces"
           rail="Four ways in"
+          icon="cli"
           title="Start with one command."
           lede="The same engine behind every one of them, so the same file gives the same Markdown whichever way you call it."
         >
@@ -160,6 +163,7 @@ export default function CorePage() {
         <Frame
           id="hosting"
           rail="Run it or let us"
+          icon="hosting"
           title="Your machine, or ours."
           lede="Core is the engine. Cloud and Dev are the same engine, run by us, for when you'd rather not run it yourself."
         >
@@ -168,6 +172,7 @@ export default function CorePage() {
 
         <Frame
           rail="Open source"
+          icon="license"
           tone="sunk"
           title="Read it, change it, ship it."
           lede={
@@ -181,9 +186,10 @@ export default function CorePage() {
         >
           <div className="close-actions">
             <a className="btn" href={GITHUB}>
+              <GithubMark />
               Get the source
             </a>
-            <CopyButton text={`${UVX} papyrus convert report.pdf`} label="Copy a no-install try" className="btn btn--ghost" />
+            <CopyButton text={`${UVX} papyrus convert report.pdf`} label="Copy a no-install try" icon className="btn btn--ghost" />
           </div>
         </Frame>
       </main>

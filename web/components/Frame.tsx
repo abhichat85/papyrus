@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Ico, { type IconName } from "@/components/Ico";
 
 /**
  * A section cut from one sheet of board: a raised sheet with a visible
@@ -8,6 +9,7 @@ import type { ReactNode } from "react";
 export default function Frame({
   id,
   rail,
+  icon,
   title,
   lede,
   children,
@@ -15,6 +17,8 @@ export default function Frame({
 }: {
   id?: string;
   rail: string;
+  /** The rail label's leading mark. */
+  icon: IconName;
   title: ReactNode;
   lede?: ReactNode;
   children: ReactNode;
@@ -23,7 +27,10 @@ export default function Frame({
   return (
     <section id={id} className="fsection">
       <div className="shell band sheet">
-        <p className="plate">{rail}</p>
+        <p className="plate">
+          <Ico name={icon} />
+          {rail}
+        </p>
         <div className={`frame frame--${tone}`}>
           <span className="frame-mark frame-mark--tl" aria-hidden="true" />
           <span className="frame-mark frame-mark--tr" aria-hidden="true" />

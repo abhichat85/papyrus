@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Frame from "@/components/Frame";
+import Ico from "@/components/Ico";
 import HostingTable from "@/components/HostingTable";
 import LinkForm from "@/components/LinkForm";
 import ProductHero from "@/components/ProductHero";
@@ -38,6 +39,7 @@ export default function CloudPage() {
             <>
               <div className="phero-row">
                 <Link className="btn btn--large" href={CONVERT_HREF}>
+                  <Ico name="upload" />
                   Convert a file
                 </Link>
                 <Link className="text-link" href="/tools">
@@ -59,6 +61,7 @@ export default function CloudPage() {
         <Frame
           id="link"
           rail="Any link"
+          icon="link"
           title="Or put this site in front of a link."
           lede="Paste the address of any public PDF or document, or type our address in front of it in your browser bar. The converted Markdown is cached for a day so a shared link stays fast."
         >
@@ -73,6 +76,7 @@ export default function CloudPage() {
 
         <Frame
           rail="Free tools"
+          icon="tools"
           title="Small jobs, done in your browser."
           lede="The tools run on your device. Nothing is uploaded, except to the converter itself."
         >
@@ -80,7 +84,10 @@ export default function CloudPage() {
             {tools.map((tool) => (
               <li key={tool.slug}>
                 <Link href={`/tools/${tool.slug}`}>
-                  <span className="toolrow-name">{tool.title}</span>
+                  <span className="toolrow-name">
+                    <Ico name="tools" />
+                    {tool.title}
+                  </span>
                   <span className="toolrow-line">{tool.summary}</span>
                 </Link>
               </li>
@@ -93,18 +100,20 @@ export default function CloudPage() {
           </p>
         </Frame>
 
-        <Frame rail="Compared" title="Cloud, Core or Dev." lede="The same engine underneath all three.">
+        <Frame rail="Compared" icon="side" title="Cloud, Core or Dev." lede="The same engine underneath all three.">
           <HostingTable current="cloud" />
         </Frame>
 
         <Frame
           rail="For teams"
+          icon="team"
           tone="sunk"
           title="A private Papyrus for your team."
           lede="Managed deployments of Papyrus Cloud, in your own region and on your own instance, are planned. If your team needs one, tell us what you need."
         >
           <div className="close-actions">
             <a className="btn btn--ghost" href={TEAMS_URL}>
+              <Ico name="team" />
               Tell us what your team needs
             </a>
           </div>

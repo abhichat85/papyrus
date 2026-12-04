@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import ExplodedModel, { type Floor } from "@/components/ExplodedModel";
+import Ico, { type IconName } from "@/components/Ico";
 
 /** The product-page opening: the claim and its one action on the left, the product pulled apart on the right. */
 export default function ProductHero({
@@ -18,7 +19,7 @@ export default function ProductHero({
   floors: Floor[];
   caption: string;
   /** Shortcuts to the "ways in" panel below, shown under the action. */
-  surfaces?: { label: string; href: string }[];
+  surfaces?: { label: string; href: string; icon: IconName }[];
 }) {
   return (
     <header className="phero shell" aria-label={product}>
@@ -31,7 +32,10 @@ export default function ProductHero({
             <ul className="phero-surfaces" aria-label="Ways in">
               {surfaces.map((surface) => (
                 <li key={surface.href}>
-                  <a href={surface.href}>{surface.label}</a>
+                  <a href={surface.href}>
+                    <Ico name={surface.icon} />
+                    {surface.label}
+                  </a>
                 </li>
               ))}
             </ul>
