@@ -104,7 +104,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="mcp">
+      <section id="mcp" data-ground="sunk">
         <div className="shell band sheet">
           <p className="plate">One line</p>
           <div className="sheet-body mcp-grid">
@@ -205,7 +205,7 @@ conservative plan set at the start of the period.
         </div>
       </section>
 
-      <section id="pipeline">
+      <section id="pipeline" data-ground="sunk">
         <div className="shell band sheet">
           <p className="plate">How it works</p>
           <div className="sheet-body">
@@ -259,7 +259,7 @@ conservative plan set at the start of the period.
         </div>
       </section>
 
-      <section id="use">
+      <section id="use" data-ground="sunk">
         <div className="shell band sheet">
           <p className="plate">Four ways in</p>
           <div className="sheet-body">
@@ -396,7 +396,7 @@ curl -F file=@report.pdf \\
         </div>
       </section>
 
-      <section id="faq">
+      <section id="faq" data-ground="sunk">
         <div className="shell band sheet">
           <p className="plate">Straight answers</p>
           <div className="sheet-body">
@@ -408,7 +408,7 @@ curl -F file=@report.pdf \\
               <div>
                 <h3>Does it use an LLM?</h3>
                 <p>
-                  No. There is no model call in the conversion path, which is what makes cost
+                  No. There is no LLM call in the conversion path, which is what makes cost
                   predictable and output reproducible. An AI cleanup pass belongs after the
                   intermediate representation, never inside a parser.
                 </p>
@@ -465,7 +465,7 @@ curl -F file=@report.pdf \\
             <div>
               <h2 className="close-title">Your documents never leave the building.</h2>
               <p className="lede">
-                There is no model call in the conversion path. That makes cost predictable, output
+                There is no LLM call in the conversion path. That makes cost predictable, output
                 reproducible — the same bytes always produce the same Markdown — and deployment a
                 matter of running a container next to the files it reads.
               </p>
