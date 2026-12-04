@@ -16,6 +16,10 @@ import json
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
+# The IR's own version. Additive changes keep 1.x; removing or renaming
+# anything means 2.0. See docs/IR.md and docs/ir.schema.json.
+SCHEMA_VERSION = "1.0"
+
 BlockType = Literal[
     "heading",  # content: str                     level: 1-6
     "paragraph",  # content: str
@@ -31,6 +35,7 @@ BlockType = Literal[
 ]
 
 __all__ = [
+    "SCHEMA_VERSION",
     "Asset",
     "Block",
     "BlockType",
@@ -204,6 +209,7 @@ class Document:
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "schema_version": SCHEMA_VERSION,
             "title": self.title,
             "source": self.source.to_dict(),
             "metadata": self.metadata,

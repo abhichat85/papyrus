@@ -55,3 +55,9 @@ def test_warnings_are_deduplicated():
     doc.warn("same")
     doc.warn("same")
     assert doc.warnings == ["same"]
+
+
+def test_ir_declares_its_schema_version(convert, fixtures):
+    data = convert(fixtures / "sample.docx").document.to_dict()
+    assert next(iter(data)) == "schema_version"
+    assert data["schema_version"] == "1.0"
