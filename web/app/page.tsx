@@ -1,5 +1,8 @@
+import Link from "next/link";
 import CardModel from "@/components/CardModel";
 import Converter from "@/components/Converter";
+import SiteFooter from "@/components/SiteFooter";
+import SiteNav from "@/components/SiteNav";
 import StageObject from "@/components/StageObject";
 
 const FORMATS: [string, string][] = [
@@ -51,28 +54,13 @@ const STAGES = [
 export default function Home() {
   return (
     <>
-      <nav className="nav">
-        <div className="shell nav-inner">
-          <a className="wordmark" href="#top">
-            Papyrus
-            <span className="wordmark-version">v0.1</span>
-          </a>
-          <div className="nav-links">
-            <a href="/tools">Free tools</a>
-            <a href="#mcp" className="optional">MCP</a>
-            <a href="#formats">Formats</a>
-            <a href="#pipeline" className="optional">Pipeline</a>
-            <a href="#use">Use it</a>
-            <a href="#local" className="optional">Run local</a>
-          </div>
-        </div>
-      </nav>
+      <SiteNav />
 
       <header className="hero shell" id="top">
         <div className="hero-copy">
           <h1 className="display">
-            Any file in.
-            <span className="answer">Markdown out.</span>
+            Any file.
+            <span className="answer">Agent-ready Markdown.</span>
           </h1>
           <p className="lede">
             Every agent, index and eval starts with the same unglamorous problem: the knowledge is
@@ -90,11 +78,31 @@ export default function Home() {
           <CardModel />
         </div>
 
-        <div className="hero-converter">
+        <div className="hero-converter" id="convert">
           <Converter />
         </div>
       </header>
 
+
+      <section className="trio-band" aria-label="Papyrus products">
+        <div className="shell trio">
+          <Link className="trio-item" href="/cloud">
+            <span className="trio-name">Papyrus Cloud</span>
+            <span className="trio-line">This converter, the link trick and free tools. In your browser, nothing stored.</span>
+            <span className="trio-go">Use it free</span>
+          </Link>
+          <Link className="trio-item" href="/core">
+            <span className="trio-name">Papyrus Core</span>
+            <span className="trio-line">The open-source engine for your own machine: CLI, Python, MCP server, Docker.</span>
+            <span className="trio-go">Install it</span>
+          </Link>
+          <Link className="trio-item" href="/dev">
+            <span className="trio-name">Papyrus Dev</span>
+            <span className="trio-line">The same engine as a hosted API, for when you'd rather not run it.</span>
+            <span className="trio-go">Join the beta</span>
+          </Link>
+        </div>
+      </section>
 
       <section id="mcp">
         <div className="shell band sheet">
@@ -494,14 +502,7 @@ curl -F file=@report.pdf \\
         </div>
       </section>
 
-      <footer>
-        <div className="shell footer-inner">
-          <span>Papyrus — a universal document ingestion engine</span>
-          <span>
-            Built by <a href="https://einsteinlabs.ai">Einstein Labs</a> · Apache-2.0
-          </span>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

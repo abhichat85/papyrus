@@ -6,78 +6,125 @@
 
 web
 
+## Products
+
+Papyrus is three products on one engine:
+
+- **Papyrus Core:** the open-source engine. The `papyrus` CLI, Python
+  library, MCP server, self-hosted HTTP server and Docker image.
+  Apache-2.0, on PyPI as `papyrus-engine`.
+- **Papyrus Cloud:** everything hosted for people. Today that's the web
+  app: the free converter, the link trick
+  (`<site>/<any document URL>`), before/after share cards and about 24
+  free tools. Later it will add managed, private Papyrus deployments for
+  teams.
+- **Papyrus Dev:** the hosted developer API at `api.<domain>`, with keys,
+  usage limits, plans and a `/dashboard`.
+
 ## Users
 
-Builders first: AI engineers wiring documents into agents, retrieval
-indexes and eval sets. They arrive from Show HN, r/LocalLLaMA, PyPI or an
-MCP directory, usually holding a file their current tool mangled, and they
-judge a tool by running it, not by reading claims. A consumer audience
-(students and office workers pasting files into ChatGPT) is planned for a
-separate free-tools site; it is not this page's audience.
+The site serves two audiences:
+
+- **Everyday AI users** (students, office workers, founders) arrive for
+  Papyrus Cloud. They hold a PDF, deck or spreadsheet that ChatGPT or
+  Claude mangled, and want clean Markdown now, with no sign-up.
+- **Developers** (AI engineers wiring documents into agents, retrieval
+  indexes and eval sets) arrive from GitHub, Show HN, PyPI, MCP
+  directories or a search for "PDF to Markdown". They judge a tool by
+  running it. They adopt Papyrus Core, and use Papyrus Dev when they'd
+  rather not run it themselves.
+
+Lead with the simple promise for everyone. Let developers find the
+infrastructure underneath.
 
 ## Product Purpose
 
-Papyrus turns any file into clean, structured Markdown a model can use:
-PDF, Word, PowerPoint, Excel, HTML, EPUB, email, notebooks, CSV/JSON, RTF,
-images and ZIP archives. It exists because every agent, index and eval
-starts with knowledge locked in files that models cannot read. Success on
-this page: a visitor drops their own file into the live converter, sees
-structure survive, then installs it (CLI, Python, HTTP or MCP).
+Papyrus turns files into clean, structured Markdown a model can use:
+PDF, Word, PowerPoint, Excel, HTML, EPUB, email, notebooks, CSV/JSON, RTF
+and ZIP archives. It exists because every agent, index and eval starts
+with knowledge locked in files that models read badly.
+
+Success, for each audience:
+- **Everyday users** convert their own file and come back.
+- **Developers** install Core (`pip install papyrus-engine` or
+  `claude mcp add`), or create a Dev key.
 
 ## Positioning
 
-Deterministic structure, not just words: headings, tables with their
-headers, reading order and page provenance survive, with no LLM in the
-conversion path, so the same bytes always produce the same Markdown and it
-runs entirely on the user's machine. Every format meets at one Document IR;
-parsers never emit Markdown.
+**"Any file. Agent-ready Markdown."** The structure survives, not just
+the words: headings, tables with their headers, reading order and page
+provenance.
+
+**No LLM in the conversion path,** so the same file always gives the same
+Markdown, and Core runs entirely on the user's machine. PDF tables use a
+small local layout model, so never claim "no AI" or "no model".
+
+Papyrus leads on:
+- breadth across Office formats
+- speed with no GPU
+- repeatable output
+- the MCP experience
+
+ML and vision-model tools (Docling, Marker, MinerU) lead on scanned and
+hard PDFs. Say so plainly.
 
 ## Operating Context
 
-Visitors evaluate it next to MarkItDown, Docling, Marker and plain text
-extraction. They try the hosted demo (4 MB upload cap; 50 MB locally),
-then install via `pip install papyrus-engine`, `uvx`, Docker, or
-`claude mcp add`. The MCP server exposes five tools shaped around the
-context window.
+Visitors compare Papyrus with MarkItDown, Docling, Marker and plain text
+extraction.
+
+Papyrus Cloud's limits:
+- 4 MB per upload, which is the hosting platform's request limit
+- the first 40 pages of a PDF
+- a 40-second time budget
+
+Run locally, Core allows 50 MB and 2,000 pages.
+
+Papyrus Dev is in invite-only beta until the domain and the terms and
+privacy pages exist.
 
 ## Capabilities and Constraints
 
-- Live converter on the page calls the real engine; share links carry the
-  excerpt inside the URL, nothing is stored.
-- Formats: 15 families (the page currently says "22 formats", which counts
-  internal fallbacks; correcting it is planned in the launch plan).
-- Scanned PDFs need the optional OCR extra; output is then approximate.
-- Hosted engine moves to a container host before launch (it no longer fits
-  Vercel's function limit).
-- License: Papyrus code is Apache-2.0; its PDF dependency PyMuPDF is
-  AGPL-3.0, disclosed in the README.
+- **Uploads are never stored.** The link trick caches each public URL's
+  conversion for 24 hours. Share links carry their excerpt inside the
+  URL.
+- **Formats:** the support matrix (`src/papyrus/formats.json`) is the
+  only source for format claims. Scanned PDFs and images need Core's
+  optional OCR extra and aren't converted by Cloud or Dev in 1.0.
+- **License:** Papyrus's code is Apache-2.0. Its PDF dependency, PyMuPDF,
+  is AGPL-3.0, which the README discloses. Paid Dev plans wait on the
+  license review.
 
 ## Brand Commitments
 
-- Name: Papyrus, by Einstein Labs.
-- The existing page copy, claims and section content stay as they are; a
-  visual redesign restyles them, it does not rewrite them.
-- The live converter stays the first thing a visitor can use.
+- Name: Papyrus, by Einstein Labs. The three products are always written
+  as "Papyrus Core", "Papyrus Cloud" and "Papyrus Dev" on first use.
+- The live converter stays the first thing a visitor can use on the
+  homepage.
+- **Copy may change; claims may not outrun evidence.** Every claim links
+  to a test, a benchmark row, the support matrix, or a doc.
 
 ## Evidence on Hand
 
-- The live converter and sample documents (`web/public/samples`, built by
-  `scripts/make_samples.py`).
+- The live converter and the sample documents (`web/public/samples`).
 - The before/after comparison (`POST /v1/compare`).
-- Public stress-test corpus: `bench/corpus.json` (38 documents).
-- Absent, must not be invented: user counts, customer logos, testimonials,
-  benchmark scores against other tools (the benchmark is not run yet),
-  GitHub star counts.
+- `bench/RESULTS.md`: Papyrus against MarkItDown and Docling on 35
+  files. On PDFs it's 17× faster than Docling. It leads MarkItDown on
+  heading recall (94% against 62%) and trails both on table-cell recall.
+- **Absent, so never invent them:** user counts, customer logos,
+  testimonials, GitHub star counts, and comparisons with Marker or MinerU
+  (not run yet).
 
 ## Product Principles
 
 1. Show the file converting; never ask the visitor to take structure on
    trust.
-2. Plain, specific claims a builder can verify in a minute.
-3. Nothing leaves the machine unless the visitor chooses the hosted demo.
-4. Fast and light: the page is a tool demo first, and must work on a phone.
+2. Make plain, specific claims a builder can check in a minute.
+3. Nothing leaves the visitor's machine with Core. With Cloud and Dev,
+   say exactly what happens to the file.
+4. Fast and light: every page works on a phone.
 
 ## Accessibility & Inclusion
 
-No product-specific requirement established beyond WCAG 2.1 AA for the
-public site, and honouring reduced-motion preferences for any animation.
+WCAG 2.1 AA across the public site, docs and dashboard. Honour
+reduced-motion preferences for any animation.

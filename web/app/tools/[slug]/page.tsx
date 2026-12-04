@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
 import { SponsorSlot } from "@/components/Sponsors";
 import ToolHost from "@/components/tools/ToolHost";
@@ -66,16 +67,7 @@ export default async function ToolPage({ params }: { params: Promise<Params> }) 
           </aside>
         )}
       </main>
-      <footer>
-        <div className="shell footer-inner">
-          <span>
-            <Link href="/tools">All free tools</Link> · <Link href="/">Papyrus converter</Link>
-          </span>
-          <span>
-            Built by <a href="https://einsteinlabs.ai">Einstein Labs</a> · Apache-2.0
-          </span>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import LinkForm from "@/components/LinkForm";
+import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
 import { SponsorStrip } from "@/components/Sponsors";
 import { CATEGORIES, TOOLS, toolHref } from "@/lib/tools";
@@ -55,14 +56,7 @@ export default function ToolsIndex() {
           );
         })}
       </main>
-      <footer>
-        <div className="shell footer-inner">
-          <span>Papyrus — a universal document ingestion engine</span>
-          <span>
-            Built by <a href="https://einsteinlabs.ai">Einstein Labs</a> · Apache-2.0
-          </span>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }
