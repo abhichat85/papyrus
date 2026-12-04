@@ -58,7 +58,8 @@ export default function Home() {
             <span className="wordmark-version">v0.1</span>
           </a>
           <div className="nav-links">
-            <a href="#mcp">MCP</a>
+            <a href="/tools">Free tools</a>
+            <a href="#mcp" className="optional">MCP</a>
             <a href="#formats">Formats</a>
             <a href="#pipeline" className="optional">Pipeline</a>
             <a href="#use">Use it</a>
