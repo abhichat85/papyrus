@@ -13,14 +13,18 @@ import io
 import json
 import logging
 import os
+import re
 import time
+import uuid
 import zipfile
 from collections import deque
 from typing import Annotated, Any
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from papyrus import __version__
 from papyrus.api.schemas import (
@@ -92,10 +96,7 @@ async def deployment_guards(request: Request, call_next: Any) -> Response:
     if key:
         offered = request.headers.get("x-papyrus-key", "")
         if not hmac.compare_digest(offered.encode(), key.encode()):
-            return JSONResponse(
-                status_code=401,
-                content=ErrorResponse(error="Missing or wrong API key.", code="unauthorized").model_dump(),
-            )
+            return _error_response(401, "unauthorized", "Missing or wrong API key.", request)
         keyed = True
 
     per_minute = int(os.environ.get("PAPYRUS_RATE_LIMIT_PER_MINUTE", "0") or 0)
@@ -109,12 +110,12 @@ async def deployment_guards(request: Request, call_next: Any) -> Response:
             window.popleft()
         if len(window) >= per_minute:
             retry = max(1, int(60 - (now - window[0])) + 1)
-            return JSONResponse(
-                status_code=429,
+            return _error_response(
+                429,
+                "rate_limited",
+                f"Too many conversions — try again in {retry} seconds.",
+                request,
                 headers={"retry-after": str(retry)},
-                content=ErrorResponse(
-                    error=f"Too many conversions — try again in {retry} seconds.", code="rate_limited"
-                ).model_dump(),
             )
         window.append(now)
         if len(_rate_window) > 50_000:
@@ -125,12 +126,76 @@ async def deployment_guards(request: Request, call_next: Any) -> Response:
     return await call_next(request)
 
 
+# ── request IDs and the one error shape ──────────────────────────────
+#
+# Every response carries X-Request-Id, and every non-2xx body is
+# {"error", "code", "detail", "request_id"}. The request-ID middleware is
+# added after the guards and CORS, which makes it the outermost layer:
+# guard rejections and unhandled exceptions get the ID too.
+
+_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+_HTTP_CODES = {
+    400: "bad_request",
+    401: "unauthorized",
+    404: "bad_request",
+    413: "file_too_large",
+    429: "rate_limited",
+}
+
+
+def _error_response(
+    status: int,
+    code: str,
+    error: str,
+    request: Request,
+    detail: str | None = None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", "")
+    body = ErrorResponse(error=error, code=code, detail=detail, request_id=request_id)
+    return JSONResponse(status_code=status, content=body.model_dump(), headers=headers)
+
+
+@app.middleware("http")
+async def request_id_middleware(request: Request, call_next: Any) -> Response:
+    offered = request.headers.get("x-request-id", "")
+    request_id = offered if _REQUEST_ID.match(offered) else uuid.uuid4().hex
+    request.state.request_id = request_id
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        # Starlette's outermost handler would answer without our header, so
+        # an unhandled bug is turned into the error shape here. The
+        # traceback goes to the log; the exception text never reaches the client.
+        logger.exception("unhandled error request_id=%s", request_id)
+        response = _error_response(500, "internal", "Internal error.", request)
+    response.headers["X-Request-Id"] = request_id
+    duration_ms = int((time.perf_counter() - started) * 1000)
+    logger.info(
+        "%s %s %d %d %s", request.method, request.url.path, response.status_code, duration_ms, request_id
+    )
+    return response
+
+
 @app.exception_handler(PapyrusError)
 async def papyrus_error_handler(request: Request, exc: PapyrusError) -> JSONResponse:
-    return JSONResponse(
-        status_code=exc.http_status,
-        content=ErrorResponse(error=str(exc), code=exc.code).model_dump(),
+    return _error_response(exc.http_status, exc.code, str(exc), request)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    code = _HTTP_CODES.get(exc.status_code, "internal" if exc.status_code >= 500 else "bad_request")
+    return _error_response(exc.status_code, code, str(exc.detail), request, headers=exc.headers)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    problems = "; ".join(
+        f"{'.'.join(str(part) for part in err['loc'][1:]) or 'request'}: {err['msg']}" for err in exc.errors()
     )
+    return _error_response(400, "bad_request", "Invalid request.", request, detail=problems)
 
 
 # ── endpoints ────────────────────────────────────────────────────────

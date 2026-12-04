@@ -78,6 +78,7 @@ class ErrorResponse(BaseModel):
     error: str
     code: str
     detail: str | None = None
+    request_id: str
 
 
 ResponseFormat = Literal["json", "markdown", "bundle"]
