@@ -21,6 +21,7 @@ function useSavableFormats(): ImageFormat[] | null {
   useEffect(() => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- canvas support is only knowable in the browser, after hydration
     setFormats(FORMATS.map((f) => f.value).filter((type) => canvas.toDataURL(type).startsWith(`data:${type}`)));
   }, []);
   return formats;
@@ -78,6 +79,7 @@ function useImageJob(
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset derived state when the input file changes
     setError(null);
     if (!file) {
       setResult(null);

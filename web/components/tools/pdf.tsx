@@ -46,6 +46,7 @@ function useJob() {
 function usePageCount(file: PickedFile | undefined) {
   const [pages, setPages] = useState<number | null>(null);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset the page count when the file changes
     setPages(null);
     if (!file) return;
     pageCount(file.bytes).then(setPages, () => setPages(null));

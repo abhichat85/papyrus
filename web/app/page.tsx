@@ -98,7 +98,7 @@ export default function Home() {
           </Link>
           <Link className="trio-item" href="/dev">
             <span className="trio-name">Papyrus Dev</span>
-            <span className="trio-line">The same engine as a hosted API, for when you'd rather not run it.</span>
+            <span className="trio-line">The same engine as a hosted API, for when you&apos;d rather not run it.</span>
             <span className="trio-go">Join the beta</span>
           </Link>
         </div>
