@@ -993,6 +993,7 @@ section { border-top: 1px solid var(--rule); }
 }
 
 .tab:hover { color: var(--ink); }
+.tab:disabled { color: var(--ink-faint); opacity: 0.55; cursor: not-allowed; }
 
 .tab[aria-selected="true"] {
   color: var(--ink);

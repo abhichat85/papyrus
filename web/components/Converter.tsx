@@ -183,7 +183,9 @@ export default function Converter() {
               role="tab"
               className="tab"
               aria-selected={view === key}
-              disabled={!result || (key === "before" && !result.baseline)}
+              // Before a file is converted every view can be opened, and says
+              // what it will show; afterwards "without papyrus" needs a baseline.
+              disabled={Boolean(result) && key === "before" && !result?.baseline}
               onClick={() => setView(key)}
             >
               {key === "chunks"
@@ -202,7 +204,7 @@ export default function Converter() {
                   track("copied_for_ai", { source: "converter", format: result.format });
                 }}
               >
-                copy
+                Copy for ChatGPT / Claude
               </button>
               <button className="btn btn--small" onClick={() => void share()} disabled={sharing}>
                 {sharing ? "…" : shareUrl ? "link ready" : "share"}
@@ -339,8 +341,11 @@ export default function Converter() {
 
             {!error && !result && !busy && (
               <p className="lede" style={{ fontSize: "0.95rem" }}>
-                The converted Markdown lands here — with YAML provenance, page anchors you can cite,
-                and tables that survived the trip.
+                {view === "chunks"
+                  ? "Convert a file and its chunks appear here: heading-aware pieces ready for a retrieval index, each with its section path, page and token count."
+                  : view === "before"
+                    ? "Convert a file and this shows what a plain text extraction returns from the same bytes — the words without the structure — so you can see what Papyrus kept."
+                    : "The converted Markdown lands here — with YAML provenance, page anchors you can cite, and tables that survived the trip."}
               </p>
             )}
 
