@@ -8,10 +8,14 @@ documents they will not send anywhere.
 
 from __future__ import annotations
 
+import hmac
 import io
 import json
 import logging
+import os
+import time
 import zipfile
+from collections import deque
 from typing import Annotated, Any
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -58,6 +62,67 @@ app.add_middleware(
 _registry = default_registry()
 _converter = Converter(registry=_registry)
 _limits = Limits()
+
+
+# ── deployment guards ────────────────────────────────────────────────
+#
+# Both are off unless configured, so local and self-hosted use is
+# unchanged. A hosted demo sets them so the engine — where the compute
+# bill grows — cannot be called around the web proxy's limits:
+#
+#   PAPYRUS_API_KEY                 every POST to /v1/* must carry it in
+#                                   `x-papyrus-key`
+#   PAPYRUS_RATE_LIMIT_PER_MINUTE   requests per visitor per minute
+#
+# The visitor is the address the proxy reports in `x-papyrus-client`, but
+# only alongside a valid key; otherwise anyone could claim a new identity
+# per request, so the connection's own address is used. The window is per
+# process, which is why the deployment also caps how many processes run.
+
+_rate_window: dict[str, deque[float]] = {}
+
+
+@app.middleware("http")
+async def deployment_guards(request: Request, call_next: Any) -> Response:
+    if request.method != "POST" or not request.url.path.startswith("/v1/"):
+        return await call_next(request)
+
+    key = os.environ.get("PAPYRUS_API_KEY", "")
+    keyed = False
+    if key:
+        offered = request.headers.get("x-papyrus-key", "")
+        if not hmac.compare_digest(offered.encode(), key.encode()):
+            return JSONResponse(
+                status_code=401,
+                content=ErrorResponse(error="Missing or wrong API key.", code="unauthorized").model_dump(),
+            )
+        keyed = True
+
+    per_minute = int(os.environ.get("PAPYRUS_RATE_LIMIT_PER_MINUTE", "0") or 0)
+    if per_minute > 0:
+        visitor = (request.headers.get("x-papyrus-client") if keyed else None) or (
+            request.client.host if request.client else "unknown"
+        )
+        now = time.monotonic()
+        window = _rate_window.setdefault(visitor, deque())
+        while window and now - window[0] >= 60:
+            window.popleft()
+        if len(window) >= per_minute:
+            retry = max(1, int(60 - (now - window[0])) + 1)
+            return JSONResponse(
+                status_code=429,
+                headers={"retry-after": str(retry)},
+                content=ErrorResponse(
+                    error=f"Too many conversions — try again in {retry} seconds.", code="rate_limited"
+                ).model_dump(),
+            )
+        window.append(now)
+        if len(_rate_window) > 50_000:
+            # Forget visitors whose window has emptied, so memory stays flat.
+            for stale in [v for v, w in _rate_window.items() if not w or now - w[-1] >= 60]:
+                _rate_window.pop(stale, None)
+
+    return await call_next(request)
 
 
 @app.exception_handler(PapyrusError)
@@ -147,13 +212,25 @@ async def convert_endpoint(
     chunk: Annotated[bool, Form()] = False,
     chunk_size: Annotated[int, Form()] = 1200,
     ocr: Annotated[bool, Form()] = False,
+    include: Annotated[
+        str, Form(description="Extras from the same parse, comma-separated: chunks, compare")
+    ] = "",
 ) -> Response:
     """Convert one document.
 
     `response_format=bundle` returns a zip containing the Markdown, the IR,
     any extracted assets and — when requested — `chunks.jsonl`.
+
+    `include=chunks,compare` adds the retrieval chunks and the naive-extraction
+    comparison to the JSON response, computed from this one conversion. A
+    client that wants all three no longer pays for three conversions.
     """
-    options = _options(frontmatter, page_anchors, images, tables, chunk, chunk_size, ocr)
+    extras = {part.strip() for part in include.split(",") if part.strip()}
+    unknown = extras - {"chunks", "compare"}
+    if unknown:
+        raise HTTPException(400, f"include accepts chunks and compare, not {', '.join(sorted(unknown))}")
+    wants_chunks = chunk or "chunks" in extras
+    options = _options(frontmatter, page_anchors, images, tables, wants_chunks, chunk_size, ocr)
     data = await _read(file)
     filename = safe_name(file.filename or "upload")
     result = _converter.convert_bytes(data, filename, options)
@@ -178,7 +255,19 @@ async def convert_endpoint(
         warnings=result.warnings,
         duration_ms=result.duration_ms,
     )
-    return JSONResponse(payload.model_dump())
+    body = payload.model_dump()
+    if "chunks" in extras:
+        body["chunks"] = [c.to_dict() for c in result.chunks]
+    if "compare" in extras:
+        from papyrus.compare import compare as build_comparison
+
+        comparison = build_comparison(data, result).to_dict()
+        body.update(
+            baseline=comparison["baseline"],
+            recovered=comparison["recovered"],
+            headline=comparison["headline"],
+        )
+    return JSONResponse(body)
 
 
 @app.post("/v1/compare", response_model=CompareResponse, tags=["convert"])

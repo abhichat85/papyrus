@@ -172,6 +172,108 @@ def test_chunk_returns_embedding_ready_records(client, fixtures):
     assert set(first) >= {"id", "text", "heading_path", "pages", "token_estimate"}
 
 
+def test_convert_can_include_chunks_and_comparison_from_one_parse(client, fixtures, monkeypatch):
+    # The demo used to call /v1/convert, /v1/chunk and /v1/compare for every
+    # drop: three full conversions of the same bytes. `include` returns the
+    # extras from the one parse, so the hosted engine does a third of the work.
+    from papyrus.api import main
+
+    calls = []
+    original = main._converter.convert_bytes
+    monkeypatch.setattr(
+        main._converter, "convert_bytes", lambda *a, **k: calls.append(1) or original(*a, **k)
+    )
+
+    response = client.post(
+        "/v1/convert",
+        files=_upload(fixtures, "sample.docx"),
+        data={"include": "chunks,compare", "chunk_size": "300"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert len(calls) == 1, "one request, one conversion"
+    assert body["markdown"]
+    assert body["chunks"] and set(body["chunks"][0]) >= {"id", "text", "heading_path", "token_estimate"}
+    assert "Metric" not in body["baseline"]
+    assert body["recovered"]["tables"] == 1
+    assert body["headline"].startswith("Recovered ")
+
+
+def test_convert_without_include_keeps_its_original_shape(client, fixtures):
+    body = client.post("/v1/convert", files=_upload(fixtures, "sample.docx")).json()
+    assert "chunks" not in body and "baseline" not in body and "recovered" not in body
+
+
+def test_convert_rejects_an_unknown_include(client, fixtures):
+    response = client.post(
+        "/v1/convert", files=_upload(fixtures, "sample.docx"), data={"include": "everything"}
+    )
+    assert response.status_code == 400
+
+
+# ── deployment guards: shared key and per-visitor rate limit ─────────
+
+
+@pytest.fixture()
+def guarded(monkeypatch):
+    from papyrus.api import main
+
+    monkeypatch.setenv("PAPYRUS_API_KEY", "s3cret")
+    main._rate_window.clear()
+    yield main
+    main._rate_window.clear()
+
+
+def test_with_a_key_configured_posts_need_it(client, fixtures, guarded):
+    upload = _upload(fixtures, "sample.docx")
+    assert client.post("/v1/detect", files=upload).status_code == 401
+    wrong = client.post("/v1/detect", files=upload, headers={"x-papyrus-key": "nope"})
+    assert wrong.status_code == 401
+    assert wrong.json()["code"] == "unauthorized"
+    right = client.post("/v1/detect", files=upload, headers={"x-papyrus-key": "s3cret"})
+    assert right.status_code == 200
+
+
+def test_with_a_key_configured_meta_endpoints_stay_open(client, guarded):
+    assert client.get("/healthz").status_code == 200
+    assert client.get("/v1/formats").status_code == 200
+    assert client.get("/").status_code == 200
+
+
+def test_without_a_key_configured_nothing_changes(client, fixtures, monkeypatch):
+    monkeypatch.delenv("PAPYRUS_API_KEY", raising=False)
+    assert client.post("/v1/detect", files=_upload(fixtures, "sample.docx")).status_code == 200
+
+
+def test_rate_limit_counts_each_visitor_separately(client, fixtures, guarded, monkeypatch):
+    monkeypatch.setenv("PAPYRUS_RATE_LIMIT_PER_MINUTE", "2")
+    upload = _upload(fixtures, "sample.docx")
+    alice = {"x-papyrus-key": "s3cret", "x-papyrus-client": "203.0.113.7"}
+    bob = {"x-papyrus-key": "s3cret", "x-papyrus-client": "198.51.100.9"}
+    assert client.post("/v1/detect", files=upload, headers=alice).status_code == 200
+    assert client.post("/v1/detect", files=upload, headers=alice).status_code == 200
+    limited = client.post("/v1/detect", files=upload, headers=alice)
+    assert limited.status_code == 429
+    assert limited.json()["code"] == "rate_limited"
+    assert int(limited.headers["retry-after"]) >= 1
+    assert client.post("/v1/detect", files=upload, headers=bob).status_code == 200
+
+
+def test_client_header_is_only_trusted_with_the_key(client, fixtures, monkeypatch):
+    # Without a key anyone could claim a fresh identity per request, so the
+    # header is ignored and the connection's own address is what counts.
+    from papyrus.api import main
+
+    monkeypatch.delenv("PAPYRUS_API_KEY", raising=False)
+    monkeypatch.setenv("PAPYRUS_RATE_LIMIT_PER_MINUTE", "1")
+    main._rate_window.clear()
+    upload = _upload(fixtures, "sample.docx")
+    assert client.post("/v1/detect", files=upload, headers={"x-papyrus-client": "1.1.1.1"}).status_code == 200
+    second = client.post("/v1/detect", files=upload, headers={"x-papyrus-client": "2.2.2.2"})
+    assert second.status_code == 429
+    main._rate_window.clear()
+
+
 # ── errors and guards ────────────────────────────────────────────────
 
 
