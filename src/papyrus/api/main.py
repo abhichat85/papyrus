@@ -35,12 +35,14 @@ from papyrus.api.schemas import (
     DetectResponse,
     ErrorResponse,
     FormatsResponse,
+    InspectResponse,
 )
 from papyrus.chunking import to_jsonl
 from papyrus.config import ConvertOptions, Limits
 from papyrus.converter import ConversionResult, Converter
 from papyrus.detect import detect
 from papyrus.errors import PapyrusError, UnsupportedFormatError
+from papyrus.pages import billable_pages, count_pages
 from papyrus.registry import default_registry
 from papyrus.utils.files import safe_name
 
@@ -62,6 +64,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["POST", "GET", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["X-Request-Id", "X-Papyrus-Pages"],
 )
 
 _registry = default_registry()
@@ -228,8 +231,9 @@ async def index() -> dict[str, Any]:
             "POST /v1/chunk": "Convert and split into embedding-ready chunks",
             "POST /v1/compare": "Convert naively and properly, side by side",
             "POST /v1/detect": "Identify a file without converting it",
+            "POST /v1/inspect": "Identify a file and count its pages, without converting it",
             "GET /v1/formats": "Every supported format",
-            "GET /health": "Liveness (also /healthz, except on Cloud Run)",
+            "GET /health": "Liveness (also /v1/health, and /healthz except on Cloud Run)",
         },
         "formats": len(_registry.supported_formats()),
         "example": "curl -F file=@report.pdf http://localhost:8787/v1/convert",
@@ -239,6 +243,7 @@ async def index() -> dict[str, Any]:
 # Cloud Run's front end answers any path ending in "z" itself, so
 # /healthz never reaches the app there; /health does.
 @app.get("/health", tags=["meta"])
+@app.get("/v1/health", tags=["meta"])
 @app.get("/healthz", tags=["meta"], include_in_schema=False)
 async def healthz() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
@@ -259,7 +264,27 @@ async def formats() -> FormatsResponse:
 async def detect_endpoint(file: Annotated[UploadFile, File()]) -> DetectResponse:
     """Identify a file without converting it."""
     data = await _read(file)
+    return _detect_response(data, safe_name(file.filename or "upload"))
+
+
+@app.post("/v1/inspect", response_model=InspectResponse, tags=["convert"])
+async def inspect_endpoint(file: Annotated[UploadFile, File()]) -> InspectResponse:
+    """Identify a file and count its pages, without converting it.
+
+    `pages` is null when the format has no pages or the file cannot be read;
+    inspecting never fails because of what is inside the upload.
+    """
+    data = await _read(file)
     filename = safe_name(file.filename or "upload")
+    pages = count_pages(data, filename)
+    return InspectResponse(
+        **_detect_response(data, filename).model_dump(),
+        pages=pages,
+        billable_pages_estimate=pages,
+    )
+
+
+def _detect_response(data: bytes, filename: str) -> DetectResponse:
     detection = detect(filename, data)
     try:
         parser = _registry.get(detection)
@@ -291,7 +316,7 @@ async def convert_endpoint(
     chunk_size: Annotated[int, Form()] = 1200,
     ocr: Annotated[bool, Form()] = False,
     include: Annotated[
-        str, Form(description="Extras from the same parse, comma-separated: chunks, compare")
+        str, Form(description="Extras from the same parse, comma-separated: chunks, compare, ir, manifest")
     ] = "",
     spreadsheet_values: Annotated[str, Form(description="displayed (5%) | stored (0.05)")] = "displayed",
 ) -> Response:
@@ -300,14 +325,17 @@ async def convert_endpoint(
     `response_format=bundle` returns a zip containing the Markdown, the IR,
     any extracted assets and — when requested — `chunks.jsonl`.
 
-    `include=chunks,compare` adds the retrieval chunks and the naive-extraction
-    comparison to the JSON response, computed from this one conversion. A
-    client that wants all three no longer pays for three conversions.
+    `include=chunks,compare,ir,manifest` adds the retrieval chunks, the
+    naive-extraction comparison, the Document IR and the run manifest to the
+    JSON response, computed from this one conversion. A client that wants
+    several no longer pays for several conversions.
     """
     extras = {part.strip() for part in include.split(",") if part.strip()}
-    unknown = extras - {"chunks", "compare"}
+    unknown = extras - {"chunks", "compare", "ir", "manifest"}
     if unknown:
-        raise HTTPException(400, f"include accepts chunks and compare, not {', '.join(sorted(unknown))}")
+        raise HTTPException(
+            400, f"include accepts chunks, compare, ir and manifest, not {', '.join(sorted(unknown))}"
+        )
     wants_chunks = chunk or "chunks" in extras
     if spreadsheet_values not in ("displayed", "stored"):
         raise HTTPException(400, "spreadsheet_values must be displayed or stored")
@@ -317,10 +345,15 @@ async def convert_endpoint(
     filename = safe_name(file.filename or "upload")
     result = _converter.convert_bytes(data, filename, options)
 
+    pages_header = {"X-Papyrus-Pages": str(billable_pages(result))}
     if response_format == "markdown":
-        return PlainTextResponse(result.markdown, media_type="text/markdown; charset=utf-8")
+        return PlainTextResponse(
+            result.markdown, media_type="text/markdown; charset=utf-8", headers=pages_header
+        )
     if response_format == "bundle":
-        return _bundle(result, filename)
+        bundle = _bundle(result, filename)
+        bundle.headers.update(pages_header)
+        return bundle
     if response_format != "json":
         raise HTTPException(400, "response_format must be json, markdown or bundle")
 
@@ -349,7 +382,11 @@ async def convert_endpoint(
             recovered=comparison["recovered"],
             headline=comparison["headline"],
         )
-    return JSONResponse(body)
+    if "ir" in extras:
+        body["ir"] = result.document.to_dict()
+    if "manifest" in extras:
+        body["manifest"] = result.summary()
+    return JSONResponse(body, headers=pages_header)
 
 
 @app.post("/v1/compare", response_model=CompareResponse, tags=["convert"])
@@ -376,6 +413,7 @@ async def compare_endpoint(file: Annotated[UploadFile, File()]) -> CompareRespon
 
 @app.post("/v1/chunk", response_model=ChunkResponse, tags=["convert"])
 async def chunk_endpoint(
+    response: Response,
     file: Annotated[UploadFile, File()],
     chunk_size: Annotated[int, Form()] = 1200,
     chunk_overlap: Annotated[int, Form()] = 120,
@@ -392,6 +430,7 @@ async def chunk_endpoint(
     data = await _read(file)
     filename = safe_name(file.filename or "upload")
     result = _converter.convert_bytes(data, filename, options)
+    response.headers["X-Papyrus-Pages"] = str(billable_pages(result))
 
     return ChunkResponse(
         filename=filename,

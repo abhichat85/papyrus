@@ -67,6 +67,15 @@ class DetectResponse(BaseModel):
     handled_by: str | None = None
 
 
+class InspectResponse(DetectResponse):
+    pages: int | None = Field(
+        default=None, description="Page or slide count; null when not paged or unreadable."
+    )
+    billable_pages_estimate: int | None = Field(
+        default=None, description="Pages a conversion would be billed for; null when not paged."
+    )
+
+
 class FormatsResponse(BaseModel):
     count: int
     formats: dict[str, str]

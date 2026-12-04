@@ -329,3 +329,78 @@ def test_upload_filename_cannot_escape_with_path_traversal(client):
     assert response.status_code == 200
     assert "/" not in response.json()["filename"]
     assert ".." not in response.json()["filename"]
+
+
+# ── /v1 names, inspect, ir/manifest includes, page header ────────────
+
+
+def _hard(fixtures, name: str) -> dict:
+    return {"file": (name, (fixtures / "hard" / name).read_bytes(), "application/octet-stream")}
+
+
+def test_v1_health_matches_health(client):
+    response = client.get("/v1/health")
+    assert response.status_code == 200
+    assert response.json() == client.get("/health").json()
+
+
+def test_inspect_counts_pages_of_a_pdf(client, fixtures):
+    response = client.post("/v1/inspect", files=_hard(fixtures, "financial-12p.pdf"))
+    assert response.status_code == 200
+    body = response.json()
+    assert body["format"] == "pdf"
+    assert body["pages"] == 12
+    assert body["billable_pages_estimate"] == 12
+
+
+def test_inspect_has_no_page_count_for_unpaged_formats(client, fixtures):
+    body = client.post("/v1/inspect", files=_upload(fixtures, "sample.docx")).json()
+    assert body["pages"] is None
+    assert body["billable_pages_estimate"] is None
+
+
+def test_inspect_answers_for_a_corrupt_pdf(client):
+    files = {"file": ("broken.pdf", b"%PDF-1.7\nnot really a pdf", "application/pdf")}
+    response = client.post("/v1/inspect", files=files)
+    assert response.status_code == 200
+    assert response.json()["pages"] is None
+
+
+def test_inspect_is_guarded_like_detect(client, fixtures, monkeypatch):
+    monkeypatch.setenv("PAPYRUS_API_KEY", "secret")
+    assert client.post("/v1/inspect", files=_upload(fixtures, "sample.docx")).status_code == 401
+
+
+def test_convert_can_include_ir_and_manifest(client, fixtures):
+    response = client.post(
+        "/v1/convert", files=_upload(fixtures, "sample.docx"), data={"include": "ir,manifest"}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ir"]["schema_version"] == "1.0"
+    assert body["manifest"]["sha256"] == body["sha256"]
+
+
+def test_ir_and_manifest_leave_markdown_responses_alone(client, fixtures):
+    plain = client.post(
+        "/v1/convert", files=_upload(fixtures, "sample.docx"), data={"response_format": "markdown"}
+    )
+    extra = client.post(
+        "/v1/convert",
+        files=_upload(fixtures, "sample.docx"),
+        data={"response_format": "markdown", "include": "ir,manifest"},
+    )
+    assert extra.status_code == 200
+    assert extra.text == plain.text
+
+
+def test_pages_header_on_convert_and_chunk(client, fixtures):
+    for path, data in (
+        ("/v1/convert", {}),
+        ("/v1/convert", {"response_format": "markdown"}),
+        ("/v1/convert", {"response_format": "bundle"}),
+        ("/v1/chunk", {}),
+    ):
+        response = client.post(path, files=_hard(fixtures, "financial-12p.pdf"), data=data)
+        assert response.status_code == 200, (path, data)
+        assert response.headers["X-Papyrus-Pages"] == "12", (path, data)
