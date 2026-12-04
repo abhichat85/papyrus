@@ -389,9 +389,10 @@ def _bundle(result: ConversionResult, filename: str) -> Response:
         for asset in result.document.assets:
             if asset.data:
                 archive.writestr(f"assets/{safe_name(asset.filename, asset.asset_id)}", asset.data)
+        outputs = archive.namelist()
         archive.writestr(
             "manifest.json",
-            json.dumps(result.summary(), indent=2, ensure_ascii=False),
+            json.dumps(result.summary(outputs=outputs), indent=2, ensure_ascii=False),
         )
     return Response(
         buffer.getvalue(),

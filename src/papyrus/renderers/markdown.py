@@ -20,15 +20,22 @@ from papyrus.utils.tables import alignments
 from papyrus.utils.text import escape_block_start, escape_cell
 
 
+def utc_now() -> str:
+    """The current UTC time, ISO-8601 to the second: the `converted_at` format."""
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
+
+
 class MarkdownRenderer:
     def __init__(self, options: ConvertOptions | None = None) -> None:
         self.options = options or ConvertOptions()
 
     # ── entry point ──────────────────────────────────────────────
-    def render(self, doc: Document) -> str:
+    def render(self, doc: Document, converted_at: str | None = None) -> str:
+        """Render `doc`. `converted_at` (ISO-8601) goes in the frontmatter;
+        without it, the current UTC time to the second is used."""
         parts: list[str] = []
         if self.options.frontmatter:
-            parts.append(self.frontmatter(doc))
+            parts.append(self.frontmatter(doc, converted_at))
         # `passthrough` sources (Markdown in, Markdown out) already carry
         # their own heading structure — adding a title would duplicate it.
         # So does a document whose first heading already says the title,
@@ -53,7 +60,7 @@ class MarkdownRenderer:
         return body + "\n" if body else ""
 
     # ── frontmatter ──────────────────────────────────────────────
-    def frontmatter(self, doc: Document) -> str:
+    def frontmatter(self, doc: Document, converted_at: str | None = None) -> str:
         import yaml
 
         data: dict[str, Any] = {
@@ -65,7 +72,7 @@ class MarkdownRenderer:
                 "bytes": doc.source.size_bytes,
                 "sha256": doc.source.sha256,
             },
-            "converted_at": datetime.now(UTC).replace(microsecond=0).isoformat(),
+            "converted_at": converted_at or utc_now(),
             "converted_by": "papyrus",
             "word_count": doc.word_count,
         }

@@ -118,6 +118,19 @@ def test_convert_bundle_is_a_zip_with_everything(client, fixtures):
         assert ir["blocks"]
 
 
+def test_bundle_manifest_lists_its_outputs(client, fixtures):
+    response = client.post(
+        "/v1/convert",
+        files=_upload(fixtures, "sample.pptx"),
+        data={"response_format": "bundle", "chunk": "true"},
+    )
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        assert sorted(manifest["outputs"]) == sorted(n for n in archive.namelist() if n != "manifest.json")
+        assert manifest["schema_version"] == "1.0"
+        assert manifest["options"]["chunk"] is True
+
+
 def test_convert_honours_rendering_options(client, fixtures):
     response = client.post(
         "/v1/convert",
