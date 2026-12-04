@@ -106,7 +106,18 @@ export default function CorePage() {
           action={
             <>
               <div className="install" id="install">
-                <code>{INSTALL_SHORT}</code>
+                <code>
+                  {INSTALL_SHORT.split("/").map((part, i, all) => (
+                    <span key={i}>
+                      {part}
+                      {i < all.length - 1 ? (
+                        <>
+                          /<wbr />
+                        </>
+                      ) : null}
+                    </span>
+                  ))}
+                </code>
                 <CopyButton text={INSTALL_SHORT} label="Copy" className="btn" />
               </div>
               <div className="phero-row">

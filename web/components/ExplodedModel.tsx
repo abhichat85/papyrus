@@ -49,11 +49,12 @@ export default function ExplodedModel({ floors, caption }: { floors: Floor[]; ca
     const root = plate.current;
     if (!root) return;
     const box = root.getBoundingClientRect();
-    const tops = root.querySelectorAll<HTMLElement>(".xfloor .slab-top");
-    const raw = [...tops].map((top) => {
-      const r = top.getBoundingClientRect();
-      // The front-right corner of the floor, as drawn.
-      return r.width ? { x: r.right - box.left - 6, y: r.bottom - box.top - 10 } : null;
+    // A marker sits on each floor's front-right corner, so its projected
+    // position is the drawn corner, not a corner of the bounding box.
+    const marks = root.querySelectorAll<HTMLElement>(".xfloor .xpin");
+    const raw = [...marks].map((mark) => {
+      const r = mark.getBoundingClientRect();
+      return r.width ? { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top } : null;
     });
     const ys = spread(
       raw.map((pin) => pin?.y ?? 0),
@@ -95,10 +96,11 @@ export default function ExplodedModel({ floors, caption }: { floors: Floor[]; ca
 
   // Re-pin once the floors have settled.
   useEffect(() => {
-    if (state !== "lift") return;
-    const done = setTimeout(measure, 1250);
-    return () => clearTimeout(done);
-  }, [state, measure]);
+    const model = plate.current?.querySelector(".xmodel");
+    if (!model) return;
+    model.addEventListener("animationend", measure);
+    return () => model.removeEventListener("animationend", measure);
+  }, [measure]);
 
   const order = floors.map((floor, i) => ({ floor, i })).reverse();
 
@@ -120,6 +122,7 @@ export default function ExplodedModel({ floors, caption }: { floors: Floor[]; ca
                     ? Array.from({ length: 6 }, (_, k) => <i key={k} />)
                     : null}
                 </span>
+                <i className="xpin" />
               </Slab>
             </div>
           ))}

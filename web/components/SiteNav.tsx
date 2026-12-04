@@ -59,8 +59,9 @@ export default async function SiteNav({ current }: { current?: Current }) {
             <span className="optional">GitHub</span>
             {count ? <span className="gh-count">{compact(count)}</span> : null}
           </a>
-          <Link className="btn btn--small" href={CONVERT_HREF}>
-            Convert a file
+          <Link className="btn btn--small nav-convert" href={CONVERT_HREF}>
+            <span className="nav-convert-long">Convert a file</span>
+            <span className="nav-convert-short">Convert</span>
           </Link>
         </div>
       </div>
