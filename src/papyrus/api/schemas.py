@@ -74,6 +74,26 @@ class FormatsResponse(BaseModel):
     version: str
 
 
+# Every `code` an error response may carry (spec E6; docs/errors.md).
+ERROR_CODES = frozenset(
+    {
+        "bad_request",
+        "unsupported_format",
+        "parse_error",
+        "file_too_large",
+        "too_many_pages",
+        "limit_exceeded",
+        "unauthorized",
+        "key_revoked",
+        "rate_limited",
+        "quota_exceeded",
+        "busy",
+        "timeout",
+        "internal",
+    }
+)
+
+
 class ErrorResponse(BaseModel):
     error: str
     code: str

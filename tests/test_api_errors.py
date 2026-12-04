@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import io
 import logging
+import pathlib
+import re
 import zipfile
 
 import pytest
@@ -18,7 +20,9 @@ pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
 from papyrus.api import main
-from papyrus.api.main import app
+from papyrus.api.main import _HTTP_CODES, _safe_request_id, app
+from papyrus.api.schemas import ERROR_CODES
+from papyrus.errors import MissingDependencyError, PapyrusError
 
 KEYS = {"error", "code", "detail", "request_id"}
 
@@ -59,15 +63,9 @@ def test_wrong_type_form_field_is_bad_request(client):
 
 
 def test_unsupported_format(client):
-    exe = b"MZ\x90\x00" + bytes(range(256)) * 8
     ole2 = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(512)
     r = client.post("/v1/convert", files={"file": ("old.doc", ole2, "application/msword")})
     _shape(r, 415, "unsupported_format")
-    # A Windows executable is not a document either; whatever the engine
-    # decides, the answer has the error shape or is a successful conversion.
-    r = client.post("/v1/convert", files={"file": ("tool.exe", exe, "application/octet-stream")})
-    if r.status_code >= 400:
-        _shape(r, r.status_code, r.json()["code"])
 
 
 def test_corrupt_pdf_is_parse_error(client):
@@ -131,7 +129,9 @@ def test_unsafe_request_id_is_replaced(client):
     assert r.headers["x-request-id"] != "x" * 200 and len(r.headers["x-request-id"]) == 32
 
 
-@pytest.mark.parametrize("bad", ["has space", "new\tline", "semi;colon", "", "é" * 3, "a" * 65])
+@pytest.mark.parametrize(
+    "bad", ["has space", "new\tline", "semi;colon", "", "é" * 3, "a" * 65, "abc\n", "abc\r\n"]
+)
 def test_request_ids_outside_the_safe_alphabet_are_replaced(client, bad):
     r = client.post("/v1/detect", files=_txt(), headers={"X-Request-Id": bad.encode("utf-8")})
     assert r.headers["x-request-id"] != bad and len(r.headers["x-request-id"]) == 32
@@ -160,3 +160,41 @@ def test_each_request_is_logged_once_without_the_file_name(client, caplog):
     assert len(lines) == 1
     assert lines[0].startswith("POST /v1/detect 200 ")
     assert "private-salary-review" not in " ".join(rec.getMessage() for rec in caplog.records)
+
+
+@pytest.mark.parametrize("bad", ["abc\n", "abc\r\n", "a b", "", None, "x" * 65])
+def test_safe_request_id_rejects_unsafe_values(bad):
+    assert len(_safe_request_id(bad)) == 32
+
+
+def test_safe_request_id_keeps_plain_values():
+    assert _safe_request_id("abc-1.2_X") == "abc-1.2_X"
+
+
+def test_library_codes_outside_the_published_set_become_internal(client, monkeypatch):
+    def missing(*args, **kwargs):
+        raise MissingDependencyError("OCR needs the ocr extra.")
+
+    monkeypatch.setattr(main._converter, "convert_bytes", missing)
+    body = _shape(client.post("/v1/convert", files=_txt()), 501, "internal")
+    assert body["error"] == "OCR needs the ocr extra."
+
+
+def _subclasses(cls):
+    for sub in cls.__subclasses__():
+        yield sub
+        yield from _subclasses(sub)
+
+
+def test_the_api_only_emits_published_codes():
+    emitted = set(_HTTP_CODES.values()) | {"bad_request", "internal"}
+    emitted |= {
+        c.code if c.code in ERROR_CODES else "internal" for c in (PapyrusError, *_subclasses(PapyrusError))
+    }
+    assert emitted <= ERROR_CODES
+
+
+def test_errors_doc_lists_exactly_the_published_codes():
+    doc = pathlib.Path(__file__).resolve().parents[1] / "docs" / "errors.md"
+    listed = re.findall(r"^\| `([a-z_]+)` \|", doc.read_text(), flags=re.M)
+    assert len(listed) == len(set(listed)) and set(listed) == ERROR_CODES

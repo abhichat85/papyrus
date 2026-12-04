@@ -28,6 +28,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from papyrus import __version__
 from papyrus.api.schemas import (
+    ERROR_CODES,
     ChunkResponse,
     CompareResponse,
     ConvertResponse,
@@ -133,7 +134,7 @@ async def deployment_guards(request: Request, call_next: Any) -> Response:
 # added after the guards and CORS, which makes it the outermost layer:
 # guard rejections and unhandled exceptions get the ID too.
 
-_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
 
 _HTTP_CODES = {
     400: "bad_request",
@@ -157,10 +158,16 @@ def _error_response(
     return JSONResponse(status_code=status, content=body.model_dump(), headers=headers)
 
 
+def _safe_request_id(offered: str | None) -> str:
+    """Keep a client's ID if it is short and plain; otherwise make one."""
+    if offered and _REQUEST_ID.fullmatch(offered):
+        return offered
+    return uuid.uuid4().hex
+
+
 @app.middleware("http")
 async def request_id_middleware(request: Request, call_next: Any) -> Response:
-    offered = request.headers.get("x-request-id", "")
-    request_id = offered if _REQUEST_ID.match(offered) else uuid.uuid4().hex
+    request_id = _safe_request_id(request.headers.get("x-request-id"))
     request.state.request_id = request_id
     started = time.perf_counter()
     try:
@@ -181,7 +188,10 @@ async def request_id_middleware(request: Request, call_next: Any) -> Response:
 
 @app.exception_handler(PapyrusError)
 async def papyrus_error_handler(request: Request, exc: PapyrusError) -> JSONResponse:
-    return _error_response(exc.http_status, exc.code, str(exc), request)
+    # Codes outside the published set (the base class, a missing optional
+    # dependency) are reported as internal; the library keeps its own codes.
+    code = exc.code if exc.code in ERROR_CODES else "internal"
+    return _error_response(exc.http_status, code, str(exc), request)
 
 
 @app.exception_handler(StarletteHTTPException)
