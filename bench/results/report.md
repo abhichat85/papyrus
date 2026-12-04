@@ -3,8 +3,8 @@
 | | papyrus 0.1.0 | markitdown 0.1.5 | docling 2.156.0 |
 |---|---:|---:|---:|
 | converted (of 35 real documents) | 35 | 35 | 31 |
-| text recall | 94% | 96% | 94% |
-| heading recall | 89% | 62% | 100% |
+| text recall | 95% | 96% | 94% |
+| heading recall | 94% | 62% | 100% |
 | table cell recall | 87% | 94% | 96% |
 | median seconds | 0.01 | 0.29 | 0.21 |
 
@@ -14,8 +14,8 @@
 
 | | papyrus | markitdown | docling |
 |---|---:|---:|---:|
-| text recall | 94% | 90% | 86% |
-| heading recall | 78% | 0% | 100% |
+| text recall | 97% | 90% | 86% |
+| heading recall | 100% | 0% | 100% |
 | table cell recall | — | — | — |
 | converted | 7/7 | 7/7 | 7/7 |
 
@@ -85,18 +85,18 @@
 | bert.pdf | text 99% · 6 tbl · 3.1s | text 67% · 134 tbl · 7.2s | text 97% · 8 tbl · 19.6s |
 | bib-chernigovka.netdo.ru_download_docs_17459.doc | text 100% · cells 100% · 1 tbl · 0.1s | text 100% · cells 100% · 1 tbl · 8.8s | text 100% · cells 100% · 1 tbl · 0.4s |
 | bug58144-headers-footers-2007.pptx | text 100% · h 100% · 0 tbl · 0.0s | text 100% · h 100% · 0 tbl · 0.3s | text 83% · h 100% · 0 tbl · 0.0s |
-| chartex.docx | text 100% · 0 tbl · 0.0s | text 100% · 0 tbl · 0.1s | text 100% · 4 tbl · 0.0s |
+| chartex.docx | text 100% · 4 tbl · 0.0s | text 100% · 0 tbl · 0.1s | text 100% · 4 tbl · 0.0s |
 | clusterfuzz-testcase-minimized-POIXSLFFuzzer-547 | ✗ ParseError: Could not open archive: Bad  | ✗ FileConversionException: File conversion | ✗ ConversionError: Conversion failed for:  |
 | clusterfuzz-testcase-minimized-POIXWPFFuzzer-612 | ✗ ParseError: Could not open archive: Bad  | ✗ FileConversionException: File conversion | ✗ ConversionError: Conversion failed for:  |
 | commentTest.xlsx | text 100% · cells 0% · 0 tbl · 0.0s | text 100% · cells 100% · 1 tbl · 0.3s | text 100% · cells 100% · 2 tbl · 0.0s |
 | fomc-projections.pdf | text 91% · 2 tbl · 2.1s | text 75% · 0 tbl · 7.9s | text 63% · 2 tbl · 41.1s |
-| form_footnotes.docx | text 100% · h 100% · cells 100% · 6 tbl · 0.0s | text 100% · h 50% · cells 94% · 6 tbl · 1.8s | text 100% · h 100% · cells 94% · 5 tbl · 0.2s |
+| form_footnotes.docx | text 100% · h 100% · cells 100% · 6 tbl · 0.0s | text 100% · h 50% · cells 93% · 6 tbl · 1.8s | text 100% · h 100% · cells 93% · 5 tbl · 0.2s |
 | gdp.csv | text 100% · cells 100% · 1 tbl · 0.1s | text 100% · cells 100% · 1 tbl · 0.3s | text 100% · cells 100% · 1 tbl · 1.3s |
-| gpt3.pdf | text 100% · h 50% · 51 tbl · 19.3s | text 99% · h 0% · 0 tbl · 22.5s | text 97% · h 100% · 51 tbl · 289.8s |
+| gpt3.pdf | text 100% · h 100% · 51 tbl · 18.7s | text 99% · h 0% · 0 tbl · 22.5s | text 97% · h 100% · 51 tbl · 289.8s |
 | heading123.docx | text 100% · h 100% · 0 tbl · 0.0s | text 100% · h 100% · 0 tbl · 0.3s | text 100% · h 100% · 0 tbl · 0.0s |
-| irs-f1040.pdf | text 71% · 2 tbl · 1.8s | text 99% · 15 tbl · 1.1s | text 53% · 0 tbl · 27.8s |
+| irs-f1040.pdf | text 94% · 1 tbl · 1.8s | text 99% · 15 tbl · 1.1s | text 53% · 0 tbl · 27.8s |
 | irs-fw4.pdf | text 100% · 7 tbl · 2.5s | text 100% · 0 tbl · 10.5s | text 99% · 3 tbl · 36.8s |
-| irs-p15.pdf | text 99% · h 84% · 15 tbl · 12.5s | text 98% · h 0% · 0 tbl · 65.4s | text 100% · h 100% · 16 tbl · 99.6s |
+| irs-p15.pdf | text 99% · h 100% · 15 tbl · 12.2s | text 98% · h 0% · 0 tbl · 65.4s | text 100% · h 100% · 16 tbl · 99.6s |
 | issue_51265_2.docx | 0 tbl · 0.0s | 0 tbl · 0.3s | 0 tbl · 0.2s |
 | npe.xlsx | 0 tbl · 0.0s | 2 tbl · 0.1s | ✗ empty output |
 | numpy-types.ipynb | text 100% · h 100% · 1 tbl · 0.0s | text 100% · h 100% · 1 tbl · 0.0s | ✗ ConversionError: Conversion failed for:  |

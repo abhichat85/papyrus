@@ -46,7 +46,7 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 0.088,
+          "seconds": 0.091,
           "error": null,
           "text_recall": 0.3577937649880096,
           "heading_recall": null,
@@ -80,7 +80,7 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 0.045,
+          "seconds": 0.044,
           "error": null,
           "text_recall": 1.0,
           "heading_recall": null,
@@ -114,7 +114,7 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 0.007,
+          "seconds": 0.008,
           "error": null,
           "text_recall": 0.9744318181818182,
           "heading_recall": null,
@@ -182,7 +182,7 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 0.017,
+          "seconds": 0.018,
           "error": null,
           "text_recall": 0.998330550918197,
           "heading_recall": 1.0,
@@ -352,7 +352,7 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 0.003,
+          "seconds": 0.004,
           "error": null,
           "text_recall": null,
           "heading_recall": null,
@@ -416,7 +416,7 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 2.699,
+          "seconds": 2.697,
           "error": null,
           "text_recall": 0.9890092879256966,
           "heading_recall": 1.0,
@@ -484,7 +484,7 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 3.123,
+          "seconds": 3.12,
           "error": null,
           "text_recall": 0.9898626243486499,
           "heading_recall": null,
@@ -586,12 +586,12 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 0.004,
+          "seconds": 0.006,
           "error": null,
           "text_recall": 1.0,
           "heading_recall": null,
           "cell_recall": null,
-          "tables_found": 0
+          "tables_found": 4
         },
         "markitdown": {
           "ok": true,
@@ -698,7 +698,7 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 2.131,
+          "seconds": 2.071,
           "error": null,
           "text_recall": 0.9092810036995336,
           "heading_recall": null,
@@ -745,7 +745,7 @@
           "error": null,
           "text_recall": 1.0,
           "heading_recall": 0.5,
-          "cell_recall": 0.9375,
+          "cell_recall": 0.9333333333333333,
           "tables_found": 6
         },
         "docling": {
@@ -754,7 +754,7 @@
           "error": null,
           "text_recall": 1.0,
           "heading_recall": 1.0,
-          "cell_recall": 0.9375,
+          "cell_recall": 0.9333333333333333,
           "tables_found": 5
         }
       }
@@ -800,10 +800,10 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 19.294,
+          "seconds": 18.658,
           "error": null,
           "text_recall": 0.9954055614355817,
-          "heading_recall": 0.5,
+          "heading_recall": 1.0,
           "cell_recall": null,
           "tables_found": 51
         },
@@ -834,7 +834,7 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 0.004,
+          "seconds": 0.003,
           "error": null,
           "text_recall": 1.0,
           "heading_recall": 1.0,
@@ -868,12 +868,12 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 1.835,
+          "seconds": 1.76,
           "error": null,
-          "text_recall": 0.708162066940693,
+          "text_recall": 0.9383440986494421,
           "heading_recall": null,
           "cell_recall": null,
-          "tables_found": 2
+          "tables_found": 1
         },
         "markitdown": {
           "ok": true,
@@ -902,7 +902,7 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 2.541,
+          "seconds": 2.513,
           "error": null,
           "text_recall": 0.9961647153815099,
           "heading_recall": null,
@@ -936,10 +936,10 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 12.462,
+          "seconds": 12.21,
           "error": null,
-          "text_recall": 0.9936551187232386,
-          "heading_recall": 0.8428571428571429,
+          "text_recall": 0.993908135461269,
+          "heading_recall": 1.0,
           "cell_recall": null,
           "tables_found": 15
         },
@@ -970,7 +970,7 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 0.003,
+          "seconds": 0.002,
           "error": null,
           "text_recall": null,
           "heading_recall": null,
@@ -1064,7 +1064,7 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 0.067,
+          "seconds": 0.072,
           "error": null,
           "text_recall": 0.9355111236271473,
           "heading_recall": 0.375,
@@ -1196,7 +1196,7 @@
       "tools": {
         "papyrus": {
           "ok": true,
-          "seconds": 0.142,
+          "seconds": 0.141,
           "error": null,
           "text_recall": 0.9798982400533822,
           "heading_recall": 0.918918918918919,

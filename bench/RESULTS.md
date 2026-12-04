@@ -7,25 +7,26 @@ an Apple-silicon laptop (CPU only).
 | | Papyrus 0.1.0 | MarkItDown 0.1.5 | Docling 2.156.0 |
 |---|---:|---:|---:|
 | converted (of 35) | **35** | **35** | 31 |
-| text recall | 94% | **96%** | 94% |
-| heading recall | 89% | 62% | **100%** |
+| text recall | 95% | **96%** | 94% |
+| heading recall | 94% | 62% | **100%** |
 | table cell recall | 87% | 94% | **96%** |
 | median seconds per document | **0.01** | 0.29 | 0.21 |
-| seconds for all 7 PDFs | **44** | 129 | 740 |
+| seconds for all 7 PDFs | **43** | 129 | 740 |
 
 **Read it this way:** Docling is the most thorough and by far the slowest
 on PDFs (17× Papyrus). MarkItDown is fast and keeps the words but throws
 away structure — 0% of PDF headings, and no PDF tables at all. Papyrus
-keeps the structure at near-Docling quality on Word and PowerPoint, leads
-on PDF text, and is the fastest on every format.
+matches Docling on PDF headings and on Word, leads on PDF text, and is the
+fastest on every format. Its remaining gaps are Excel and HTML, explained
+below.
 
 ## By format
 
 | | Papyrus | MarkItDown | Docling |
 |---|---:|---:|---:|
-| **PDF** (7) text recall | **94%** | 90% | 86% |
-| PDF heading recall | 78% | 0% | **100%** |
-| PDF tables found (no automatic truth) | 87 | 149 ¹ | 84 |
+| **PDF** (7) text recall | **97%** | 90% | 86% |
+| PDF heading recall | **100%** | 0% | **100%** |
+| PDF tables found (no automatic truth) | 86 | 149 ¹ | 84 |
 | **Word** (9) text / headings / table cells | 100 / **100** / **100%** | 100 / 50 / 98% | 100 / **100** / 98% |
 | **PowerPoint** (7) text / headings / cells | 97 / 100 / 96% | **100** / 100 / 96% | 96 / 100 / 96% (5 of 7 converted) |
 | **Excel** (8) text / table cells | 84 / 82% | **91** / 96% | 90 / **98%** |
@@ -36,20 +37,18 @@ turned two-column prose into pipe tables, plus 15 from the IRS form.
 
 ## Where Papyrus loses, and why
 
-- **PDF headings (78% vs Docling's 100%).** Papyrus infers headings from
-  the PDF outline and font sizes; deep outline levels in long papers
-  (GPT-3: 50%) are missed. Docling's layout model finds them.
 - **Excel (84% text, 82% cells).** Two causes. Papyrus prints the value a
   spreadsheet *displays* (5%), not the stored value (0.05), so the stored
-  numbers in the truth don't all match — a deliberate choice that costs
-  points here. And a one-cell sheet is written as a line of text, not a
-  1×1 table, which scores 0% on `commentTest.xlsx` although the text is
-  there; that one file is most of the cell gap.
+  numbers in the truth don't all match — a deliberate default, because a
+  reader sees 5%; `spreadsheet_values="stored"` (CLI `--stored-values`)
+  gives the raw values instead. And a one-cell sheet is written as a line
+  of text, not a 1×1 table, which scores 0% on `commentTest.xlsx` although
+  the text is there; that one file is most of the cell gap.
 - **HTML headings (65%).** Papyrus drops navigation chrome ("Table of
   Contents", "Previous topic", "Navigation"); the truth counts those
   headings. Every content heading is found.
-- **The IRS 1040 form (71% text vs MarkItDown's 99%).** Form furniture
-  inside table boxes is lost. Open.
+- **Dense forms.** The IRS 1040 is now at 94% text (MarkItDown 99%):
+  the remaining loss is form labels set as tiny boxed characters.
 
 ## What the benchmark found in Papyrus — fixed before these numbers
 
@@ -66,6 +65,23 @@ led to four real bugs, each fixed with a test that fails without the fix:
    dropped.
 
 Together: PDF text recall 79% → 94%; GPT-3 87% → 100%; FOMC 54% → 91%.
+
+A second round fixed the weak spots that run left open:
+
+5. **PDF headings set across lines** — a section number on one line and
+   its title on the next ("2.2" / "Training Dataset"), long titles
+   wrapped, or a heading starting "2." read as a list item — are matched
+   to the PDF's own bookmarks. PDF heading recall 78% → 100% (GPT-3 50% →
+   100%, IRS Publication 15 84% → 100%).
+6. **A form's layout grid detected as one page-sized table** (IRS 1040:
+   86% of the page, cells keeping 55% of its words) dropped the rest of
+   the page's text. Such a box is now read as text; a real table with
+   awkward headers (FOMC, 25% of the page) stays a table. 1040: 71% → 94%.
+7. **Word charts** are converted to tables of their data, in place, with
+   date categories shown as dates.
+8. **Excel cell comments** are kept, under their sheet.
+
+PDF text recall 94% → 97%; overall heading recall 89% → 94%.
 
 ## Method
 
@@ -100,6 +116,10 @@ Word files are Apache POI test cases — real user files, but skewed toward
 edge cases. Docling ran with its default pipeline on CPU; a GPU would make
 it much faster. Recall measures what survives, not reading order or
 Markdown quality beyond headings and tables.
+
+Word charts are read from the standard chart format; Office 2016's
+extended chart types (box-and-whisker, sunburst, waterfall, histogram,
+treemap) store their data differently and are not extracted yet.
 
 ## Reproduce
 
