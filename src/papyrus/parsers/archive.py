@@ -16,6 +16,7 @@ from papyrus.detect import Detection, detect
 from papyrus.errors import LimitExceededError, PapyrusError, ParseError
 from papyrus.ir import Asset, Document, heading, key_values, paragraph, rule
 from papyrus.parsers.base import BaseParser
+from papyrus.utils.deadline import expired
 from papyrus.utils.files import human_bytes
 from papyrus.utils.text import title_from_filename
 
@@ -78,7 +79,13 @@ class ArchiveParser(BaseParser):
             registry = default_registry()
             converted = 0
 
-            for member in members:
+            for index, member in enumerate(members):
+                if index and expired():
+                    doc.warn(
+                        f"Converted the first {index} of {len(members)} files; "
+                        f"the time limit of {limits.max_seconds} s was reached."
+                    )
+                    break
                 name = member.filename
                 try:
                     payload = archive.read(member)

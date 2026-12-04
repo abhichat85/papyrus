@@ -202,7 +202,9 @@ against path traversal before they touch disk.
 | Engine API | https://papyrus-engine-airhudpl3q-uc.a.run.app (Google Cloud Run; converting needs the site's key, `/docs` and `/v1/formats` are open) |
 
 The hosted demo caps uploads at **4 MB** — that is the serverless request-body
-limit, not Papyrus's. Run it locally and the ceiling is 50 MB.
+limit, not Papyrus's — and converts the first **40 pages** of a PDF, so every
+request answers inside its 60-second window. Run it locally and the ceilings
+are 50 MB and 2,000 pages.
 
 ## Host the engine
 

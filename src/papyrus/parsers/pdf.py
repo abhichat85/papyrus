@@ -38,6 +38,7 @@ from papyrus.ir import (
     table,
 )
 from papyrus.parsers.base import BaseParser
+from papyrus.utils.deadline import expired
 from papyrus.utils.tables import split_header, trim
 from papyrus.utils.text import clean, looks_like_heading
 
@@ -77,7 +78,19 @@ class PDFParser(BaseParser):
             doc.metadata["pages"] = pages
 
             outline = _outline_index(pdf)
-            page_data = [_read_page(pdf[i], i + 1, options, doc) for i in range(pages)]
+            page_data = []
+            for i in range(pages):
+                # Always read at least one page, so a budget that is already
+                # spent still yields something to show.
+                if page_data and expired():
+                    doc.warn(
+                        f"Converted the first {len(page_data)} of {total} pages; "
+                        f"the time limit of {limits.max_seconds} s was reached."
+                    )
+                    break
+                page_data.append(_read_page(pdf[i], i + 1, options, doc))
+            pages = len(page_data)
+            doc.metadata["pages"] = pages
 
             furniture = _repeated_furniture(page_data, pages)
             # Bare page numbers generalise to "#" and are dropped anyway;

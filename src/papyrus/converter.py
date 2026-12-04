@@ -21,6 +21,7 @@ from papyrus.errors import FileTooLargeError, PapyrusError, ParseError
 from papyrus.ir import Document
 from papyrus.registry import ParserRegistry, default_registry
 from papyrus.renderers.markdown import MarkdownRenderer
+from papyrus.utils.deadline import budget
 from papyrus.utils.files import safe_name
 
 
@@ -127,7 +128,8 @@ class Converter:
         parser = self.registry.get(detection)
 
         try:
-            document = parser.parse(data, filename, detection, options)
+            with budget(options.limits.max_seconds):
+                document = parser.parse(data, filename, detection, options)
         except PapyrusError:
             raise
         except Exception as exc:  # a parser bug must not look like a user error

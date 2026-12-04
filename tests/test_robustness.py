@@ -115,6 +115,44 @@ def test_pdf_page_ceiling_is_reported(convert_bytes, fixtures):
     assert any("stopped at 1" in w for w in result.warnings)
 
 
+def test_time_budget_window(monkeypatch):
+    from papyrus.utils import deadline
+
+    clock = [100.0]
+    monkeypatch.setattr(deadline.time, "monotonic", lambda: clock[0])
+    assert not deadline.expired()  # no budget, never expired
+    with deadline.budget(10):
+        assert not deadline.expired()
+        with deadline.budget(1000):  # nested: the outer deadline holds
+            clock[0] = 111.0
+            assert deadline.expired()
+    assert not deadline.expired()  # the window closes with the block
+    with deadline.budget(0):  # 0 means no budget
+        assert not deadline.expired()
+
+
+def test_pdf_stops_when_the_time_budget_runs_out(convert_bytes, fixtures, monkeypatch):
+    """A hosted engine must answer before its platform's timeout; a long PDF
+    stops between pages, still well formed, and says how far it got."""
+    monkeypatch.setattr("papyrus.parsers.pdf.expired", lambda: True)
+    data = (fixtures / "hard" / "two-column.pdf").read_bytes()
+    result = convert_bytes(data, "long.pdf", ConvertOptions(limits=Limits(max_seconds=40)))
+    assert result.document.metadata["pages"] == 1  # always at least one page
+    assert any("first 1 of 4 pages" in w and "40 s" in w for w in result.warnings)
+
+
+def test_archive_stops_when_the_time_budget_runs_out(convert_bytes, monkeypatch):
+    monkeypatch.setattr("papyrus.parsers.archive.expired", lambda: True)
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        zf.writestr("a.txt", "first file")
+        zf.writestr("b.txt", "second file")
+    result = convert_bytes(buffer.getvalue(), "two.zip", ConvertOptions(limits=Limits(max_seconds=40)))
+    assert "first file" in result.markdown
+    assert "second file" not in result.markdown
+    assert any("first 1 of 2 files" in w for w in result.warnings)
+
+
 def test_zip_bomb_is_refused(convert_bytes):
     """A high compression ratio is the signal; refuse before expanding."""
     buffer = io.BytesIO()
