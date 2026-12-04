@@ -478,6 +478,20 @@ def pdf_financial() -> None:
     module.build(HARD / "financial-12p.pdf", pages=12, header="Acme Corp — Annual Report")
 
 
+def image_and_legacy() -> None:
+    """A PNG (the image family) and a legacy OLE2 .doc (detected, refused).
+
+    The .doc is only the OLE2 signature and an empty header: enough for
+    detection to recognise it and the engine to refuse it with a next step.
+    It lives in `refused/`, not here, because every file in this folder
+    goes through the invariant suite, which expects a conversion.
+    """
+    (HARD / "photo.png").write_bytes(_png(64, 48))
+    refused = HARD.parent / "refused"
+    refused.mkdir(exist_ok=True)
+    (refused / "legacy.doc").write_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(504))
+
+
 def main() -> None:
     HARD.mkdir(parents=True, exist_ok=True)
     text_hard()
@@ -491,6 +505,7 @@ def main() -> None:
     pdf_no_text()
     epub_book()
     xml_catalog()
+    image_and_legacy()
     pdf_financial()
     count = len(list(HARD.iterdir()))
     print(f"{count} hard fixtures written to {HARD}")

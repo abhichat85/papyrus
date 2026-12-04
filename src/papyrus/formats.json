@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "statuses": {
+    "supported": "Converted locally and on the hosted engine; tested against fixtures in CI.",
+    "local_only": "Converted fully only when run locally (with OCR); hosted output is partial and says so.",
+    "detected_only": "Recognised and refused with a message that says what to do instead.",
+    "not_supported": "Not handled in 1.0."
+  },
+  "families": [
+    {
+      "family": "PDF (digital)",
+      "formats": ["pdf"],
+      "status": "supported",
+      "extensions": [".pdf"],
+      "media_types": ["application/pdf"],
+      "limits": "Hosted: 40 pages on the site, per plan on the API. Locally: 2,000 pages (PAPYRUS_MAX_PDF_PAGES).",
+      "notes": "Headings, tables, columns, page anchors. Running headers and footers are removed.",
+      "fixtures": ["sample.pdf", "hard/two-column.pdf", "hard/financial-12p.pdf"]
+    },
+    {
+      "family": "PDF (scanned)",
+      "formats": ["pdf"],
+      "status": "local_only",
+      "extensions": [".pdf"],
+      "media_types": ["application/pdf"],
+      "limits": "OCR runs locally with the [ocr] extra and Tesseract installed.",
+      "notes": "Hosted conversion shows a clear \"scanned: run locally with OCR\" warning.",
+      "fixtures": ["hard/scanned.pdf"]
+    },
+    {
+      "family": "Word (DOCX)",
+      "formats": ["docx"],
+      "status": "supported",
+      "extensions": [".docx", ".docm"],
+      "media_types": ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+      "limits": "50 MB per file.",
+      "notes": "Headings, lists, tables (merged cells), charts as tables, and tracked changes (as accepted).",
+      "fixtures": ["sample.docx", "hard/merged-cells.docx", "hard/deep-lists.docx", "hard/unicode.docx"]
+    },
+    {
+      "family": "PowerPoint (PPTX)",
+      "formats": ["pptx"],
+      "status": "supported",
+      "extensions": [".pptx", ".pptm"],
+      "media_types": ["application/vnd.openxmlformats-officedocument.presentationml.presentation"],
+      "limits": "1,000 slides (PAPYRUS_MAX_SLIDES).",
+      "notes": "Slides in reading order, tables and speaker notes.",
+      "fixtures": ["sample.pptx", "hard/hard.pptx"]
+    },
+    {
+      "family": "Spreadsheets (XLSX, CSV, TSV)",
+      "formats": ["xlsx", "csv", "tsv"],
+      "status": "supported",
+      "extensions": [".xlsx", ".xlsm", ".csv", ".tsv", ".tab"],
+      "media_types": [
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "text/csv",
+        "text/tab-separated-values"
+      ],
+      "limits": "20,000 rows and 256 columns per sheet; 50,000 CSV rows.",
+      "notes": "Displayed or stored values, merged cells, comments. Hidden sheets are skipped unless asked for.",
+      "fixtures": ["sample.xlsx", "sample.csv", "sample.tsv", "hard/hard.xlsx", "hard/bom-crlf.csv", "hard/latin1.csv"]
+    },
+    {
+      "family": "HTML and web pages",
+      "formats": ["html"],
+      "status": "supported",
+      "extensions": [".html", ".htm", ".xhtml"],
+      "media_types": ["text/html"],
+      "limits": "50 MB per file.",
+      "notes": "Through upload or the link trick. Navigation, page headers and footers, scripts and forms are dropped.",
+      "fixtures": ["sample.html", "hard/messy.html"]
+    },
+    {
+      "family": "Text, Markdown and code",
+      "formats": ["text", "markdown", "code"],
+      "status": "supported",
+      "extensions": [
+        ".txt", ".text", ".log", ".rst", ".srt", ".vtt",
+        ".md", ".markdown", ".mdx",
+        ".py", ".js", ".ts", ".tsx", ".jsx", ".go", ".rs", ".java", ".c", ".cpp", ".cs", ".rb", ".php",
+        ".swift", ".kt", ".sql", ".sh", ".yaml", ".yml", ".toml"
+      ],
+      "media_types": ["text/plain", "text/markdown"],
+      "limits": "50 MB per file.",
+      "notes": "Markdown passes through (frontmatter kept); code becomes a fenced block with its language.",
+      "fixtures": ["sample.txt", "sample.md", "sample.py", "hard/server.log", "hard/with-frontmatter.md"]
+    },
+    {
+      "family": "Data (JSON, JSONL, XML)",
+      "formats": ["json", "jsonl", "xml"],
+      "status": "supported",
+      "extensions": [".json", ".jsonl", ".ndjson", ".xml", ".rss", ".atom"],
+      "media_types": ["application/json", "application/x-ndjson", "application/xml"],
+      "limits": "50 MB per file; nesting is read to a fixed depth.",
+      "notes": "Records become tables where they are uniform, and headings and key/value lists where they are not.",
+      "fixtures": ["sample.json", "sample.jsonl", "hard/deep.json", "hard/catalog.xml"]
+    },
+    {
+      "family": "EPUB",
+      "formats": ["epub"],
+      "status": "supported",
+      "extensions": [".epub"],
+      "media_types": ["application/epub+zip"],
+      "limits": "50 MB per file.",
+      "notes": "Chapters in spine (reading) order, with headings, tables and images.",
+      "fixtures": ["hard/book.epub"]
+    },
+    {
+      "family": "Email (EML)",
+      "formats": ["eml"],
+      "status": "supported",
+      "extensions": [".eml"],
+      "media_types": ["message/rfc822"],
+      "limits": "50 MB per file.",
+      "notes": "Headers as key/values and the body; attachment names go in metadata.",
+      "fixtures": ["sample.eml"]
+    },
+    {
+      "family": "Jupyter notebooks (IPYNB)",
+      "formats": ["ipynb"],
+      "status": "supported",
+      "extensions": [".ipynb"],
+      "media_types": ["application/x-ipynb+json"],
+      "limits": "50 MB per file.",
+      "notes": "Markdown cells, code cells with their language, and text outputs.",
+      "fixtures": ["sample.ipynb"]
+    },
+    {
+      "family": "Rich Text (RTF)",
+      "formats": ["rtf"],
+      "status": "supported",
+      "extensions": [".rtf"],
+      "media_types": ["application/rtf"],
+      "limits": "50 MB per file.",
+      "notes": "Text, paragraphs, bold and italic.",
+      "fixtures": ["sample.rtf"]
+    },
+    {
+      "family": "ZIP archives",
+      "formats": ["zip"],
+      "status": "supported",
+      "extensions": [".zip"],
+      "media_types": ["application/zip"],
+      "limits": "500 files, a 200:1 compression ratio cap, 3 levels of nesting, and the time budget.",
+      "notes": "Converted file by file; each member keeps its own heading.",
+      "fixtures": ["sample.zip", "hard/mixed.zip"]
+    },
+    {
+      "family": "Images",
+      "formats": ["image"],
+      "status": "local_only",
+      "extensions": [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp"],
+      "media_types": ["image/png", "image/jpeg", "image/gif", "image/bmp", "image/tiff", "image/webp"],
+      "limits": "OCR runs locally with the [ocr] extra and Tesseract installed.",
+      "notes": "Hosted returns the image's facts without OCR, with a warning that text extraction needs local OCR.",
+      "fixtures": ["hard/photo.png"]
+    },
+    {
+      "family": "Legacy Office (.doc, .xls, .ppt)",
+      "formats": ["ole2"],
+      "status": "detected_only",
+      "extensions": [".doc", ".xls", ".ppt"],
+      "media_types": ["application/x-ole-storage"],
+      "limits": "",
+      "notes": "Recognised and refused; the error says to save it as .docx, .xlsx or .pptx first.",
+      "fixtures": ["refused/legacy.doc"]
+    },
+    {
+      "family": "Audio and video",
+      "formats": [],
+      "status": "not_supported",
+      "extensions": [".mp3", ".wav", ".m4a", ".mp4", ".mov", ".webm"],
+      "media_types": ["audio/*", "video/*"],
+      "limits": "",
+      "notes": "Not in 1.0.",
+      "fixtures": []
+    }
+  ]
+}

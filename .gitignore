@@ -20,6 +20,7 @@ tests/fixtures/generated/
 # Generated: rebuild with `make fixtures` / `make samples`
 tests/fixtures/sample.*
 tests/fixtures/hard/
+tests/fixtures/refused/
 web/public/samples/
 *.tsbuildinfo
 .vercel
