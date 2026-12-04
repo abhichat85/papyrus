@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hexdump, humanBytes, structureMarks, tokenize } from "@/lib/markdown";
+import { sizeBucket, track } from "@/lib/analytics";
 import { buildPayload } from "@/lib/share";
 
 type Chunk = {
@@ -77,18 +78,32 @@ export default function Converter() {
     const form = new FormData();
     form.append("file", payload, payload.name);
 
+    // The hero's card model listens for these, so it can show the
+    // structure of the visitor's own file rather than a fixed sample.
+    window.dispatchEvent(new CustomEvent("papyrus:busy", { detail: { name: payload.name } }));
+    let converted: Result | null = null;
+
     try {
       const response = await fetch("/api/convert", { method: "POST", body: form });
       const body = await response.json();
       if (!response.ok) {
         setError(body.error ?? "Conversion failed.");
       } else {
-        setResult(body as Result);
+        converted = body as Result;
+        setResult(converted);
+        track("file_converted", { format: converted.format, size: sizeBucket(payload.size) });
       }
     } catch {
       setError("Could not reach the converter. Check that the engine is running.");
     } finally {
       setBusy(false);
+      window.dispatchEvent(
+        new CustomEvent("papyrus:converted", {
+          detail: converted
+            ? { name: converted.filename, markdown: converted.markdown, recovered: converted.recovered }
+            : null,
+        }),
+      );
     }
   }, []);
 
@@ -132,6 +147,7 @@ export default function Converter() {
       }
       const url = `${window.location.origin}${body.path}`;
       setShareUrl(url);
+      track("share_created", { format: result.format });
       // Copying is a convenience. A clipboard permission prompt that the
       // viewer declines must not read as "the link could not be built" —
       // the link is on screen either way.
@@ -167,7 +183,9 @@ export default function Converter() {
               role="tab"
               className="tab"
               aria-selected={view === key}
-              disabled={!result || (key === "before" && !result.baseline)}
+              // Before a file is converted every view can be opened, and says
+              // what it will show; afterwards "without papyrus" needs a baseline.
+              disabled={Boolean(result) && key === "before" && !result?.baseline}
               onClick={() => setView(key)}
             >
               {key === "chunks"
@@ -181,9 +199,12 @@ export default function Converter() {
             <>
               <button
                 className="btn btn--ghost btn--small"
-                onClick={() => navigator.clipboard?.writeText(result.markdown)}
+                onClick={() => {
+                  void navigator.clipboard?.writeText(result.markdown);
+                  track("copied_for_ai", { source: "converter", format: result.format });
+                }}
               >
-                copy
+                Copy for ChatGPT / Claude
               </button>
               <button className="btn btn--small" onClick={() => void share()} disabled={sharing}>
                 {sharing ? "…" : shareUrl ? "link ready" : "share"}
@@ -282,9 +303,9 @@ export default function Converter() {
           )}
         </div>
 
-        {/* The seam: papyrus is two layers of reed pressed at 90°. Every
-            cinnabar tick is a heading the engine recovered, at its height
-            in the document. Lapis ticks are tables. */}
+        {/* The seam is the Document IR, so it is basswood. Every ink tick is
+            a heading the engine recovered, at its height in the document;
+            the heavier ticks are tables. */}
         <div className="seam" aria-hidden="true">
           {busy && <div className="seam-sweep" />}
           {marks.map((mark, index) => (
@@ -320,8 +341,11 @@ export default function Converter() {
 
             {!error && !result && !busy && (
               <p className="lede" style={{ fontSize: "0.95rem" }}>
-                The converted Markdown lands here — with YAML provenance, page anchors you can cite,
-                and tables that survived the trip.
+                {view === "chunks"
+                  ? "Convert a file and its chunks appear here: heading-aware pieces ready for a retrieval index, each with its section path, page and token count."
+                  : view === "before"
+                    ? "Convert a file and this shows what a plain text extraction returns from the same bytes — the words without the structure — so you can see what Papyrus kept."
+                    : "The converted Markdown lands here — with YAML provenance, page anchors you can cite, and tables that survived the trip."}
               </p>
             )}
 
@@ -339,19 +363,7 @@ export default function Converter() {
             )}
 
             {result?.headline && view !== "before" && (
-              <p
-                className="mono"
-                style={{
-                  fontSize: "0.72rem",
-                  color: "var(--cinnabar)",
-                  borderLeft: "2px solid var(--cinnabar)",
-                  paddingLeft: "0.6rem",
-                  margin: "0 0 0.9rem",
-                  lineHeight: 1.6,
-                }}
-              >
-                {result.headline}
-              </p>
+              <p className="recovered-line">{result.headline}</p>
             )}
 
             {result && view === "before" && (

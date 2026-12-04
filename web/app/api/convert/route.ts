@@ -23,23 +23,40 @@ const LIMIT_LABEL = MAX_BYTES >= 1024 * 1024
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-async function fetchChunks(file: File, chunkSize: string): Promise<unknown[]> {
+/**
+ * Headers for every engine call. When the engine is deployed with
+ * PAPYRUS_API_KEY it refuses requests without the same key, so only this
+ * proxy can reach it, and the proxy passes on who the visitor is so the
+ * engine's per-visitor rate limit counts people rather than this server.
+ */
+function engineHeaders(request: NextRequest): HeadersInit {
+  const headers: Record<string, string> = {};
+  const key = process.env.PAPYRUS_ENGINE_KEY;
+  if (key) headers["x-papyrus-key"] = key;
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip");
+  if (ip) headers["x-papyrus-client"] = ip;
+  return headers;
+}
+
+// The two fallbacks below exist only for an engine older than the
+// `include` option, which ignores it and returns the Markdown alone.
+async function fetchChunks(file: File, chunkSize: string, headers: HeadersInit): Promise<unknown[]> {
   try {
     const form = new FormData();
     form.append("file", file, file.name);
     form.append("chunk_size", chunkSize);
-    const response = await fetch(`${API}/v1/chunk`, { method: "POST", body: form });
+    const response = await fetch(`${API}/v1/chunk`, { method: "POST", body: form, headers });
     return response.ok ? ((await response.json()).chunks ?? []) : [];
   } catch {
     return [];
   }
 }
 
-async function fetchComparison(file: File): Promise<Record<string, unknown>> {
+async function fetchComparison(file: File, headers: HeadersInit): Promise<Record<string, unknown>> {
   try {
     const form = new FormData();
     form.append("file", file, file.name);
-    const response = await fetch(`${API}/v1/compare`, { method: "POST", body: form });
+    const response = await fetch(`${API}/v1/compare`, { method: "POST", body: form, headers });
     if (!response.ok) return {};
     const body = await response.json();
     return { baseline: body.baseline, headline: body.headline, recovered: body.recovered };
@@ -79,9 +96,13 @@ export async function POST(request: NextRequest) {
   outgoing.append("chunk_size", String(incoming.get("chunk_size") ?? 1200));
   outgoing.append("images", "placeholder");
   outgoing.append("frontmatter", String(incoming.get("frontmatter") ?? "true"));
+  // Chunks and the before/after comparison come from the same parse.
+  outgoing.append("include", "chunks,compare");
+
+  const headers = engineHeaders(request);
 
   try {
-    const response = await fetch(`${API}/v1/convert`, { method: "POST", body: outgoing });
+    const response = await fetch(`${API}/v1/convert`, { method: "POST", body: outgoing, headers });
     const payload = await response.json();
     if (!response.ok) {
       return NextResponse.json(
@@ -90,12 +111,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Chunks and the naive-extraction baseline come from their own
-    // endpoints so one drop fills every view. Both are enrichments — a
-    // failure in either must never cost the user their Markdown.
+    // A current engine has already filled chunks and the comparison from
+    // this one conversion. An older one has not; fetch them the old way.
+    // Both are enrichments — a failure in either must never cost the user
+    // their Markdown.
+    if ("chunks" in payload && "recovered" in payload) {
+      return NextResponse.json(payload);
+    }
     const [chunks, comparison] = await Promise.all([
-      fetchChunks(file, String(incoming.get("chunk_size") ?? 1200)),
-      fetchComparison(file),
+      fetchChunks(file, String(incoming.get("chunk_size") ?? 1200), headers),
+      fetchComparison(file, headers),
     ]);
 
     return NextResponse.json({ ...payload, chunks, ...comparison });

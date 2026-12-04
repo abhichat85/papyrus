@@ -1,3 +1,4 @@
+<!-- mcp-name: io.github.abhichat85/papyrus -->
 <div align="center">
 
 # Papyrus
@@ -58,13 +59,13 @@ Text extraction throws away the structure a model needs to reason.
 ## Install
 
 ```bash
-git clone https://github.com/abhichat85/papyrus.git
-cd papyrus
-uv pip install -e ".[api]"
+pip install papyrus-engine            # CLI, Python library, MCP server
+uvx --from papyrus-engine papyrus convert report.pdf   # or try it without installing
 ```
 
-Optional extras: `[ocr]` for scanned PDFs and images (needs Tesseract on the
-host), `[dev]` for the test suite.
+Optional extras: `[api]` for the HTTP service, `[ocr]` for scanned PDFs and
+images (needs Tesseract on the host). From source: `git clone` this repo and
+`uv pip install -e ".[api,dev]"`.
 
 ## Use it
 
@@ -75,6 +76,7 @@ papyrus convert deck.pptx -o out/            # markdown + assets
 papyrus convert report.pdf --chunk           # + chunks.jsonl for RAG
 papyrus convert docs/ -o out/ --recursive    # whole directory
 papyrus inspect contract.docx                # what did it detect, and why
+papyrus convert model.xlsx --stored-values    # 0.05 rather than the displayed 5%
 papyrus formats                              # everything supported
 ```
 
@@ -101,8 +103,11 @@ curl -F file=@report.pdf http://localhost:8787/v1/convert
 **MCP — give your agent eyes on any file**
 
 ```bash
-claude mcp add papyrus -- papyrus-mcp
+claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp
 ```
+
+Nothing to install first: `uvx` fetches it on the agent's first call. Any
+MCP host works the same way: point it at `uvx --from papyrus-engine papyrus-mcp`.
 
 Your agent can already read `.txt` and `.md`. This lets it read the PDF, the
 deck and the spreadsheet too. Five tools: `inspect_document` (what is this,
@@ -113,7 +118,7 @@ context window.
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /v1/convert` | one file → Markdown (JSON, raw Markdown, or a zip bundle) |
+| `POST /v1/convert` | one file → Markdown (JSON, raw Markdown, or a zip bundle); `include=chunks,compare` adds both from the same parse |
 | `POST /v1/chunk` | one file → chunks ready for an embedding job |
 | `POST /v1/compare` | naive extraction and Papyrus, side by side |
 | `POST /v1/detect` | identify a file without converting it |
@@ -129,6 +134,26 @@ and it calls the same engine.
 papyrus serve --port 8787        # terminal one
 npm --prefix web run dev         # terminal two → http://localhost:3473
 ```
+
+## Convert a link
+
+Put the site's address in front of any public document link:
+
+```
+https://papyrus-web.vercel.app/https://arxiv.org/pdf/1706.03762
+```
+
+Add `?format=md` (or send `Accept: text/markdown`) to get the bare Markdown,
+which is handy for scripts and agents. Use `curl -L`, since the double slash
+is normalised with a redirect:
+
+```bash
+curl -L "https://papyrus-web.vercel.app/https://arxiv.org/pdf/1706.03762?format=md"
+```
+
+The server fetches only public http(s) addresses on ports 80 and 443,
+re-checks every redirect, caps size and time, and caches each link's
+result for 24 hours. Uploaded files are never stored.
 
 ## Show someone the difference
 
@@ -179,6 +204,15 @@ against path traversal before they touch disk.
 The hosted demo caps uploads at **4 MB** — that is the serverless request-body
 limit, not Papyrus's. Run it locally and the ceiling is 50 MB.
 
+## Host the engine
+
+`deploy/cloudrun.sh` deploys the engine to Google Cloud Run from this
+Dockerfile: scale to zero, a hard cap on instances, and two optional
+guards for a public demo — `PAPYRUS_API_KEY` (only callers with the key
+can convert) and `PAPYRUS_RATE_LIMIT_PER_MINUTE` (per visitor). The script
+explains each setting. The image listens on `$PORT` and runs
+`$WEB_CONCURRENCY` worker processes.
+
 ## Run it locally, entirely
 
 ```bash
@@ -204,6 +238,18 @@ Binary test fixtures and demo documents are **built, not committed** — a
 `make samples` regenerate them from `tests/make_fixtures.py` and
 `scripts/make_samples.py`.
 
+## License
+
+Papyrus's own code is **Apache-2.0**.
+
+PDF support comes from [PyMuPDF](https://github.com/pymupdf/PyMuPDF), which
+is dual-licensed under **AGPL-3.0** or a commercial license from Artifex.
+Installing `papyrus-engine` installs PyMuPDF, so if you ship Papyrus inside
+a product, or run it as a network service, PyMuPDF's AGPL terms apply to
+that combined work unless you hold an Artifex license. Running it locally
+or using it in open-source work is unaffected. Everything else Papyrus
+depends on is under a permissive license.
+
 ---
 
-Built by [Einstein Labs](https://einsteinlabs.ai). Apache-2.0.
+Built by [Einstein Labs](https://einsteinlabs.ai).

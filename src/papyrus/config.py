@@ -68,6 +68,10 @@ class ConvertOptions:
     # ── Behaviour ────────────────────────────────────────────────
     ocr: bool = False
     include_hidden_sheets: bool = False
+    # Spreadsheets show what a cell displays (5%, $1,200) by default: that is
+    # what a reader sees. "stored" gives the underlying values (0.05, 1200)
+    # for callers who will compute with them.
+    spreadsheet_values: Literal["displayed", "stored"] = "displayed"
     include_speaker_notes: bool = True
     limits: Limits = field(default_factory=Limits)
 

@@ -328,3 +328,369 @@ def test_a_binary_member_is_reported_not_dumped(convert):
     markdown = convert(HARD / "mixed.zip").markdown
     assert "binary.dat" in markdown
     assert "\x00" not in markdown
+
+
+# ── found by the public corpus (bench/corpus.json) ───────────────────
+
+
+def _workbook_with_chartsheet() -> bytes:
+    import io
+
+    import openpyxl
+    from openpyxl.chart import BarChart, Reference
+
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.title = "Data"
+    for row in [("Quarter", "Sales"), ("Q1", 8.2), ("Q2", 3.2)]:
+        sheet.append(row)
+    chart = BarChart()
+    chart.add_data(Reference(sheet, min_col=2, min_row=1, max_row=3), titles_from_data=True)
+    book.create_chartsheet("Chart").add_chart(chart)
+    out = io.BytesIO()
+    book.save(out)
+    return out.getvalue()
+
+
+def test_a_chart_sheet_does_not_sink_the_whole_workbook():
+    # Apache POI's WithChartSheet.xlsx: openpyxl's Chartsheet has no rows,
+    # and the whole conversion used to fail on it.
+    from papyrus import convert_bytes
+
+    result = convert_bytes(_workbook_with_chartsheet(), "book.xlsx")
+    tables = [b for b in result.document.blocks if isinstance(b, Table) or b.type == "table"]
+    assert tables, "the data sheet must still convert"
+    assert "Q1" in result.markdown
+    assert any("Chart" in w for w in result.document.warnings)
+
+
+def test_chart_values_drop_float_noise():
+    from papyrus.parsers.office import _number
+
+    assert _number(8.200000000000001) == "8.2"
+    assert _number(3.0) == "3"
+    assert _number(1234567.5) == "1234567.5"
+    assert _number(None) == ""
+    assert _number("n/a") == "n/a"
+
+
+def test_stacked_pdf_rows_are_split_back_into_rows():
+    # Borderless academic tables (Attention Is All You Need, Table 4) come
+    # out of the table finder as one row per group, lines stacked in cells.
+    from papyrus.parsers.pdf import _unstack_rows
+
+    rows = [
+        ["Parser", "Training", "F1"],
+        ["Vinyals [37]\nPetrov [29]", "WSJ only\nWSJ only", "88.3\n90.4"],
+        ["Transformer", "WSJ only", "91.3"],
+    ]
+    assert _unstack_rows(rows) == [
+        ["Parser", "Training", "F1"],
+        ["Vinyals [37]", "WSJ only", "88.3"],
+        ["Petrov [29]", "WSJ only", "90.4"],
+        ["Transformer", "WSJ only", "91.3"],
+    ]
+
+
+def test_wrapped_prose_cells_are_not_split():
+    from papyrus.parsers.pdf import _unstack_rows
+
+    rows = [["Term", "Meaning"], ["Net retention\nrate", "Revenue kept from\nexisting customers"]]
+    assert _unstack_rows(rows) == rows
+
+
+def test_uneven_stacks_are_left_alone():
+    from papyrus.parsers.pdf import _unstack_rows
+
+    rows = [["Layer", "Cost"], ["Self-Attention\nRecurrent", "O(1)\nO(n)\nO(log n)"]]
+    assert _unstack_rows(rows) == rows
+
+
+# ── found by the benchmark against MarkItDown and Docling (bench/) ──
+
+
+def _pdf_bytes(build) -> bytes:
+    import pymupdf
+
+    doc = pymupdf.open()
+    build(doc.new_page())
+    return doc.tobytes()
+
+
+def test_spaces_that_are_their_own_spans_are_kept():
+    # BERT (arXiv 1810.04805) sets each space as its own span. Dropping
+    # whitespace-only spans ran every word together: "Weintroduceanew".
+    from papyrus import convert_bytes
+
+    def build(page):
+        x = 72
+        for word in ["We", "introduce", "a", "new", "language", "model."]:
+            page.insert_text((x, 100), word, fontsize=11, fontname="helv")
+            x += pymupdf_width(word, 11)
+            page.insert_text((x, 100), " ", fontsize=11, fontname="tiro")
+            x += 3.5
+
+    markdown = convert_bytes(_pdf_bytes(build), "spans.pdf").markdown
+    assert "We introduce a new language model." in markdown
+
+
+def pymupdf_width(text: str, size: float) -> float:
+    import pymupdf
+
+    return pymupdf.get_text_length(text, fontname="helv", fontsize=size)
+
+
+def test_multi_paragraph_columns_read_left_column_first():
+    # Real papers have several blocks per column; sorting blocks top to
+    # bottom across the page alternated between the columns.
+    from papyrus import convert_bytes
+
+    def build(page):
+        page.insert_text((72, 60), "A Paper Title Across Both Columns", fontsize=16, fontname="hebo")
+        for i, y in enumerate((120, 260, 400)):
+            left = f"Left paragraph {i + 1} sits in the first column and ends here."
+            right = f"Right paragraph {i + 1} sits in the second column and ends here."
+            page.insert_textbox((72, y, 290, y + 110), left, fontsize=10)
+            page.insert_textbox((320, y + 20, 540, y + 130), right, fontsize=10)
+
+    markdown = convert_bytes(_pdf_bytes(build), "columns.pdf").markdown
+    order = [markdown.index(f"{side} paragraph {i}") for side in ("Left", "Right") for i in (1, 2, 3)]
+    assert order == sorted(order), markdown
+
+
+def test_words_broken_across_lines_are_rejoined():
+    from papyrus import convert_bytes
+
+    def build(page):
+        page.insert_text((72, 100), "We introduce a new language representa-", fontsize=11)
+        page.insert_text((72, 114), "tion model called the reader.", fontsize=11)
+
+    markdown = convert_bytes(_pdf_bytes(build), "hyphen.pdf").markdown
+    assert "language representation model" in markdown
+
+
+def test_word_tracked_insertions_and_content_controls_are_read():
+    # Apache POI form_footnotes.docx keeps its form text inside tracked
+    # insertions (<w:ins>); only direct runs were read, so it vanished.
+    import io
+
+    import docx
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+
+    from papyrus import convert_bytes
+
+    document = docx.Document()
+    paragraph = document.add_paragraph("Kept before. ")
+    paragraph._p.append(
+        parse_xml(
+            f"<w:ins {nsdecls('w')} w:id='1' w:author='a'>"
+            "<w:r><w:t xml:space='preserve'>Inserted text. </w:t></w:r></w:ins>"
+        )
+    )
+    paragraph._p.append(
+        parse_xml(
+            f"<w:del {nsdecls('w')} w:id='2' w:author='a'>"
+            "<w:r><w:delText>Deleted text.</w:delText></w:r></w:del>"
+        )
+    )
+    paragraph._p.append(
+        parse_xml(
+            f"<w:sdt {nsdecls('w')}><w:sdtContent><w:r><w:t>Control text.</w:t></w:r></w:sdtContent></w:sdt>"
+        )
+    )
+    buffer = io.BytesIO()
+    document.save(buffer)
+
+    markdown = convert_bytes(buffer.getvalue(), "tracked.docx").markdown
+    assert "Kept before. Inserted text. Control text." in markdown
+    assert "Deleted text" not in markdown
+
+
+# ── engine weak spots from bench/RESULTS.md ──────────────────────────
+
+_CHART_XML = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+              xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+  <c:chart>
+    <c:title><c:tx><c:rich><a:p><a:r><a:t>Quarterly sales</a:t></a:r></a:p></c:rich></c:tx></c:title>
+    <c:plotArea><c:barChart>
+      <c:ser>
+        <c:tx><c:strRef><c:strCache><c:pt idx="0"><c:v>2024</c:v></c:pt></c:strCache></c:strRef></c:tx>
+        <c:cat><c:strRef><c:strCache>
+          <c:pt idx="0"><c:v>Q1</c:v></c:pt><c:pt idx="1"><c:v>Q2</c:v></c:pt>
+        </c:strCache></c:strRef></c:cat>
+        <c:val><c:numRef><c:numCache>
+          <c:pt idx="0"><c:v>4.3</c:v></c:pt><c:pt idx="1"><c:v>2.5000000000000004</c:v></c:pt>
+        </c:numCache></c:numRef></c:val>
+      </c:ser>
+      <c:ser>
+        <c:tx><c:v>2025</c:v></c:tx>
+        <c:val><c:numRef><c:numCache><c:pt idx="0"><c:v>5</c:v></c:pt><c:pt idx="1"><c:v>6</c:v></c:pt></c:numCache></c:numRef></c:val>
+      </c:ser>
+    </c:barChart></c:plotArea>
+  </c:chart>
+</c:chartSpace>"""
+
+
+def _docx_with_chart() -> bytes:
+    import io
+
+    import docx
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from docx.opc.packuri import PackURI
+    from docx.opc.part import Part
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+
+    document = docx.Document()
+    document.add_paragraph("Before the chart.")
+    holder = document.add_paragraph()
+    part = Part(
+        PackURI("/word/charts/chart1.xml"),
+        "application/vnd.openxmlformats-officedocument.drawingml.chart+xml",
+        _CHART_XML.encode(),
+        document.part.package,
+    )
+    rel_id = holder.part.relate_to(part, RT.CHART)
+    holder._p.append(
+        parse_xml(
+            f"<w:r {nsdecls('w')} xmlns:a='http://schemas.openxmlformats.org/drawingml/2006/main'"
+            " xmlns:c='http://schemas.openxmlformats.org/drawingml/2006/chart'"
+            " xmlns:r='http://schemas.openxmlformats.org/officeDocument/2006/relationships'>"
+            "<w:drawing><a:graphic><a:graphicData uri='http://schemas.openxmlformats.org/drawingml/2006/chart'>"
+            f"<c:chart r:id='{rel_id}'/></a:graphicData></a:graphic></w:drawing></w:r>"
+        )
+    )
+    document.add_paragraph("After the chart.")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    return buffer.getvalue()
+
+
+def test_word_charts_become_tables_in_place():
+    from papyrus import convert_bytes
+
+    result = convert_bytes(_docx_with_chart(), "chart.docx")
+    tables = [b for b in result.document.blocks if b.type == "table"]
+    assert len(tables) == 1
+    markdown = result.markdown
+    assert "| Category | 2024 | 2025 |" in markdown
+    assert "| Q1 | 4.3 | 5 |" in markdown
+    assert "| Q2 | 2.5 | 6 |" in markdown  # float noise trimmed
+    assert "Quarterly sales" in markdown
+    assert markdown.index("Before the chart") < markdown.index("| Q1") < markdown.index("After the chart")
+
+
+def test_chart_date_categories_show_as_dates():
+    from papyrus.parsers.office import _chart_xml_table
+
+    xml = _CHART_XML.replace(
+        '<c:strRef><c:strCache>\n          <c:pt idx="0"><c:v>Q1</c:v></c:pt><c:pt idx="1"><c:v>Q2</c:v></c:pt>\n        </c:strCache></c:strRef>',
+        "<c:numRef><c:numCache><c:formatCode>m/d/yyyy</c:formatCode>"
+        '<c:pt idx="0"><c:v>37261</c:v></c:pt><c:pt idx="1"><c:v>37262</c:v></c:pt></c:numCache></c:numRef>',
+    )
+    rows = _chart_xml_table(xml.encode()).content.rows
+    assert [row[0] for row in rows] == ["2002-01-05", "2002-01-06"]
+
+
+def test_excel_cell_comments_are_kept_with_their_sheet():
+    import io
+
+    import openpyxl
+    from openpyxl.comments import Comment
+
+    from papyrus import convert_bytes
+
+    book = openpyxl.Workbook()
+    first = book.active
+    first.title = "Budget"
+    first.append(["Item", "Cost"])
+    first.append(["Rent", 1200])
+    first["B2"].comment = Comment("Includes service charge", "Ada")
+    second = book.create_sheet("Notes")
+    second.append(["Plain"])
+    second["A1"].comment = Comment("Check with finance", "Lin")
+    buffer = io.BytesIO()
+    book.save(buffer)
+
+    markdown = convert_bytes(buffer.getvalue(), "budget.xlsx").markdown
+    assert "Includes service charge" in markdown and "Ada" in markdown
+    assert "Check with finance" in markdown
+    # Each comment sits under its own sheet, after that sheet's data.
+    assert (
+        markdown.index("Sheet: Budget")
+        < markdown.index("Includes service charge")
+        < markdown.index("Sheet: Notes")
+    )
+
+
+def test_spreadsheets_show_displayed_values_unless_stored_values_are_asked_for():
+    import io
+
+    import openpyxl
+
+    from papyrus import ConvertOptions, convert_bytes
+
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.append(["Rate", "Price"])
+    sheet.append([0.05, 1234.5])
+    sheet["A2"].number_format = "0%"
+    sheet["B2"].number_format = '"$"#,##0.00'
+    buffer = io.BytesIO()
+    book.save(buffer)
+    data = buffer.getvalue()
+
+    displayed = convert_bytes(data, "rates.xlsx").markdown
+    assert "| 5% |" in displayed
+
+    stored = convert_bytes(data, "rates.xlsx", ConvertOptions(spreadsheet_values="stored")).markdown
+    assert "| 0.05 | 1234.5 |" in stored
+
+
+def test_outline_headings_are_found_when_split_across_lines():
+    # GPT-3 sets "2.2" and "Training Dataset" on separate lines; IRS Pub 15
+    # wraps long headings and starts them "2. Who Are…" like a list item.
+    import pymupdf
+
+    from papyrus import convert_bytes
+
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 80), "2.2", fontsize=11, fontname="hebo")
+    page.insert_text((72, 96), "Training Dataset", fontsize=11, fontname="hebo")
+    page.insert_text((72, 120), "Datasets for language models have grown quickly.", fontsize=10)
+    page.insert_text((72, 160), "2. Who Are Employees?", fontsize=10)
+    page.insert_text((72, 180), "Generally, employees are defined under common law.", fontsize=10)
+    page.insert_text((72, 220), "Business Owned and Operated by", fontsize=10)
+    page.insert_text((72, 234), "Spouses", fontsize=10)
+    page.insert_text((72, 254), "If you and your spouse jointly own a business.", fontsize=10)
+    doc.set_toc(
+        [
+            [1, "2.2 Training Dataset", 1],
+            [1, "2. Who Are Employees?", 1],
+            [2, "Business Owned and Operated by Spouses", 1],
+        ]
+    )
+    result = convert_bytes(doc.tobytes(), "outline.pdf")
+    headings = [(b.level, str(b.content)) for b in result.document.blocks if b.type == "heading"]
+    assert (1, "2.2 Training Dataset") in headings
+    assert (1, "2. Who Are Employees?") in headings
+    assert (2, "Business Owned and Operated by Spouses") in headings
+    assert not any(b.type == "list" for b in result.document.blocks)
+
+
+def test_a_page_sized_table_that_drops_its_text_is_read_as_text():
+    # IRS Form 1040: table detection takes the whole form as one 36x27
+    # "table" covering 86% of the page whose cells keep only 55% of the
+    # words in it; the rest was excluded from the text pass and lost.
+    from papyrus.parsers.pdf import _keep_table
+
+    words = " ".join(f"word{i}" for i in range(40))
+    most = [[" ".join(f"word{i}" for i in range(36))]]
+    half = [[" ".join(f"word{i}" for i in range(20))]]
+    assert not _keep_table(words, half, page_share=0.86)  # layout grid: read as text
+    assert _keep_table(words, most, page_share=0.86)  # keeps 90%: a real full-page table
+    assert _keep_table(words, half, page_share=0.25)  # small table with awkward cells stays
+    assert _keep_table("a b c", [["a"]], page_share=0.9)  # too little text to judge

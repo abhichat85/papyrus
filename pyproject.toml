@@ -6,11 +6,24 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 authors = [{ name = "Einstein Labs" }]
-keywords = ["markdown", "document", "ingestion", "rag", "llm", "pdf", "docx", "pptx", "xlsx"]
+keywords = ["markdown", "document", "ingestion", "rag", "llm", "pdf", "docx", "pptx", "xlsx", "mcp"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Text Processing :: Markup :: Markdown",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 
 dependencies = [
     # ── Document parsing ───────────────────────────────────────
-    "pymupdf>=1.24.0",
+    # Pinned to a minor: since 2.x, find_tables runs the pymupdf-layout
+    # model, and a different model version means different tables. Same
+    # bytes in, same Markdown out has to hold across installs.
+    "pymupdf>=2.2,<2.3",
     "python-docx>=1.1.0",
     "python-pptx>=1.0.0",
     "openpyxl>=3.1.0",
@@ -21,7 +34,16 @@ dependencies = [
     # ── CLI ────────────────────────────────────────────────────
     "typer>=0.15.0",
     "rich>=13.9.0",
+    # ── MCP server ─────────────────────────────────────────────
+    # Core, not an extra: `uvx --from papyrus-engine papyrus-mcp` has to
+    # work as a one-liner in an agent host's config, with nothing to know.
+    "mcp>=2.0.0",
 ]
+
+[project.urls]
+Homepage = "https://papyrus-web.vercel.app"
+Source = "https://github.com/abhichat85/papyrus"
+Issues = "https://github.com/abhichat85/papyrus/issues"
 
 [project.optional-dependencies]
 api = [
@@ -29,9 +51,8 @@ api = [
     "uvicorn[standard]>=0.34.0",
     "python-multipart>=0.0.20",
 ]
-mcp = [
-    "mcp>=2.0.0",
-]
+# Kept so existing `[mcp]` installs keep working; mcp is now a core dependency.
+mcp = []
 ocr = [
     "pytesseract>=0.3.13",
     "pillow>=11.0.0",
@@ -62,6 +83,7 @@ src = ["src", "tests"]
 [tool.ruff.lint.per-file-ignores]
 # Fixture literals are documents; wrapping them would obscure what they are.
 "tests/make_fixtures.py" = ["E501"]
+"tests/test_hard_formats.py" = ["E501"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]

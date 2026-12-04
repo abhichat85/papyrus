@@ -1,0 +1,27 @@
+# The engine image needs pyproject.toml, README.md and src/ — nothing else.
+# Keeping the context small keeps builds fast and keeps local files
+# (virtualenvs, test corpora, the web app) out of the image.
+.git
+.github
+.venv
+venv
+.claude
+.impeccable
+.pytest_cache
+.ruff_cache
+.coverage
+htmlcov
+__pycache__
+*.py[cod]
+dist
+build
+*.egg-info
+web
+api
+bench
+docs
+scripts
+tests
+.env
+.env.*
+!.env.example

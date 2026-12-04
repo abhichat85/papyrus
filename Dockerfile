@@ -34,9 +34,16 @@ ENV PATH="/opt/venv/bin:$PATH" \
 USER papyrus
 WORKDIR /home/papyrus
 
+# PORT is set by Cloud Run (and most container hosts); 8787 everywhere else.
+# Conversion is CPU-bound and runs one document at a time per process, so
+# throughput comes from WEB_CONCURRENCY processes — set it to the number of
+# vCPUs, and set the host's per-instance concurrency to the same number.
+ENV PORT=8787 \
+    WEB_CONCURRENCY=1
+
 EXPOSE 8787
 
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/healthz')"
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8787\")}/healthz')"
 
-CMD ["uvicorn", "papyrus.api.main:app", "--host", "0.0.0.0", "--port", "8787"]
+CMD exec uvicorn papyrus.api.main:app --host 0.0.0.0 --port "$PORT" --workers "$WEB_CONCURRENCY"

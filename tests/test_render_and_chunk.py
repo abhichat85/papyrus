@@ -39,6 +39,29 @@ def test_headings_render_at_their_level():
     assert "# A" in out and "### B" in out
 
 
+def test_a_document_that_opens_with_its_own_h1_gets_no_second_title():
+    # PDF metadata says "Annual Report 2025"; page one says "Annual Report".
+    # Two H1s back to back is the first thing a reader of the output sees.
+    doc = _doc(page_break(1), heading("Annual Report", 1), paragraph("Body."), title="Annual Report 2025")
+    out = render(doc)
+    assert out.count("\n# ") + out.startswith("# ") == 1
+    assert "# Annual Report\n" in out
+
+
+def test_the_title_is_still_added_when_the_document_has_no_h1():
+    doc = _doc(heading("Section", 2), paragraph("Body."), title="Report")
+    out = render(doc)
+    assert out.startswith("# Report\n")
+
+
+def test_output_never_opens_with_a_rule_that_reads_as_frontmatter():
+    # Page one's break, with anchors off, used to render as a leading `---`.
+    doc = _doc(page_break(1), heading("Report", 1), paragraph("Body."), page_break(2), paragraph("More."))
+    out = render(doc, page_anchors=False)
+    assert out.startswith("# Report\n")
+    assert "\n---\n" in out  # the break between pages is kept
+
+
 def test_heading_offset_shifts_the_whole_document():
     out = render(_doc(heading("A", 1)), heading_offset=2)
     assert "### A" in out

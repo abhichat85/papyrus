@@ -1,4 +1,6 @@
+import CardModel from "@/components/CardModel";
 import Converter from "@/components/Converter";
+import StageObject from "@/components/StageObject";
 
 const FORMATS: [string, string][] = [
   ["pdf", "Outline, font-ranked headings, geometric tables, running headers dropped"],
@@ -53,12 +55,11 @@ export default function Home() {
         <div className="shell nav-inner">
           <a className="wordmark" href="#top">
             Papyrus
-            <span className="mono" style={{ fontSize: "0.62rem", color: "var(--ink-faint)", letterSpacing: "0.1em" }}>
-              v0.1
-            </span>
+            <span className="wordmark-version">v0.1</span>
           </a>
           <div className="nav-links">
-            <a href="#mcp">MCP</a>
+            <a href="/tools">Free tools</a>
+            <a href="#mcp" className="optional">MCP</a>
             <a href="#formats">Formats</a>
             <a href="#pipeline" className="optional">Pipeline</a>
             <a href="#use">Use it</a>
@@ -68,40 +69,45 @@ export default function Home() {
       </nav>
 
       <header className="hero shell" id="top">
-        <div className="hero-grid">
-          <div>
-            <h1 className="display">
-              Any file in.
-              <span className="answer">Markdown out.</span>
-            </h1>
-            <ul className="hero-note">
-              <li>22 formats</li>
-              <li>No LLM in the path</li>
-              <li>Runs on your machine</li>
-            </ul>
-          </div>
+        <div className="hero-copy">
+          <h1 className="display">
+            Any file in.
+            <span className="answer">Markdown out.</span>
+          </h1>
           <p className="lede">
             Every agent, index and eval starts with the same unglamorous problem: the knowledge is
             locked in files, and models read text. Papyrus is the layer in between — and it keeps
             the structure that makes the text worth reading.
           </p>
+          <ul className="hero-note">
+            <li>22 formats</li>
+            <li>No LLM in the path</li>
+            <li>Runs on your machine</li>
+          </ul>
         </div>
 
-        <Converter />
+        <div className="hero-model">
+          <CardModel />
+        </div>
+
+        <div className="hero-converter">
+          <Converter />
+        </div>
       </header>
 
+
       <section id="mcp">
-        <div className="shell band">
-          <div className="mcp-grid">
+        <div className="shell band sheet">
+          <p className="plate">One line</p>
+          <div className="sheet-body mcp-grid">
             <div>
-              <p className="eyebrow">One line</p>
               <h2>Give your agent eyes on any file.</h2>
-              <p className="lede" style={{ marginTop: "1.1rem" }}>
+              <p className="lede">
                 Your agent can already read <code>.txt</code> and <code>.md</code>. It cannot read
                 the PDF, the deck, or the spreadsheet — those are opaque binaries, and the usual
                 workaround is a shell pipeline it reinvents every session.
               </p>
-              <p className="lede" style={{ marginTop: "0.9rem" }}>
+              <p className="lede">
                 Papyrus ships an MCP server. Five tools, shaped around the context window rather
                 than around the Python API: a 300-page report paginates instead of swallowing the
                 conversation, and <code>inspect_document</code> tells the model what reading a file
@@ -109,9 +115,9 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="slab">
+            <div className="slab-card">
               <div className="slab-bar">
-                <span className="eyebrow">Install</span>
+                <span className="slab-label">Install</span>
               </div>
               <pre>
 <span className="cm"># Claude Code</span>{`
@@ -122,7 +128,7 @@ claude mcp add papyrus -- papyrus-mcp
   `}<span className="st">&quot;papyrus&quot;</span>{`: { `}<span className="st">&quot;command&quot;</span>{`: `}<span className="st">&quot;papyrus-mcp&quot;</span>{` }
 }`}
               </pre>
-              <table className="ledger" style={{ padding: "0 1rem 1rem" }}>
+              <table className="ledger ledger--inset">
                 <tbody>
                   <tr><td>inspect_document</td><td>what is this, and what would reading it cost?</td></tr>
                   <tr><td>convert_document</td><td>read it as Markdown, paginated</td></tr>
@@ -137,21 +143,22 @@ claude mcp add papyrus -- papyrus-mcp
       </section>
 
       <section id="why">
-        <div className="shell band">
-          <div className="section-head">
-            <p className="eyebrow">The argument</p>
-            <h2>Text extraction gets the words and loses the meaning.</h2>
-            <p className="lede">
-              Below is one page of a financial report. On the left, what a text-extraction call
-              returns. On the right, what Papyrus returns. The words are nearly the same. Only one
-              of them can answer &ldquo;what was EBITDA in 2025?&rdquo;
-            </p>
-          </div>
+        <div className="shell band sheet">
+          <p className="plate">The argument</p>
+          <div className="sheet-body">
+            <div className="section-head">
+              <h2>Text extraction gets the words and loses the meaning.</h2>
+              <p className="lede">
+                Below is one page of a financial report. On the left, what a text-extraction call
+                returns. On the right, what Papyrus returns. The words are nearly the same. Only one
+                of them can answer &ldquo;what was EBITDA in 2025?&rdquo;
+              </p>
+            </div>
 
-          <div className="compare">
-            <div>
-              <h3>Extracted text</h3>
-              <pre className="loss">
+            <div className="compare">
+              <div className="compare-loss">
+                <h3>Extracted text</h3>
+                <pre className="loss">
 {`Annual Report 2025 | Confidential      `}<s>← on every page</s>{`
 
 Executive Summary                       `}<s>← was a heading</s>{`
@@ -163,11 +170,11 @@ Metric 2024 2025 Revenue 10.0M 14.1M
 EBITDA 0.9M 2.1M                        `}<s>← was a table</s>{`
 
 3                                       `}<s>← page number</s>
-              </pre>
-            </div>
-            <div>
-              <h3>Papyrus</h3>
-              <pre>
+                </pre>
+              </div>
+              <div className="compare-kept">
+                <h3>Papyrus</h3>
+                <pre>
 <span className="fm">{`---
 source: {filename: report.pdf, sha256: 9f2a…}
 document: {pages: 48, author: Finance}
@@ -183,75 +190,81 @@ conservative plan set at the start of the period.
 | ---     |  ---: |  ---: |
 | Revenue | 10.0M | 14.1M |
 | EBITDA  |  0.9M |  2.1M |`}</span>
-              </pre>
+                </pre>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       <section id="pipeline">
-        <div className="shell band">
-          <div className="section-head">
-            <p className="eyebrow">How it works</p>
-            <h2>One contract in the middle.</h2>
-            <p className="lede">
-              Parsers never emit Markdown. Renderers never parse files. Everything meets at the
-              Document IR — which is why adding a format is one self-contained file, and why the
-              same engine can target something other than Markdown tomorrow.
-            </p>
-          </div>
+        <div className="shell band sheet">
+          <p className="plate">How it works</p>
+          <div className="sheet-body">
+            <div className="section-head">
+              <h2>One contract in the middle.</h2>
+              <p className="lede">
+                Parsers never emit Markdown. Renderers never parse files. Everything meets at the
+                Document IR — which is why adding a format is one self-contained file, and why the
+                same engine can target something other than Markdown tomorrow.
+              </p>
+            </div>
 
-          <div className="pipeline">
-            {STAGES.map((stage) => (
-              <div key={stage.key} className={`stage${stage.accent ? " stage--ir" : ""}`}>
-                <span className="stage-key">{stage.key}</span>
-                <h3>{stage.title}</h3>
-                <p>{stage.body}</p>
-              </div>
-            ))}
+            <ol className="pipeline">
+              {STAGES.map((stage) => (
+                <li key={stage.key} className={`stage${stage.accent ? " stage--ir" : ""}`}>
+                  <StageObject stage={stage.key} />
+                  <h3>{stage.title}</h3>
+                  <p>{stage.body}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </section>
 
       <section id="formats">
-        <div className="shell band">
-          <div className="section-head">
-            <p className="eyebrow">Coverage</p>
-            <h2>What each format actually keeps.</h2>
-          </div>
+        <div className="shell band sheet">
+          <p className="plate">Coverage</p>
+          <div className="sheet-body">
+            <div className="section-head">
+              <h2>What each format actually keeps.</h2>
+            </div>
 
-          <table className="ledger">
-            <thead>
-              <tr>
-                <th style={{ width: "18ch" }}>Format</th>
-                <th>Recovered</th>
-              </tr>
-            </thead>
-            <tbody>
-              {FORMATS.map(([name, kept]) => (
-                <tr key={name}>
-                  <td>{name}</td>
-                  <td>{kept}</td>
+            <table className="ledger">
+              <thead>
+                <tr>
+                  <th className="ledger-key">Format</th>
+                  <th>Recovered</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {FORMATS.map(([name, kept]) => (
+                  <tr key={name}>
+                    <td>{name}</td>
+                    <td>{kept}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
       <section id="use">
-        <div className="shell band">
-          <div className="section-head">
-            <p className="eyebrow">Four ways in</p>
-            <h2>A command, an import, an endpoint, or a tool call.</h2>
-          </div>
+        <div className="shell band sheet">
+          <p className="plate">Four ways in</p>
+          <div className="sheet-body">
+            <div className="section-head">
+              <h2>A command, an import, an endpoint, or a tool call.</h2>
+            </div>
 
-          <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
-            <div className="slab">
-              <div className="slab-bar">
-                <span className="eyebrow">Command line</span>
-              </div>
-              <pre>
+            <div className="ways">
+              <div className="slab-card">
+                <div className="slab-bar">
+                  <span className="slab-label">Command line</span>
+                </div>
+                <pre>
 <span className="cm"># one file, or a whole tree</span>{`
 `}<span className="kw">papyrus</span>{` convert report.pdf
 `}<span className="kw">papyrus</span>{` convert docs/ -o out/ -r
@@ -261,14 +274,14 @@ conservative plan set at the start of the period.
 
 `}<span className="cm"># what is this file, and why</span>{`
 `}<span className="kw">papyrus</span>{` inspect weird.bin`}
-              </pre>
-            </div>
-
-            <div className="slab">
-              <div className="slab-bar">
-                <span className="eyebrow">Python</span>
+                </pre>
               </div>
-              <pre>
+
+              <div className="slab-card">
+                <div className="slab-bar">
+                  <span className="slab-label">Python</span>
+                </div>
+                <pre>
 <span className="kw">from</span>{` papyrus `}<span className="kw">import</span>{` convert, ConvertOptions
 
 result = convert(
@@ -280,14 +293,14 @@ result.markdown          `}<span className="cm"># str</span>{`
 result.document.blocks   `}<span className="cm"># the IR</span>{`
 result.chunks            `}<span className="cm"># with citations</span>{`
 result.write(`}<span className="st">&quot;out/&quot;</span>{`)      `}<span className="cm"># bundle</span>
-              </pre>
-            </div>
-
-            <div className="slab">
-              <div className="slab-bar">
-                <span className="eyebrow">HTTP</span>
+                </pre>
               </div>
-              <pre>
+
+              <div className="slab-card">
+                <div className="slab-bar">
+                  <span className="slab-label">HTTP</span>
+                </div>
+                <pre>
 <span className="kw">papyrus</span>{` serve --port 8787
 
 curl -F file=@report.pdf \\
@@ -298,14 +311,14 @@ curl -F file=@report.pdf \\
 `}<span className="cm"># POST /v1/compare   before and after</span>{`
 `}<span className="cm"># POST /v1/detect    identify only</span>{`
 `}<span className="cm"># GET  /v1/formats   what is supported</span>
-              </pre>
-            </div>
-
-            <div className="slab">
-              <div className="slab-bar">
-                <span className="eyebrow">MCP</span>
+                </pre>
               </div>
-              <pre>
+
+              <div className="slab-card">
+                <div className="slab-bar">
+                  <span className="slab-label">MCP</span>
+                </div>
+                <pre>
 <span className="kw">claude</span>{` mcp add papyrus -- papyrus-mcp
 
 `}<span className="cm"># then, in the conversation:</span>{`
@@ -314,125 +327,136 @@ curl -F file=@report.pdf \\
 
 `}<span className="cm"># the model calls inspect_document,</span>{`
 `}<span className="cm"># then convert_document, and answers</span>
-              </pre>
+                </pre>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       <section id="who">
-        <div className="shell band">
-          <div className="section-head">
-            <p className="eyebrow">What it is for</p>
-            <h2>Four jobs, one unglamorous step.</h2>
-          </div>
+        <div className="shell band sheet">
+          <p className="plate">What it is for</p>
+          <div className="sheet-body">
+            <div className="section-head">
+              <h2>Four jobs, one unglamorous step.</h2>
+            </div>
 
-          <div className="pipeline">
-            <div className="stage">
-              <span className="stage-key">retrieval</span>
-              <h3>Filling an index</h3>
-              <p>
-                Chunks arrive with heading paths and page numbers, so a retrieved fragment can
-                still cite where it came from. Retrieval quality is capped by ingestion quality.
-              </p>
-            </div>
-            <div className="stage">
-              <span className="stage-key">agents</span>
-              <h3>Handing files to a model</h3>
-              <p>
-                One MCP install and the agent reads decks, contracts and workbooks the same way it
-                reads source code.
-              </p>
-            </div>
-            <div className="stage">
-              <span className="stage-key">evals</span>
-              <h3>Building a test set</h3>
-              <p>
-                Conversion is deterministic — the same bytes always produce the same Markdown — so
-                a fixture stays a fixture and a diff means something.
-              </p>
-            </div>
-            <div className="stage">
-              <span className="stage-key">archives</span>
-              <h3>Moving a decade of files</h3>
-              <p>
-                Point it at a directory or a zip. It converts every member, reports what it could
-                not read, and never stops on the first bad file.
-              </p>
+            <div className="jobs">
+              <div>
+                <div className="job-head">
+                  <h3>Filling an index</h3>
+                  <span className="job-key">retrieval</span>
+                </div>
+                <p>
+                  Chunks arrive with heading paths and page numbers, so a retrieved fragment can
+                  still cite where it came from. Retrieval quality is capped by ingestion quality.
+                </p>
+              </div>
+              <div>
+                <div className="job-head">
+                  <h3>Handing files to a model</h3>
+                  <span className="job-key">agents</span>
+                </div>
+                <p>
+                  One MCP install and the agent reads decks, contracts and workbooks the same way it
+                  reads source code.
+                </p>
+              </div>
+              <div>
+                <div className="job-head">
+                  <h3>Building a test set</h3>
+                  <span className="job-key">evals</span>
+                </div>
+                <p>
+                  Conversion is deterministic — the same bytes always produce the same Markdown — so
+                  a fixture stays a fixture and a diff means something.
+                </p>
+              </div>
+              <div>
+                <div className="job-head">
+                  <h3>Moving a decade of files</h3>
+                  <span className="job-key">archives</span>
+                </div>
+                <p>
+                  Point it at a directory or a zip. It converts every member, reports what it could
+                  not read, and never stops on the first bad file.
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       <section id="faq">
-        <div className="shell band">
-          <div className="section-head">
-            <p className="eyebrow">Straight answers</p>
-            <h2>The questions people actually ask.</h2>
-          </div>
+        <div className="shell band sheet">
+          <p className="plate">Straight answers</p>
+          <div className="sheet-body">
+            <div className="section-head">
+              <h2>The questions people actually ask.</h2>
+            </div>
 
-          <div className="faq">
-            <div>
-              <h3>Does it use an LLM?</h3>
-              <p>
-                No. There is no model call in the conversion path, which is what makes cost
-                predictable and output reproducible. An AI cleanup pass belongs after the
-                intermediate representation, never inside a parser.
-              </p>
-            </div>
-            <div>
-              <h3>What happens to my documents?</h3>
-              <p>
-                Nothing is written to disk and nothing is retained. The hosted demo converts in
-                memory and discards; run the container and the file never leaves your network at
-                all. Even share links carry their excerpt inside the URL rather than a database.
-              </p>
-            </div>
-            <div>
-              <h3>How is this different from pdftotext or MarkItDown?</h3>
-              <p>
-                Those give you the words. Papyrus keeps the structure the words were arranged in —
-                heading levels, table headers, reading order, page provenance — because that is the
-                part a model needs and the part flat text throws away.
-              </p>
-            </div>
-            <div>
-              <h3>What about scanned PDFs?</h3>
-              <p>
-                It detects them and says so rather than returning a confident blank. Install the
-                OCR extra and pass <code>--ocr</code> to transcribe them; that path needs Tesseract
-                on the host and is approximate rather than deterministic.
-              </p>
-            </div>
-            <div>
-              <h3>Will it choke on a 400 MB zip of mixed junk?</h3>
-              <p>
-                It will refuse it, on purpose, and tell you which ceiling it hit. Every limit —
-                size, pages, cells, archive members, compression ratio, nesting depth — is an
-                environment variable.
-              </p>
-            </div>
-            <div>
-              <h3>Can I add a format?</h3>
-              <p>
-                A parser is one file of about 150 lines that returns the intermediate
-                representation. It inherits the whole invariant suite the moment its fixture lands,
-                so you find out immediately if it produces Markdown nobody can parse.
-              </p>
+            <div className="faq">
+              <div>
+                <h3>Does it use an LLM?</h3>
+                <p>
+                  No. There is no model call in the conversion path, which is what makes cost
+                  predictable and output reproducible. An AI cleanup pass belongs after the
+                  intermediate representation, never inside a parser.
+                </p>
+              </div>
+              <div>
+                <h3>What happens to my documents?</h3>
+                <p>
+                  Nothing is written to disk and nothing is retained. The hosted demo converts in
+                  memory and discards; run the container and the file never leaves your network at
+                  all. Even share links carry their excerpt inside the URL rather than a database.
+                </p>
+              </div>
+              <div>
+                <h3>How is this different from pdftotext or MarkItDown?</h3>
+                <p>
+                  Those give you the words. Papyrus keeps the structure the words were arranged in —
+                  heading levels, table headers, reading order, page provenance — because that is the
+                  part a model needs and the part flat text throws away.
+                </p>
+              </div>
+              <div>
+                <h3>What about scanned PDFs?</h3>
+                <p>
+                  It detects them and says so rather than returning a confident blank. Install the
+                  OCR extra and pass <code>--ocr</code> to transcribe them; that path needs Tesseract
+                  on the host and is approximate rather than deterministic.
+                </p>
+              </div>
+              <div>
+                <h3>Will it choke on a 400 MB zip of mixed junk?</h3>
+                <p>
+                  It will refuse it, on purpose, and tell you which ceiling it hit. Every limit —
+                  size, pages, cells, archive members, compression ratio, nesting depth — is an
+                  environment variable.
+                </p>
+              </div>
+              <div>
+                <h3>Can I add a format?</h3>
+                <p>
+                  A parser is one file of about 150 lines that returns the intermediate
+                  representation. It inherits the whole invariant suite the moment its fixture lands,
+                  so you find out immediately if it produces Markdown nobody can parse.
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       <section id="local">
-        <div className="shell band">
-          <div className="close-grid">
+        <div className="shell band sheet">
+          <p className="plate">Where it runs</p>
+          <div className="sheet-body close-grid">
             <div>
-              <p className="eyebrow">Where it runs</p>
-              <h2 style={{ fontFamily: "var(--display)", fontWeight: 700, fontSize: "clamp(1.75rem, 3.6vw, 2.75rem)", letterSpacing: "-0.03em", lineHeight: 1.02, margin: "0.9rem 0 0", maxWidth: "18ch" }}>
-                Your documents never leave the building.
-              </h2>
-              <p className="lede" style={{ marginTop: "1.1rem" }}>
+              <h2 className="close-title">Your documents never leave the building.</h2>
+              <p className="lede">
                 There is no model call in the conversion path. That makes cost predictable, output
                 reproducible — the same bytes always produce the same Markdown — and deployment a
                 matter of running a container next to the files it reads.
@@ -447,7 +471,7 @@ curl -F file=@report.pdf \\
               <table className="ledger">
                 <thead>
                   <tr>
-                    <th style={{ width: "16ch" }}>Guard</th>
+                    <th className="ledger-key">Guard</th>
                     <th>Default</th>
                   </tr>
                 </thead>
@@ -462,7 +486,7 @@ curl -F file=@report.pdf \\
                   <tr><td>uploaded names</td><td>sanitised, no traversal</td></tr>
                 </tbody>
               </table>
-              <p style={{ fontFamily: "var(--mono)", fontSize: "0.72rem", color: "var(--ink-faint)", marginTop: "0.9rem", lineHeight: 1.6 }}>
+              <p className="ledger-note">
                 Nothing uploaded is ever executed. Every limit is an environment variable.
               </p>
             </div>

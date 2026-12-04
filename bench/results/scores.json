@@ -1,0 +1,1227 @@
+{
+  "tools": {
+    "papyrus": "0.1.0",
+    "markitdown": "0.1.5",
+    "docling": "2.156.0"
+  },
+  "documents": [
+    {
+      "name": "51187.pptx",
+      "family": "pptx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.043,
+          "error": null,
+          "text_recall": null,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.057,
+          "error": null,
+          "text_recall": null,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.217,
+          "error": null,
+          "text_recall": null,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        }
+      }
+    },
+    {
+      "name": "AverageTaxRates.xlsx",
+      "family": "xlsx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.091,
+          "error": null,
+          "text_recall": 0.3577937649880096,
+          "heading_recall": null,
+          "cell_recall": 0.9855595667870036,
+          "tables_found": 9
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.383,
+          "error": null,
+          "text_recall": 0.8043165467625899,
+          "heading_recall": null,
+          "cell_recall": 0.9864620938628159,
+          "tables_found": 3
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.19,
+          "error": null,
+          "text_recall": 0.3592326139088729,
+          "heading_recall": null,
+          "cell_recall": 0.9810469314079422,
+          "tables_found": 16
+        }
+      }
+    },
+    {
+      "name": "Bug51170.docx",
+      "family": "docx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.044,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.376,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 2.146,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        }
+      }
+    },
+    {
+      "name": "DataTableCities.xlsx",
+      "family": "xlsx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.008,
+          "error": null,
+          "text_recall": 0.9744318181818182,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 4
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.076,
+          "error": null,
+          "text_recall": 0.9744318181818182,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 3
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.043,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 9
+        }
+      }
+    },
+    {
+      "name": "Excel_file_with_trash_item.xlsx",
+      "family": "xlsx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.028,
+          "error": null,
+          "text_recall": 0.8005672753057969,
+          "heading_recall": null,
+          "cell_recall": 0.8753333333333333,
+          "tables_found": 1
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.826,
+          "error": null,
+          "text_recall": 0.8005672753057969,
+          "heading_recall": null,
+          "cell_recall": 0.8753333333333333,
+          "tables_found": 1
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.441,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 1
+        }
+      }
+    },
+    {
+      "name": "IllustrativeCases.docx",
+      "family": "docx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.018,
+          "error": null,
+          "text_recall": 0.998330550918197,
+          "heading_recall": 1.0,
+          "cell_recall": 1.0,
+          "tables_found": 8
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.969,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 0.0,
+          "cell_recall": 1.0,
+          "tables_found": 8
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.302,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": 1.0,
+          "tables_found": 8
+        }
+      }
+    },
+    {
+      "name": "MultipleBodyBug.docx",
+      "family": "docx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.004,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.154,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.017,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        }
+      }
+    },
+    {
+      "name": "NumberFormatTests.xlsx",
+      "family": "xlsx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.016,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 0.8767123287671232,
+          "tables_found": 11
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.437,
+          "error": null,
+          "text_recall": 0.8351893095768375,
+          "heading_recall": null,
+          "cell_recall": 0.8645357686453576,
+          "tables_found": 2
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.073,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 0.8767123287671232,
+          "tables_found": 11
+        }
+      }
+    },
+    {
+      "name": "RepeatingRowsCols.xlsx",
+      "family": "xlsx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.005,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 4
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.063,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 4
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.009,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 4
+        }
+      }
+    },
+    {
+      "name": "SampleShow.pptx",
+      "family": "pptx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.006,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.06,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.027,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
+        }
+      }
+    },
+    {
+      "name": "SmartArt.pptx",
+      "family": "pptx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.004,
+          "error": null,
+          "text_recall": null,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.09,
+          "error": null,
+          "text_recall": null,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": false,
+          "seconds": 0.009,
+          "error": "empty output"
+        }
+      }
+    },
+    {
+      "name": "WithChartSheet.xlsx",
+      "family": "xlsx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.013,
+          "error": null,
+          "text_recall": 0.7532133676092545,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 6
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.226,
+          "error": null,
+          "text_recall": 0.9511568123393316,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 6
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.09,
+          "error": null,
+          "text_recall": 0.9537275064267352,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 7
+        }
+      }
+    },
+    {
+      "name": "attention.pdf",
+      "family": "pdf",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 2.697,
+          "error": null,
+          "text_recall": 0.9890092879256966,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 4
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 14.328,
+          "error": null,
+          "text_recall": 0.9591331269349845,
+          "heading_recall": 0.0,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 225.438,
+          "error": null,
+          "text_recall": 0.9431888544891641,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 4
+        }
+      }
+    },
+    {
+      "name": "bar-chart.pptx",
+      "family": "pptx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.005,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 1
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.835,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 1
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.054,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 1
+        }
+      }
+    },
+    {
+      "name": "bert.pdf",
+      "family": "pdf",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 3.12,
+          "error": null,
+          "text_recall": 0.9898626243486499,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 6
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 7.183,
+          "error": null,
+          "text_recall": 0.6683088583609663,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 134
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 19.613,
+          "error": null,
+          "text_recall": 0.9658929417337755,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 8
+        }
+      }
+    },
+    {
+      "name": "bib-chernigovka.netdo.ru_download_docs_17459.docx",
+      "family": "docx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.065,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 1
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 8.785,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 1
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.396,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 1
+        }
+      }
+    },
+    {
+      "name": "bug58144-headers-footers-2007.pptx",
+      "family": "pptx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.006,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.284,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.012,
+          "error": null,
+          "text_recall": 0.8333333333333334,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
+        }
+      }
+    },
+    {
+      "name": "chartex.docx",
+      "family": "docx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.006,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 4
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.11,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.041,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 4
+        }
+      }
+    },
+    {
+      "name": "clusterfuzz-testcase-minimized-POIXSLFFuzzer-5471515212382208.pptx",
+      "family": "pptx",
+      "fuzz": true,
+      "tools": {
+        "papyrus": {
+          "ok": false,
+          "seconds": 0.0,
+          "error": "ParseError: Could not open archive: Bad magic number for central directory"
+        },
+        "markitdown": {
+          "ok": false,
+          "seconds": 0.03,
+          "error": "FileConversionException: File conversion failed after 1 attempts:\n - PptxConverter threw BadZipFile with message: Bad magic number for central directory\n"
+        },
+        "docling": {
+          "ok": false,
+          "seconds": 0.002,
+          "error": "ConversionError: Conversion failed for: clusterfuzz-testcase-minimized-POIXSLFFuzzer-5471515212382208.pptx with status: failure. Errors: MsPowerpointDocumentBackend could not load document with hash 433b17dd0f7ab6b528"
+        }
+      }
+    },
+    {
+      "name": "clusterfuzz-testcase-minimized-POIXWPFFuzzer-6120975439364096.docx",
+      "family": "docx",
+      "fuzz": true,
+      "tools": {
+        "papyrus": {
+          "ok": false,
+          "seconds": 0.0,
+          "error": "ParseError: Could not open archive: Bad magic number for central directory"
+        },
+        "markitdown": {
+          "ok": false,
+          "seconds": 0.029,
+          "error": "FileConversionException: File conversion failed after 1 attempts:\n - DocxConverter threw BadZipFile with message: Bad magic number for central directory\n"
+        },
+        "docling": {
+          "ok": false,
+          "seconds": 0.001,
+          "error": "ConversionError: Conversion failed for: clusterfuzz-testcase-minimized-POIXWPFFuzzer-6120975439364096.docx with status: failure. Errors: MsWordDocumentBackend could not load document with hash 7d34e905b8df2a09b9b671e1"
+        }
+      }
+    },
+    {
+      "name": "commentTest.xlsx",
+      "family": "xlsx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.011,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 0.0,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.29,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 1
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.011,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 2
+        }
+      }
+    },
+    {
+      "name": "fomc-projections.pdf",
+      "family": "pdf",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 2.071,
+          "error": null,
+          "text_recall": 0.9092810036995336,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 2
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 7.902,
+          "error": null,
+          "text_recall": 0.7466623773524208,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 41.074,
+          "error": null,
+          "text_recall": 0.6292423998713206,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 2
+        }
+      }
+    },
+    {
+      "name": "form_footnotes.docx",
+      "family": "docx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.015,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": 1.0,
+          "tables_found": 6
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 1.828,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 0.5,
+          "cell_recall": 0.9333333333333333,
+          "tables_found": 6
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.152,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": 0.9333333333333333,
+          "tables_found": 5
+        }
+      }
+    },
+    {
+      "name": "gdp.csv",
+      "family": "other",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.065,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 1
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.276,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 1
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 1.255,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 1
+        }
+      }
+    },
+    {
+      "name": "gpt3.pdf",
+      "family": "pdf",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 18.658,
+          "error": null,
+          "text_recall": 0.9954055614355817,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 51
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 22.478,
+          "error": null,
+          "text_recall": 0.9861926296545752,
+          "heading_recall": 0.0,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 289.788,
+          "error": null,
+          "text_recall": 0.9682719137881266,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 51
+        }
+      }
+    },
+    {
+      "name": "heading123.docx",
+      "family": "docx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.003,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.292,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.043,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
+        }
+      }
+    },
+    {
+      "name": "irs-f1040.pdf",
+      "family": "pdf",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 1.76,
+          "error": null,
+          "text_recall": 0.9383440986494421,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 1
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 1.057,
+          "error": null,
+          "text_recall": 0.991779213153259,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 15
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 27.813,
+          "error": null,
+          "text_recall": 0.5290663534938345,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        }
+      }
+    },
+    {
+      "name": "irs-fw4.pdf",
+      "family": "pdf",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 2.513,
+          "error": null,
+          "text_recall": 0.9961647153815099,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 7
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 10.481,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 36.786,
+          "error": null,
+          "text_recall": 0.9905127169963666,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 3
+        }
+      }
+    },
+    {
+      "name": "irs-p15.pdf",
+      "family": "pdf",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 12.21,
+          "error": null,
+          "text_recall": 0.993908135461269,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 15
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 65.389,
+          "error": null,
+          "text_recall": 0.9801284546516155,
+          "heading_recall": 0.0,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 99.596,
+          "error": null,
+          "text_recall": 0.9951732191514208,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 16
+        }
+      }
+    },
+    {
+      "name": "issue_51265_2.docx",
+      "family": "docx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.002,
+          "error": null,
+          "text_recall": null,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.253,
+          "error": null,
+          "text_recall": null,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.209,
+          "error": null,
+          "text_recall": null,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        }
+      }
+    },
+    {
+      "name": "npe.xlsx",
+      "family": "xlsx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.009,
+          "error": null,
+          "text_recall": null,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.138,
+          "error": null,
+          "text_recall": null,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 2
+        },
+        "docling": {
+          "ok": false,
+          "seconds": 0.041,
+          "error": "empty output"
+        }
+      }
+    },
+    {
+      "name": "numpy-types.ipynb",
+      "family": "other",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.001,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 1
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.023,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 1
+        },
+        "docling": {
+          "ok": false,
+          "seconds": 0.011,
+          "error": "ConversionError: Conversion failed for: numpy-types.ipynb with status: skipped. Errors: File format not allowed: numpy-types.ipynb"
+        }
+      }
+    },
+    {
+      "name": "python-csv-docs.html",
+      "family": "html",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.072,
+          "error": null,
+          "text_recall": 0.9355111236271473,
+          "heading_recall": 0.375,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.163,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 2
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.258,
+          "error": null,
+          "text_recall": 0.9895803998873557,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
+        }
+      }
+    },
+    {
+      "name": "sample_pptx_grouping_issues.pptx",
+      "family": "pptx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.008,
+          "error": null,
+          "text_recall": null,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.133,
+          "error": null,
+          "text_recall": null,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": false,
+          "seconds": 0.025,
+          "error": "empty output"
+        }
+      }
+    },
+    {
+      "name": "table_test2.pptx",
+      "family": "pptx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.004,
+          "error": null,
+          "text_recall": 0.890625,
+          "heading_recall": null,
+          "cell_recall": 0.9583333333333334,
+          "tables_found": 1
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.046,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 0.9583333333333334,
+          "tables_found": 2
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.007,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 0.9583333333333334,
+          "tables_found": 2
+        }
+      }
+    },
+    {
+      "name": "testComment.docx",
+      "family": "docx",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.002,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.065,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.008,
+          "error": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        }
+      }
+    },
+    {
+      "name": "wikipedia-pdf.html",
+      "family": "html",
+      "fuzz": false,
+      "tools": {
+        "papyrus": {
+          "ok": true,
+          "seconds": 0.141,
+          "error": null,
+          "text_recall": 0.9798982400533822,
+          "heading_recall": 0.918918918918919,
+          "cell_recall": 0.5555555555555556,
+          "tables_found": 6
+        },
+        "markitdown": {
+          "ok": true,
+          "seconds": 0.716,
+          "error": null,
+          "text_recall": 0.9999165902076904,
+          "heading_recall": 1.0,
+          "cell_recall": 0.6049382716049383,
+          "tables_found": 6
+        },
+        "docling": {
+          "ok": true,
+          "seconds": 0.843,
+          "error": null,
+          "text_recall": 0.9935774459921595,
+          "heading_recall": 0.972972972972973,
+          "cell_recall": 0.6666666666666666,
+          "tables_found": 6
+        }
+      }
+    }
+  ]
+}

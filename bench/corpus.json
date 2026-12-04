@@ -1,0 +1,233 @@
+{
+  "about": "Public real-world documents for stress-testing and benchmarking Papyrus. Fetch with bench/fetch.py; the files themselves are never committed.",
+  "documents": [
+    {
+      "name": "attention.pdf",
+      "url": "https://arxiv.org/pdf/1706.03762",
+      "kind": "pdf",
+      "why": "single-column paper, tables, equations"
+    },
+    {
+      "name": "bert.pdf",
+      "url": "https://arxiv.org/pdf/1810.04805",
+      "kind": "pdf",
+      "why": "two-column ACL paper"
+    },
+    {
+      "name": "gpt3.pdf",
+      "url": "https://arxiv.org/pdf/2005.14165",
+      "kind": "pdf",
+      "why": "75 pages, many tables"
+    },
+    {
+      "name": "irs-f1040.pdf",
+      "url": "https://www.irs.gov/pub/irs-pdf/f1040.pdf",
+      "kind": "pdf",
+      "why": "dense government form"
+    },
+    {
+      "name": "irs-fw4.pdf",
+      "url": "https://www.irs.gov/pub/irs-pdf/fw4.pdf",
+      "kind": "pdf",
+      "why": "form with worksheets and tables"
+    },
+    {
+      "name": "irs-p15.pdf",
+      "url": "https://www.irs.gov/pub/irs-pdf/p15.pdf",
+      "kind": "pdf",
+      "why": "long publication, running headers, tables"
+    },
+    {
+      "name": "fomc-projections.pdf",
+      "url": "https://www.federalreserve.gov/monetarypolicy/files/fomcprojtabl20240918.pdf",
+      "kind": "pdf",
+      "why": "statistical tables and charts"
+    },
+    {
+      "name": "heading123.docx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/document/heading123.docx",
+      "kind": "docx",
+      "why": "heading styles"
+    },
+    {
+      "name": "IllustrativeCases.docx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/document/IllustrativeCases.docx",
+      "kind": "docx",
+      "why": "real legal-style document"
+    },
+    {
+      "name": "MultipleBodyBug.docx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/document/MultipleBodyBug.docx",
+      "kind": "docx",
+      "why": "user bug report"
+    },
+    {
+      "name": "Bug51170.docx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/document/Bug51170.docx",
+      "kind": "docx",
+      "why": "user bug report, large"
+    },
+    {
+      "name": "bib-chernigovka.netdo.ru_download_docs_17459.docx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/document/bib-chernigovka.netdo.ru_download_docs_17459.docx",
+      "kind": "docx",
+      "why": "real-world Russian document"
+    },
+    {
+      "name": "form_footnotes.docx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/document/form_footnotes.docx",
+      "kind": "docx",
+      "why": "footnotes"
+    },
+    {
+      "name": "testComment.docx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/document/testComment.docx",
+      "kind": "docx",
+      "why": "comments"
+    },
+    {
+      "name": "chartex.docx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/document/chartex.docx",
+      "kind": "docx",
+      "why": "embedded charts"
+    },
+    {
+      "name": "issue_51265_2.docx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/document/issue_51265_2.docx",
+      "kind": "docx",
+      "why": "user bug report, large"
+    },
+    {
+      "name": "clusterfuzz-testcase-minimized-POIXWPFFuzzer-6120975439364096.docx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/document/clusterfuzz-testcase-minimized-POIXWPFFuzzer-6120975439364096.docx",
+      "kind": "docx",
+      "why": "fuzzer crash case"
+    },
+    {
+      "name": "SampleShow.pptx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/slideshow/SampleShow.pptx",
+      "kind": "pptx",
+      "why": "plain deck"
+    },
+    {
+      "name": "table_test2.pptx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/slideshow/table_test2.pptx",
+      "kind": "pptx",
+      "why": "tables"
+    },
+    {
+      "name": "SmartArt.pptx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/slideshow/SmartArt.pptx",
+      "kind": "pptx",
+      "why": "SmartArt"
+    },
+    {
+      "name": "sample_pptx_grouping_issues.pptx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/slideshow/sample_pptx_grouping_issues.pptx",
+      "kind": "pptx",
+      "why": "grouped shapes"
+    },
+    {
+      "name": "bar-chart.pptx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/slideshow/bar-chart.pptx",
+      "kind": "pptx",
+      "why": "charts"
+    },
+    {
+      "name": "bug58144-headers-footers-2007.pptx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/slideshow/bug58144-headers-footers-2007.pptx",
+      "kind": "pptx",
+      "why": "headers and footers"
+    },
+    {
+      "name": "51187.pptx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/slideshow/51187.pptx",
+      "kind": "pptx",
+      "why": "user bug report"
+    },
+    {
+      "name": "clusterfuzz-testcase-minimized-POIXSLFFuzzer-5471515212382208.pptx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/slideshow/clusterfuzz-testcase-minimized-POIXSLFFuzzer-5471515212382208.pptx",
+      "kind": "pptx",
+      "why": "fuzzer crash case"
+    },
+    {
+      "name": "AverageTaxRates.xlsx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/spreadsheet/AverageTaxRates.xlsx",
+      "kind": "xlsx",
+      "why": "real data table"
+    },
+    {
+      "name": "DataTableCities.xlsx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/spreadsheet/DataTableCities.xlsx",
+      "kind": "xlsx",
+      "why": "data table"
+    },
+    {
+      "name": "NumberFormatTests.xlsx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/spreadsheet/NumberFormatTests.xlsx",
+      "kind": "xlsx",
+      "why": "number formats"
+    },
+    {
+      "name": "WithChartSheet.xlsx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/spreadsheet/WithChartSheet.xlsx",
+      "kind": "xlsx",
+      "why": "chart sheet"
+    },
+    {
+      "name": "commentTest.xlsx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/spreadsheet/commentTest.xlsx",
+      "kind": "xlsx",
+      "why": "cell comments"
+    },
+    {
+      "name": "RepeatingRowsCols.xlsx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/spreadsheet/RepeatingRowsCols.xlsx",
+      "kind": "xlsx",
+      "why": "print settings"
+    },
+    {
+      "name": "Excel_file_with_trash_item.xlsx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/spreadsheet/Excel_file_with_trash_item.xlsx",
+      "kind": "xlsx",
+      "why": "odd package parts"
+    },
+    {
+      "name": "npe.xlsx",
+      "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/spreadsheet/npe.xlsx",
+      "kind": "xlsx",
+      "why": "user crash report"
+    },
+    {
+      "name": "wikipedia-pdf.html",
+      "url": "https://en.wikipedia.org/wiki/PDF",
+      "kind": "html",
+      "why": "real web page with infobox and tables"
+    },
+    {
+      "name": "python-csv-docs.html",
+      "url": "https://docs.python.org/3/library/csv.html",
+      "kind": "html",
+      "why": "technical docs with code"
+    },
+    {
+      "name": "pride-and-prejudice.epub",
+      "url": "https://www.gutenberg.org/ebooks/1342.epub3.images",
+      "kind": "epub",
+      "why": "full novel"
+    },
+    {
+      "name": "numpy-types.ipynb",
+      "url": "https://raw.githubusercontent.com/jakevdp/PythonDataScienceHandbook/master/notebooks/02.01-Understanding-Data-Types.ipynb",
+      "kind": "ipynb",
+      "why": "real notebook"
+    },
+    {
+      "name": "gdp.csv",
+      "url": "https://raw.githubusercontent.com/datasets/gdp/master/data/gdp.csv",
+      "kind": "csv",
+      "why": "large real CSV"
+    }
+  ]
+}

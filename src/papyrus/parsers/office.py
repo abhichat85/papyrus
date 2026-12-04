@@ -94,7 +94,12 @@ class DocxParser(BaseParser):
                 flush()
                 doc.add(page_break(len([b for b in doc.blocks if b.type == "page_break"]) + 2))
 
+            charts = _docx_charts(item)
             if not text.strip():
+                if charts:
+                    flush()
+                    for chart in charts:
+                        doc.add(chart)
                 continue
 
             level = _list_level(item)
@@ -120,6 +125,8 @@ class DocxParser(BaseParser):
                 doc.add(quote(text))
             else:
                 doc.add(paragraph(text))
+            for chart in charts:
+                doc.add(chart)
 
         flush()
 
@@ -145,18 +152,37 @@ def _iter_body(source: Any) -> list[Any]:
     return out
 
 
+# Inline wrappers whose runs are part of the text a reader sees: tracked
+# insertions, content controls, simple fields, smart tags and custom XML.
+# Deletions (w:del, w:moveFrom) are what the document no longer says.
+_DOCX_INLINE_WRAPPERS = {
+    f"{W_NS}{name}"
+    for name in ("ins", "moveTo", "sdt", "sdtContent", "fldSimple", "smartTag", "customXml", "dir", "bdo")
+}
+
+
 def _docx_paragraph_text(para: Any) -> str:
-    """Runs → inline Markdown, with hyperlinks preserved."""
+    """Runs → inline Markdown, with hyperlinks preserved.
+
+    Reads the paragraph as it reads with tracked changes accepted: runs
+    inside insertions and content controls count, deletions do not.
+    """
     parts: list[str] = []
-    for child in para._p.iterchildren():
-        tag = child.tag
-        if tag == f"{W_NS}hyperlink":
-            label = clean("".join(n.text or "" for n in child.iter(f"{W_NS}t")))
-            target = _hyperlink_target(para, child)
-            if label:
-                parts.append(f"[{label}]({target})" if target else label)
-        elif tag == f"{W_NS}r":
-            parts.append(_run_text(child))
+
+    def walk(node: Any) -> None:
+        for child in node.iterchildren():
+            tag = child.tag
+            if tag == f"{W_NS}hyperlink":
+                label = clean("".join(n.text or "" for n in child.iter(f"{W_NS}t")))
+                target = _hyperlink_target(para, child)
+                if label:
+                    parts.append(f"[{label}]({target})" if target else label)
+            elif tag == f"{W_NS}r":
+                parts.append(_run_text(child))
+            elif tag in _DOCX_INLINE_WRAPPERS:
+                walk(child)
+
+    walk(para._p)
     text = "".join(parts)
     return clean(text) if text.strip() else ""
 
@@ -494,9 +520,108 @@ def _pptx_chart(chart: Any) -> Block | None:
         row = [category]
         for s in series:
             values = list(s.values)
-            row.append("" if i >= len(values) or values[i] is None else str(values[i]))
+            row.append(_number(values[i]) if i < len(values) else "")
         rows.append(row)
     return table(rows, header=header, caption=f"Chart data: {chart.chart_type}")
+
+
+_C_NS = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
+_A_NS = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+_R_ID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+
+
+def _docx_charts(para: Any) -> list[Block]:
+    """Charts anchored in a Word paragraph, as tables of their data.
+
+    Word keeps each chart's numbers in its own chart part, cached next to
+    the series that drew them — the same data PowerPoint charts carry.
+    """
+    blocks: list[Block] = []
+    for ref in para._p.iter(f"{_C_NS}chart"):
+        rel_id = ref.get(_R_ID)
+        part = para.part.related_parts.get(rel_id) if rel_id else None
+        if part is None:
+            continue
+        try:
+            block = _chart_xml_table(part.blob)
+        except Exception:
+            block = None
+        if block is not None:
+            blocks.append(block)
+    return blocks
+
+
+def _chart_xml_table(xml: bytes) -> Block | None:
+    from lxml import etree
+
+    root = etree.fromstring(xml)
+    title = clean(" ".join(t.text or "" for t in root.iterfind(f".//{_C_NS}chart/{_C_NS}title//{_A_NS}t")))
+
+    def points(node: Any) -> dict[int, str]:
+        if node is None:
+            return {}
+        found = {
+            int(pt.get("idx", i)): (pt.findtext(f"{_C_NS}v") or "")
+            for i, pt in enumerate(node.iter(f"{_C_NS}pt"))
+        }
+        # Date categories are stored as spreadsheet serial numbers with a
+        # date format code beside them; show them as the dates they are.
+        code = (node.findtext(f".//{_C_NS}formatCode") or "").lower()
+        if re.search(r"[dmy]", re.sub(r'"[^"]*"|\[[^]]*]', "", code)) and "0.0" not in code:
+            found = {i: _serial_date(v) for i, v in found.items()}
+        return found
+
+    series: list[tuple[str, dict[int, str]]] = []
+    categories: dict[int, str] = {}
+    for index, ser in enumerate(root.iter(f"{_C_NS}ser"), 1):
+        tx = ser.find(f"{_C_NS}tx")
+        name = ""
+        if tx is not None:
+            name = clean(" ".join(v.text or "" for v in tx.iter(f"{_C_NS}v")))
+        values = points(ser.find(f"{_C_NS}val")) or points(ser.find(f"{_C_NS}yVal"))
+        if not categories:
+            categories = points(ser.find(f"{_C_NS}cat")) or points(ser.find(f"{_C_NS}xVal"))
+        series.append((name or f"Series {index}", values))
+    if not series:
+        return None
+    length = max([len(categories)] + [max(v, default=-1) + 1 for _, v in series])
+    if length == 0:
+        return None
+
+    def shown(text: str) -> str:
+        try:
+            return _number(float(text)) if text.strip() else ""
+        except ValueError:
+            return text
+
+    rows = [
+        [categories.get(i, str(i + 1))] + [shown(values.get(i, "")) for _, values in series]
+        for i in range(length)
+    ]
+    header = ["Category"] + [name for name, _ in series]
+    return table(rows, header=header, caption=f"Chart data: {title}" if title else "Chart data")
+
+
+def _serial_date(value: str) -> str:
+    """A spreadsheet date serial (1900 system) as an ISO date; text otherwise."""
+    from datetime import date, timedelta
+
+    try:
+        serial = float(value)
+    except ValueError:
+        return value
+    if not 1 <= serial < 2_958_466:
+        return value
+    return (date(1899, 12, 30) + timedelta(days=int(serial))).isoformat()
+
+
+def _number(value: Any) -> str:
+    """A chart value as a person would write it: 8.2, not 8.200000000000001."""
+    if value is None:
+        return ""
+    if isinstance(value, float):
+        return f"{value:.15g}"
+    return str(value)
 
 
 def _emit_pptx_picture(shape: Any, doc: Document, index: int, options: ConvertOptions) -> None:
@@ -542,6 +667,7 @@ class XlsxParser(BaseParser):
         doc.metadata["sheets"] = sheet_names
         budget = limits.max_table_cells
         blank_cells = False
+        comments = _xlsx_comments(data)
 
         try:
             for name in sheet_names:
@@ -551,7 +677,18 @@ class XlsxParser(BaseParser):
                     doc.warn(f"Skipped hidden sheet '{name}'.")
                     continue
 
-                rows, truncated = _sheet_rows(sheet, limits, budget)
+                if not hasattr(sheet, "iter_rows"):
+                    # A chart sheet holds a chart and no cells.
+                    doc.warn(f"Skipped chart sheet '{name}' — it has no cells to convert.")
+                    continue
+                try:
+                    rows, truncated = _sheet_rows(
+                        sheet, limits, budget, options.spreadsheet_values == "stored"
+                    )
+                except Exception as exc:
+                    # One unreadable sheet must not sink the others.
+                    doc.warn(f"Could not read sheet '{name}': {type(exc).__name__}.")
+                    continue
                 budget -= sum(len(r) for r in rows)
                 if any(not cell.strip() for row in rows for cell in row):
                     blank_cells = True
@@ -565,6 +702,17 @@ class XlsxParser(BaseParser):
 
                 for block in _split_sheet_regions(rows):
                     doc.add(block)
+                notes = comments.get(name)
+                if notes:
+                    doc.add(heading(f"Comments on {name}", 3))
+                    doc.add(
+                        list_block(
+                            [
+                                ListItem(f"{ref}: {text}" + (f" — {author}" if author else ""))
+                                for ref, author, text in notes
+                            ]
+                        )
+                    )
         finally:
             book.close()
 
@@ -585,6 +733,66 @@ class XlsxParser(BaseParser):
         if not doc.blocks:
             doc.warn("Workbook contained no data.")
         return doc
+
+
+def _xlsx_comments(data: bytes) -> dict[str, list[tuple[str, str, str]]]:
+    """Cell comments per sheet name, as (cell, author, text).
+
+    Read from the package directly: openpyxl's read-only mode, which keeps
+    big workbooks fast, does not load comments at all.
+    """
+    import posixpath
+    import zipfile
+
+    from lxml import etree
+
+    main = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    rel_ns = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+    r_id = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+    found: dict[str, list[tuple[str, str, str]]] = {}
+    try:
+        package = zipfile.ZipFile(io.BytesIO(data))
+        names = set(package.namelist())
+
+        def rels(part: str) -> dict[str, tuple[str, str]]:
+            folder, leaf = posixpath.split(part)
+            path = posixpath.join(folder, "_rels", f"{leaf}.rels")
+            if path not in names:
+                return {}
+            out = {}
+            for rel in etree.fromstring(package.read(path)).iter(f"{rel_ns}Relationship"):
+                target = rel.get("Target", "")
+                resolved = (
+                    target.lstrip("/")
+                    if target.startswith("/")
+                    else posixpath.normpath(posixpath.join(folder, target))
+                )
+                out[rel.get("Id", "")] = (rel.get("Type", ""), resolved)
+            return out
+
+        workbook = etree.fromstring(package.read("xl/workbook.xml"))
+        book_rels = rels("xl/workbook.xml")
+        for sheet in workbook.iter(f"{main}sheet"):
+            _, sheet_path = book_rels.get(sheet.get(r_id, ""), ("", ""))
+            for kind, target in rels(sheet_path).values():
+                if not kind.endswith("/comments") or target not in names:
+                    continue
+                root = etree.fromstring(package.read(target))
+                authors = [clean(a.text or "") for a in root.iter(f"{main}author")]
+                for comment in root.iter(f"{main}comment"):
+                    text = clean(" ".join(t.text or "" for t in comment.iter(f"{main}t")))
+                    index = int(comment.get("authorId", -1))
+                    author = authors[index] if 0 <= index < len(authors) else ""
+                    # Older Excel prefixes the author's name into the text.
+                    if author and text.startswith(f"{author}:"):
+                        text = text[len(author) + 1 :].strip()
+                    if text:
+                        found.setdefault(sheet.get("name", ""), []).append(
+                            (comment.get("ref", ""), author, text)
+                        )
+    except Exception:
+        return {}
+    return found
 
 
 def _sheets_with_formulas(data: bytes) -> list[str]:
@@ -615,20 +823,20 @@ def _sheets_with_formulas(data: bytes) -> list[str]:
     return found
 
 
-def _sheet_rows(sheet: Any, limits: Any, budget: int) -> tuple[list[list[str]], bool]:
+def _sheet_rows(sheet: Any, limits: Any, budget: int, stored: bool = False) -> tuple[list[list[str]], bool]:
     rows: list[list[str]] = []
     truncated = False
     for row in sheet.iter_rows():
         if len(rows) >= limits.max_sheet_rows or budget <= 0:
             truncated = True
             break
-        values = [_cell(c) for c in row[: limits.max_sheet_cols]]
+        values = [_cell(c, stored) for c in row[: limits.max_sheet_cols]]
         budget -= len(values)
         rows.append(values)
     return rows, truncated
 
 
-def _cell(cell: Any) -> str:
+def _cell(cell: Any, stored: bool = False) -> str:
     """Render a cell the way the spreadsheet displays it.
 
     The stored value is not what the sheet shows: a percentage is stored as
@@ -643,6 +851,8 @@ def _cell(cell: Any) -> str:
         return "TRUE" if value else "FALSE"
 
     fmt = (getattr(cell, "number_format", "") or "").lower()
+    if stored and isinstance(value, int | float):
+        return _number(value)
     if isinstance(value, int | float) and not isinstance(value, bool):
         if "%" in fmt:
             scaled = value * 100
