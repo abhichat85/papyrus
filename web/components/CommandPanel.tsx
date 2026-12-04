@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CopyButton from "@/components/CopyButton";
 
 export type Step = {
+  /** Its address on the page: #cli selects and scrolls to this tab. */
+  id: string;
   name: string;
   /** One sentence: what this way in is for. */
   line: string;
@@ -20,6 +22,16 @@ export type Step = {
 export default function CommandPanel({ steps, label }: { steps: Step[]; label: string }) {
   const [current, setCurrent] = useState(0);
   const step = steps[current] ?? steps[0];
+
+  useEffect(() => {
+    const pick = () => {
+      const index = steps.findIndex((item) => `#${item.id}` === window.location.hash);
+      if (index >= 0) setCurrent(index);
+    };
+    pick();
+    window.addEventListener("hashchange", pick);
+    return () => window.removeEventListener("hashchange", pick);
+  }, [steps]);
   return (
     <div className="cpanel">
       <div className="cpanel-list" role="tablist" aria-label={label}>
@@ -28,7 +40,7 @@ export default function CommandPanel({ steps, label }: { steps: Step[]; label: s
             key={item.name}
             type="button"
             role="tab"
-            id={`cp-tab-${i}`}
+            id={item.id}
             aria-selected={i === current}
             aria-controls="cp-panel"
             tabIndex={i === current ? 0 : -1}
@@ -39,7 +51,7 @@ export default function CommandPanel({ steps, label }: { steps: Step[]; label: s
               event.preventDefault();
               const next = (i + (event.key === "ArrowDown" ? 1 : steps.length - 1)) % steps.length;
               setCurrent(next);
-              document.getElementById(`cp-tab-${next}`)?.focus();
+              document.getElementById(steps[next]?.id ?? "")?.focus();
             }}
           >
             <span className="cpanel-name">{item.name}</span>
@@ -47,7 +59,7 @@ export default function CommandPanel({ steps, label }: { steps: Step[]; label: s
           </button>
         ))}
       </div>
-      <div className="cpanel-card" role="tabpanel" id="cp-panel" aria-labelledby={`cp-tab-${current}`}>
+      <div className="cpanel-card" role="tabpanel" id="cp-panel" aria-labelledby={step.id}>
         <div className="cpanel-bar">
           <span>{step.name}</span>
           <CopyButton text={step.command} label="Copy command" className="btn btn--ghost btn--small" />

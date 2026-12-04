@@ -35,7 +35,7 @@ export default async function SiteNav({ current }: { current?: Current }) {
         </Link>
         <div className="nav-links">
           <ProductsMenu />
-          <Link href="/tools" aria-current={mark("tools")}>
+          <Link href="/tools" className="hide-sm" aria-current={mark("tools")}>
             Tools
           </Link>
           <a href={DOCS_URL} className="optional">

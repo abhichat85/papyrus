@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 
 const CALLS: Step[] = [
   {
+    id: "curl",
     name: "curl",
     line: "One request from any terminal or script.",
     command: `curl -H "Authorization: Bearer $PAPYRUS_KEY" -F file=@report.pdf "$PAPYRUS_API/v1/convert"`,
@@ -31,6 +32,7 @@ const CALLS: Step[] = [
 }`,
   },
   {
+    id: "typescript",
     name: "TypeScript",
     line: "No Python needed: call it from Node, Deno or the edge.",
     command: `const form = new FormData();
@@ -53,6 +55,7 @@ const res = await fetch(\`\${process.env.PAPYRUS_API}/v1/convert\`, {
 const { markdown } = await res.json();`,
   },
   {
+    id: "chunks",
     name: "Chunks for RAG",
     line: "Pieces ready to embed, each with its heading and page.",
     command: `curl -H "Authorization: Bearer $PAPYRUS_KEY" -F file=@report.pdf "$PAPYRUS_API/v1/chunk"`,
@@ -107,6 +110,11 @@ export default function DevPage() {
             { label: "JSON response", note: "Markdown, chunks, IR", face: "json" },
           ]}
           caption="POST /v1/convert · nothing stored"
+          surfaces={[
+            { label: "curl", href: "#curl" },
+            { label: "TypeScript", href: "#typescript" },
+            { label: "Chunks for RAG", href: "#chunks" },
+          ]}
         />
 
         <Frame

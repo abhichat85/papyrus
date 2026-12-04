@@ -81,7 +81,14 @@ Papyrus Cloud's limits:
 Run locally, Core allows 50 MB and 2,000 pages.
 
 Papyrus Dev is in invite-only beta until the domain and the terms and
-privacy pages exist.
+privacy pages exist. Its beta Free plan, from the approved 1.0 spec
+(§6.4):
+- 1,000 pages a month
+- 10 MB per file
+- 50 pages per document
+- 10 requests a minute
+
+Paid plans come after the beta and after the PyMuPDF license review.
 
 ## Capabilities and Constraints
 

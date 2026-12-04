@@ -1,10 +1,11 @@
 /** @type {import('next').NextConfig} */
 
 // Every path that belongs to the site itself; anything else may be a link.
-const SITE_PATHS = "api/|_next/|tools(?:/|$)|s/|sitemap\\.xml|robots\\.txt|opengraph-image|favicon\\.ico|samples/";
+const SITE_PATHS = "api/|_next/|tools(?:/|$)|(?:core|cloud|dev|pricing)(?:/|$)|s/|sitemap\\.xml|robots\\.txt|opengraph-image|favicon\\.ico|samples/";
 
 const nextConfig = {
   reactStrictMode: true,
+  devIndicators: false,
   // PAPYRUS_API_URL and PAPYRUS_MAX_UPLOAD_BYTES are read at request time in
   // the route handlers, not inlined here — inlining would bake the build
   // machine's value into the bundle and make the deployed engine URL

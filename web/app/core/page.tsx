@@ -17,6 +17,7 @@ export const metadata: Metadata = {
 
 const STEPS: Step[] = [
   {
+    id: "cli",
     name: "Command line",
     line: "Convert one file, or a whole folder, from your terminal.",
     command: `${INSTALL_SHORT} && papyrus convert report.pdf`,
@@ -39,6 +40,7 @@ Revenue grew 41% year over year…
 | Revenue | $10.0M | $14.1M |`,
   },
   {
+    id: "python",
     name: "Python",
     line: "Call it from your own code, and get the structure back too.",
     command: `from papyrus import convert, ConvertOptions
@@ -55,6 +57,7 @@ result.chunks            # pieces with their heading and page
 result.write("out/")     # .md, chunks.jsonl and assets/`,
   },
   {
+    id: "mcp",
     name: "MCP server",
     line: "Let Claude, Cursor or any MCP host read your documents.",
     command: MCP_ADD,
@@ -72,6 +75,7 @@ printed at the end, so a 300-page report never fills
 the context window.`,
   },
   {
+    id: "docker",
     name: "Docker",
     line: "Run the HTTP API next to the files it reads.",
     command: "docker compose up",
@@ -125,6 +129,12 @@ export default function CorePage() {
             { label: "render", note: "Markdown, chunks, JSON", face: "markdown" },
           ]}
           caption="papyrus convert report.pdf · on your machine"
+          surfaces={[
+            { label: "CLI", href: "#cli" },
+            { label: "Python", href: "#python" },
+            { label: "MCP", href: "#mcp" },
+            { label: "Docker", href: "#docker" },
+          ]}
         />
 
         <Frame

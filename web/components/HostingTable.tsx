@@ -40,7 +40,7 @@ export default function HostingTable({ current }: { current?: Product }) {
             <tr key={label}>
               <th scope="row">{label}</th>
               {cells.map((cell, i) => (
-                <td key={i} data-current={current === COLUMNS[i]?.[0] ? "true" : undefined}>
+                <td key={i} data-label={COLUMNS[i]?.[1]} data-current={current === COLUMNS[i]?.[0] ? "true" : undefined}>
                   {cell}
                 </td>
               ))}
