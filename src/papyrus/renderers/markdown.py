@@ -19,6 +19,10 @@ from papyrus.ir import Block, Document, ListItem, Table
 from papyrus.utils.tables import alignments
 from papyrus.utils.text import escape_block_start, escape_cell
 
+# Metadata that belongs in the IR and the manifest but would swamp the
+# frontmatter: an archive's per-member counts grow with its member list.
+_NOT_IN_FRONTMATTER = frozenset({"member_counts"})
+
 
 def utc_now() -> str:
     """The current UTC time, ISO-8601 to the second: the `converted_at` format."""
@@ -76,7 +80,11 @@ class MarkdownRenderer:
             "converted_by": "papyrus",
             "word_count": doc.word_count,
         }
-        extra = {k: v for k, v in doc.metadata.items() if not k.startswith("_") and v not in (None, "", [])}
+        extra = {
+            k: v
+            for k, v in doc.metadata.items()
+            if not k.startswith("_") and k not in _NOT_IN_FRONTMATTER and v not in (None, "", [])
+        }
         if extra:
             data["document"] = extra
         if doc.assets:
