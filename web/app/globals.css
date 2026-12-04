@@ -1699,3 +1699,73 @@ footer {
 .tool-timer-phase { font-weight: 600; font-size: 0.95rem; opacity: 0.85; }
 .tool-timer .btn { background: var(--board-raised); color: var(--ink); border-color: var(--ink); }
 .tool-timer .btn--ghost { background: transparent; color: inherit; border-color: currentColor; }
+
+/* Rendered Markdown, set like a page of the document. */
+.md-preview {
+  min-height: 18rem;
+  max-height: 40rem;
+  overflow: auto;
+  padding: 0.9rem 1.1rem;
+  background: var(--board-raised);
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+.md-preview--empty { color: var(--ink-faint); }
+.md-preview > :first-child { margin-top: 0; }
+.md-preview h1, .md-preview h2, .md-preview h3, .md-preview h4 { font-weight: 760; font-stretch: 110%; letter-spacing: -0.015em; line-height: 1.15; margin: 1.3em 0 0.5em; }
+.md-preview h1 { font-size: 1.7rem; }
+.md-preview h2 { font-size: 1.35rem; }
+.md-preview h3 { font-size: 1.12rem; }
+.md-preview table { border-collapse: collapse; margin: 1em 0; font-variant-numeric: tabular-nums; }
+.md-preview th, .md-preview td { border: 1px solid var(--rule); padding: 0.35rem 0.6rem; text-align: left; }
+.md-preview th { border-bottom: 1.5px solid var(--ink); }
+.md-preview code { font-family: var(--mono); font-size: 0.86em; background: var(--board-sunk); padding: 0.05em 0.3em; border-radius: 3px; }
+.md-preview pre { background: var(--board-sunk); border: 1px solid var(--rule); padding: 0.75rem; overflow-x: auto; }
+.md-preview pre code { background: none; padding: 0; }
+.md-preview blockquote { margin: 1em 0; padding: 0.2em 1em; border: 1px solid var(--rule); background: var(--board); color: var(--ink-soft); }
+.md-preview img { max-width: 100%; }
+
+/* ── sponsors: labelled, quiet, never mistaken for a tool ──────── */
+.sponsor-strip { display: grid; gap: 0.5rem; margin: 0 0 1.75rem; }
+.sponsor-slot { display: grid; gap: 0.4rem; margin-top: 1.75rem; }
+.sponsor-label { font-size: 0.78rem; font-weight: 600; color: var(--ink-faint); }
+.sponsor-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.sponsor {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--board);
+  text-decoration: none;
+  color: var(--ink);
+  max-width: 26rem;
+}
+.sponsor:hover { border-color: var(--ink); }
+.sponsor-name { font-weight: 700; font-size: 0.95rem; }
+.sponsor-line { font-size: 0.86rem; color: var(--ink-soft); }
+.sponsor--open { border-style: dashed; }
+
+/* ── the link trick ────────────────────────────────────────────── */
+.link-page { padding-bottom: clamp(3rem, 7vw, 5rem); }
+.link-source { margin: 0; color: var(--ink-soft); font-size: 0.92rem; overflow-wrap: anywhere; }
+.link-source a { color: var(--ink); }
+.link-result { border: 1.5px solid var(--ink); background: var(--board-raised); box-shadow: var(--lift-2); }
+.link-result-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1.5px solid var(--ink);
+}
+.link-out { padding: 0.9rem 1rem; max-height: 70vh; overflow: auto; }
+.link-note { margin-top: 1.25rem; }
+.link-note code { font-family: var(--mono); font-size: 0.85em; background: var(--board-sunk); padding: 0.05em 0.3em; border-radius: 3px; }
+.link-form { margin-top: 1.5rem; display: grid; gap: 0.5rem; max-width: 46rem; }
+.link-form--compact { margin-top: 1.75rem; }
+.link-form-row { display: flex; gap: 0.5rem; }
+.link-form-row .tool-input { flex: 1; min-width: 0; }

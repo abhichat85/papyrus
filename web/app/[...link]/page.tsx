@@ -1,0 +1,128 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import LinkForm from "@/components/LinkForm";
+import LinkResult from "@/components/LinkResult";
+import SiteNav from "@/components/SiteNav";
+import { estimateTokens } from "@/lib/text-tools";
+import { convertLink, isPreviewBot } from "@/lib/server/convert-link";
+import { linkFromPath } from "@/lib/server/link-fetch";
+
+/**
+ * The link trick: put the site's address in front of any public document
+ * link, and this page fetches it safely, converts it, and shows the
+ * result. Add ?format=md (or ask for text/markdown) for the bare Markdown.
+ */
+
+type Props = {
+  params: Promise<{ link: string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export const maxDuration = 60;
+
+function nameFromLink(url: URL): string {
+  const last = url.pathname.split("/").filter(Boolean).pop();
+  return last ? decodeURIComponent(last) : url.hostname;
+}
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const url = linkFromPath((await params).link, await searchParams);
+  if (!url) return {};
+  const name = nameFromLink(url);
+  // Never a conversion for metadata: a link preview stays cheap and generic.
+  return {
+    title: `${name} → AI-ready Markdown | Papyrus`,
+    description: `${name} from ${url.hostname}, converted to clean Markdown with its tables and headings kept.`,
+    robots: { index: false, follow: false },
+    openGraph: { title: `${name} → AI-ready Markdown`, description: "Converted by Papyrus — free, nothing stored." },
+  };
+}
+
+export default async function LinkPage({ params, searchParams }: Props) {
+  const search = await searchParams;
+  const url = linkFromPath((await params).link, search);
+  if (!url) notFound();
+
+  const request = await headers();
+  const name = nameFromLink(url);
+  const link = url.toString();
+  const raw = `/${link}${link.includes("?") ? "&" : "?"}format=md`;
+
+  const frame = (body: React.ReactNode) => (
+    <>
+      <SiteNav />
+      <main className="shell link-page">
+        <nav className="tool-crumbs" aria-label="Breadcrumb">
+          <Link href="/tools">Free tools</Link>
+          <span aria-hidden="true"> / </span>
+          <span>Convert a link</span>
+        </nav>
+        {body}
+        <p className="tool-footnote link-note">
+          Public documents are fetched by our server and the result is cached for 24 hours; uploaded files are never
+          stored. Put <code>/</code> plus any link after this site&rsquo;s address, or add <code>?format=md</code> for
+          plain Markdown.
+        </p>
+      </main>
+    </>
+  );
+
+  if (isPreviewBot(request.get("user-agent"))) {
+    return frame(
+      <header className="tool-head">
+        <h1>{name}</h1>
+        <p className="lede">Open the link to convert this document to clean Markdown.</p>
+      </header>,
+    );
+  }
+
+  const client = request.get("x-forwarded-for")?.split(",")[0]?.trim() || request.get("x-real-ip");
+  const outcome = await convertLink(link, client);
+
+  if (!outcome.ok) {
+    return frame(
+      <>
+        <header className="tool-head">
+          <h1>That link could not be converted</h1>
+          <p className="lede">{outcome.message}</p>
+          <p className="link-source">
+            <a href={link} rel="nofollow noopener" target="_blank">
+              {link}
+            </a>
+          </p>
+        </header>
+        <LinkForm initial={link} />
+      </>,
+    );
+  }
+
+  const { result } = outcome;
+  const host = new URL(result.finalUrl).hostname;
+  return frame(
+    <>
+      <header className="tool-head">
+        <h1>{result.title || result.filename}</h1>
+        <p className="link-source">
+          From{" "}
+          <a href={result.finalUrl} rel="nofollow noopener" target="_blank">
+            {host}
+          </a>{" "}
+          · {result.format.toUpperCase()} · {result.wordCount.toLocaleString()} words · ≈
+          {estimateTokens(result.markdown).toLocaleString()} tokens
+        </p>
+        {result.headline && <p className="recovered-line">{result.headline}</p>}
+      </header>
+      <LinkResult
+        markdown={result.markdown}
+        baseline={result.baseline}
+        filename={result.filename}
+        format={result.format}
+        host={host}
+        rawHref={raw}
+      />
+      <LinkForm compact />
+    </>,
+  );
+}

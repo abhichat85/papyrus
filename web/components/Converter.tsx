@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hexdump, humanBytes, structureMarks, tokenize } from "@/lib/markdown";
+import { sizeBucket, track } from "@/lib/analytics";
 import { buildPayload } from "@/lib/share";
 
 type Chunk = {
@@ -90,6 +91,7 @@ export default function Converter() {
       } else {
         converted = body as Result;
         setResult(converted);
+        track("file_converted", { format: converted.format, size: sizeBucket(payload.size) });
       }
     } catch {
       setError("Could not reach the converter. Check that the engine is running.");
@@ -145,6 +147,7 @@ export default function Converter() {
       }
       const url = `${window.location.origin}${body.path}`;
       setShareUrl(url);
+      track("share_created", { format: result.format });
       // Copying is a convenience. A clipboard permission prompt that the
       // viewer declines must not read as "the link could not be built" —
       // the link is on screen either way.
@@ -194,7 +197,10 @@ export default function Converter() {
             <>
               <button
                 className="btn btn--ghost btn--small"
-                onClick={() => navigator.clipboard?.writeText(result.markdown)}
+                onClick={() => {
+                  void navigator.clipboard?.writeText(result.markdown);
+                  track("copied_for_ai", { source: "converter", format: result.format });
+                }}
               >
                 copy
               </button>

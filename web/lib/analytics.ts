@@ -1,0 +1,37 @@
+import { track as vercelTrack } from "@vercel/analytics";
+
+/**
+ * The events the site measures, and nothing else. Vercel Web Analytics is
+ * cookieless (no banner needed) and stores no personal data; custom events
+ * are recorded on Vercel's Pro plan, page views on any plan.
+ *
+ *   file_converted   a file dropped on the converter (format, size bucket)
+ *   url_converted    a public link converted (source domain, format, view)
+ *   copied_for_ai    Markdown copied out of the converter
+ *   share_created    a before/after share link built
+ *   tool_used        a free tool used, once per page view (slug)
+ *   sponsor_clicked  a sponsor link followed (sponsor, slot)
+ */
+export type EventName =
+  | "file_converted"
+  | "url_converted"
+  | "copied_for_ai"
+  | "share_created"
+  | "tool_used"
+  | "sponsor_clicked";
+
+export function track(name: EventName, properties: Record<string, string | number | boolean> = {}) {
+  try {
+    vercelTrack(name, properties);
+  } catch {
+    // Analytics must never break the page.
+  }
+}
+
+/** Coarse on purpose: enough to see what people convert, never the file. */
+export function sizeBucket(bytes: number): string {
+  if (bytes < 100 * 1024) return "<100KB";
+  if (bytes < 1024 * 1024) return "100KB-1MB";
+  if (bytes < 5 * 1024 * 1024) return "1-5MB";
+  return ">5MB";
+}

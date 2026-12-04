@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteNav from "@/components/SiteNav";
+import { SponsorSlot } from "@/components/Sponsors";
 import ToolHost from "@/components/tools/ToolHost";
 import { CATEGORIES, TOOLS, findTool, toolHref } from "@/lib/tools";
 
@@ -46,6 +47,8 @@ export default async function ToolPage({ params }: { params: Promise<Params> }) 
         </header>
 
         <ToolHost slug={tool.slug} />
+
+        <SponsorSlot category={tool.category} />
 
         {related.length > 0 && (
           <aside className="tool-related" aria-labelledby="related">

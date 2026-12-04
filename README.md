@@ -134,6 +134,26 @@ papyrus serve --port 8787        # terminal one
 npm --prefix web run dev         # terminal two → http://localhost:3473
 ```
 
+## Convert a link
+
+Put the site's address in front of any public document link:
+
+```
+https://papyrus-web.vercel.app/https://arxiv.org/pdf/1706.03762
+```
+
+Add `?format=md` (or send `Accept: text/markdown`) to get the bare Markdown,
+which is handy for scripts and agents. Use `curl -L`, since the double slash
+is normalised with a redirect:
+
+```bash
+curl -L "https://papyrus-web.vercel.app/https://arxiv.org/pdf/1706.03762?format=md"
+```
+
+The server fetches only public http(s) addresses on ports 80 and 443,
+re-checks every redirect, caps size and time, and caches each link's
+result for 24 hours. Uploaded files are never stored.
+
 ## Show someone the difference
 
 Every conversion in the demo has a **share** button. It builds a before/after

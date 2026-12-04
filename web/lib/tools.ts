@@ -61,6 +61,20 @@ export const TOOLS: Tool[] = [
     runs: "browser",
   },
   {
+    slug: "markdown-preview",
+    title: "Markdown preview",
+    summary: "See Markdown rendered as you type, tables and code included.",
+    category: "ai",
+    runs: "browser",
+  },
+  {
+    slug: "html-to-markdown",
+    title: "HTML to Markdown",
+    summary: "Turn HTML, or a selection pasted from any web page, into clean Markdown.",
+    category: "ai",
+    runs: "browser",
+  },
+  {
     slug: "word-counter",
     title: "Word counter",
     summary: "Words, characters, sentences, paragraphs and reading time.",

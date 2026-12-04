@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { ComponentType } from "react";
+import { useRef, type ComponentType } from "react";
+import { track } from "@/lib/analytics";
 
 /**
  * Loads only the code for the tool on the page. Every tool runs in the
@@ -14,6 +15,8 @@ const TOOLS: Record<string, ComponentType> = {
   "token-counter": load(() => import("./ai").then((m) => m.TokenCounter)),
   "context-splitter": load(() => import("./ai").then((m) => m.ContextSplitter)),
   "clean-pdf-text": load(() => import("./ai").then((m) => m.CleanPdfText)),
+  "markdown-preview": load(() => import("./markdown").then((m) => m.MarkdownPreview)),
+  "html-to-markdown": load(() => import("./markdown").then((m) => m.HtmlToMarkdown)),
   "word-counter": load(() => import("./text").then((m) => m.WordCounter)),
   "case-converter": load(() => import("./text").then((m) => m.CaseConverter)),
   "remove-duplicate-lines": load(() => import("./text").then((m) => m.RemoveDuplicateLines)),
@@ -38,5 +41,16 @@ export const HOSTED_TOOLS = Object.keys(TOOLS);
 
 export default function ToolHost({ slug }: { slug: string }) {
   const Tool = TOOLS[slug];
-  return Tool ? <Tool /> : null;
+  const counted = useRef(false);
+  const used = () => {
+    if (counted.current) return;
+    counted.current = true;
+    track("tool_used", { slug });
+  };
+  if (!Tool) return null;
+  return (
+    <div onInputCapture={used} onChangeCapture={used} onDropCapture={used}>
+      <Tool />
+    </div>
+  );
 }

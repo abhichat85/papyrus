@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import LinkForm from "@/components/LinkForm";
 import SiteNav from "@/components/SiteNav";
+import { SponsorStrip } from "@/components/Sponsors";
 import { CATEGORIES, TOOLS, toolHref } from "@/lib/tools";
 
 export const metadata: Metadata = {
@@ -24,7 +26,10 @@ export default function ToolsIndex() {
             For getting documents and text into shape for AI, and for the small jobs around it. Everything runs in your
             browser except the file converter, which converts on our server and keeps nothing.
           </p>
+          <LinkForm />
         </header>
+
+        <SponsorStrip />
 
         {CATEGORIES.map((category) => {
           const tools = TOOLS.filter((tool) => tool.category === category.key);
