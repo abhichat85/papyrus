@@ -23,3 +23,6 @@ tests/fixtures/hard/
 web/public/samples/
 *.tsbuildinfo
 .vercel
+
+# Plan-execution scratch (superpowers ledgers and briefs)
+.superpowers/
