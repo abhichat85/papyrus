@@ -1,0 +1,68 @@
+# Publish papyrus-engine to PyPI, then the MCP server to the official
+# MCP Registry, when a version tag is pushed:
+#
+#   git tag v0.1.0 && git push origin v0.1.0
+#
+# No tokens are stored anywhere. PyPI trusts this workflow through
+# GitHub's OIDC identity ("trusted publishing"), and the MCP Registry does
+# the same for the io.github.abhichat85 namespace.
+#
+# One-time setup on PyPI, before the first tag: pypi.org → Account →
+# Publishing → "Add a new pending publisher": project papyrus-engine,
+# owner abhichat85, repository papyrus, workflow release.yml,
+# environment pypi.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  pypi:
+    name: Publish to PyPI
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: The tag must match the package version
+        run: |
+          version="$(grep -m1 '^version' pyproject.toml | cut -d '"' -f2)"
+          test "v${version}" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} but pyproject says ${version}"; exit 1; }
+          python3 -c "import json,sys; v=json.load(open('server.json'))['version']; sys.exit(0 if v=='${version}' else 'server.json version '+v+' does not match '+'${version}')"
+      - name: Build
+        run: uv build
+      - name: Check
+        run: uvx twine check dist/*
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  mcp-registry:
+    name: Publish to the MCP Registry
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install mcp-publisher
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+      - name: Wait for PyPI to serve the new version
+        run: |
+          version="$(grep -m1 '^version' pyproject.toml | cut -d '"' -f2)"
+          for i in $(seq 1 30); do
+            curl -fsS "https://pypi.org/pypi/papyrus-engine/${version}/json" >/dev/null && exit 0
+            sleep 10
+          done
+          echo "PyPI has not published ${version} yet"; exit 1
+      - name: Publish
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
