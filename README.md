@@ -116,7 +116,7 @@ context window.
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /v1/convert` | one file → Markdown (JSON, raw Markdown, or a zip bundle) |
+| `POST /v1/convert` | one file → Markdown (JSON, raw Markdown, or a zip bundle); `include=chunks,compare` adds both from the same parse |
 | `POST /v1/chunk` | one file → chunks ready for an embedding job |
 | `POST /v1/compare` | naive extraction and Papyrus, side by side |
 | `POST /v1/detect` | identify a file without converting it |
@@ -181,6 +181,15 @@ against path traversal before they touch disk.
 
 The hosted demo caps uploads at **4 MB** — that is the serverless request-body
 limit, not Papyrus's. Run it locally and the ceiling is 50 MB.
+
+## Host the engine
+
+`deploy/cloudrun.sh` deploys the engine to Google Cloud Run from this
+Dockerfile: scale to zero, a hard cap on instances, and two optional
+guards for a public demo — `PAPYRUS_API_KEY` (only callers with the key
+can convert) and `PAPYRUS_RATE_LIMIT_PER_MINUTE` (per visitor). The script
+explains each setting. The image listens on `$PORT` and runs
+`$WEB_CONCURRENCY` worker processes.
 
 ## Run it locally, entirely
 
