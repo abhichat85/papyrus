@@ -56,6 +56,13 @@ gcloud secrets add-iam-policy-binding "$SECRET" \
   --member="serviceAccount:${NUMBER}-compute@developer.gserviceaccount.com" \
   --role=roles/secretmanager.secretAccessor >/dev/null
 
+# The same identity runs `--source` builds. Projects created since mid-2024
+# no longer grant it build rights by default, so the first deploy fails
+# with PERMISSION_DENIED without this.
+gcloud projects add-iam-policy-binding "$PROJECT" \
+  --member="serviceAccount:${NUMBER}-compute@developer.gserviceaccount.com" \
+  --role=roles/run.builder --condition=None >/dev/null
+
 gcloud run deploy "$SERVICE" \
   --source . \
   --region "$REGION" \
@@ -70,7 +77,7 @@ URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='valu
 
 echo
 echo "Engine deployed: $URL"
-curl -fsS "$URL/healthz" && echo
+curl -fsS "$URL/health" && echo
 echo
 echo "Point the web app at it (Vercel project papyrus-web, Production):"
 echo "  PAPYRUS_API_URL     = $URL"

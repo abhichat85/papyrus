@@ -44,6 +44,11 @@ def test_healthz(client):
     assert client.get("/healthz").json()["status"] == "ok"
 
 
+def test_health_alias_for_cloud_run(client):
+    # Cloud Run swallows paths ending in "z", so /health is the one that works there.
+    assert client.get("/health").json()["status"] == "ok"
+
+
 def test_formats_lists_every_parser(client):
     body = client.get("/v1/formats").json()
     assert body["count"] > 15

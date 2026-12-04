@@ -1,6 +1,8 @@
 # What `gcloud run deploy --source .` uploads to Cloud Build. Mirrors
 # .dockerignore (gcloud reads this file, not that one): the engine image
 # needs pyproject.toml, README.md and src/ — nothing else.
+# gcloud uses .gitignore rules, so a bare `api` would also drop
+# src/papyrus/api: the folder patterns are anchored with a leading slash.
 .git
 .github
 .venv
@@ -13,15 +15,15 @@ venv
 htmlcov
 __pycache__
 *.py[cod]
-dist
-build
+/dist/
+/build/
 *.egg-info
-web
-api
-bench
-docs
-scripts
-tests
+/web/
+/api/
+/bench/
+/docs/
+/scripts/
+/tests/
 .env
 .env.*
 !.env.example
