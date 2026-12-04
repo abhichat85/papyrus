@@ -76,6 +76,7 @@ papyrus convert deck.pptx -o out/            # markdown + assets
 papyrus convert report.pdf --chunk           # + chunks.jsonl for RAG
 papyrus convert docs/ -o out/ --recursive    # whole directory
 papyrus inspect contract.docx                # what did it detect, and why
+papyrus convert model.xlsx --stored-values    # 0.05 rather than the displayed 5%
 papyrus formats                              # everything supported
 ```
 

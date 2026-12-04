@@ -505,3 +505,192 @@ def test_word_tracked_insertions_and_content_controls_are_read():
     markdown = convert_bytes(buffer.getvalue(), "tracked.docx").markdown
     assert "Kept before. Inserted text. Control text." in markdown
     assert "Deleted text" not in markdown
+
+
+# ── engine weak spots from bench/RESULTS.md ──────────────────────────
+
+_CHART_XML = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+              xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+  <c:chart>
+    <c:title><c:tx><c:rich><a:p><a:r><a:t>Quarterly sales</a:t></a:r></a:p></c:rich></c:tx></c:title>
+    <c:plotArea><c:barChart>
+      <c:ser>
+        <c:tx><c:strRef><c:strCache><c:pt idx="0"><c:v>2024</c:v></c:pt></c:strCache></c:strRef></c:tx>
+        <c:cat><c:strRef><c:strCache>
+          <c:pt idx="0"><c:v>Q1</c:v></c:pt><c:pt idx="1"><c:v>Q2</c:v></c:pt>
+        </c:strCache></c:strRef></c:cat>
+        <c:val><c:numRef><c:numCache>
+          <c:pt idx="0"><c:v>4.3</c:v></c:pt><c:pt idx="1"><c:v>2.5000000000000004</c:v></c:pt>
+        </c:numCache></c:numRef></c:val>
+      </c:ser>
+      <c:ser>
+        <c:tx><c:v>2025</c:v></c:tx>
+        <c:val><c:numRef><c:numCache><c:pt idx="0"><c:v>5</c:v></c:pt><c:pt idx="1"><c:v>6</c:v></c:pt></c:numCache></c:numRef></c:val>
+      </c:ser>
+    </c:barChart></c:plotArea>
+  </c:chart>
+</c:chartSpace>"""
+
+
+def _docx_with_chart() -> bytes:
+    import io
+
+    import docx
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from docx.opc.packuri import PackURI
+    from docx.opc.part import Part
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+
+    document = docx.Document()
+    document.add_paragraph("Before the chart.")
+    holder = document.add_paragraph()
+    part = Part(
+        PackURI("/word/charts/chart1.xml"),
+        "application/vnd.openxmlformats-officedocument.drawingml.chart+xml",
+        _CHART_XML.encode(),
+        document.part.package,
+    )
+    rel_id = holder.part.relate_to(part, RT.CHART)
+    holder._p.append(
+        parse_xml(
+            f"<w:r {nsdecls('w')} xmlns:a='http://schemas.openxmlformats.org/drawingml/2006/main'"
+            " xmlns:c='http://schemas.openxmlformats.org/drawingml/2006/chart'"
+            " xmlns:r='http://schemas.openxmlformats.org/officeDocument/2006/relationships'>"
+            "<w:drawing><a:graphic><a:graphicData uri='http://schemas.openxmlformats.org/drawingml/2006/chart'>"
+            f"<c:chart r:id='{rel_id}'/></a:graphicData></a:graphic></w:drawing></w:r>"
+        )
+    )
+    document.add_paragraph("After the chart.")
+    buffer = io.BytesIO()
+    document.save(buffer)
+    return buffer.getvalue()
+
+
+def test_word_charts_become_tables_in_place():
+    from papyrus import convert_bytes
+
+    result = convert_bytes(_docx_with_chart(), "chart.docx")
+    tables = [b for b in result.document.blocks if b.type == "table"]
+    assert len(tables) == 1
+    markdown = result.markdown
+    assert "| Category | 2024 | 2025 |" in markdown
+    assert "| Q1 | 4.3 | 5 |" in markdown
+    assert "| Q2 | 2.5 | 6 |" in markdown  # float noise trimmed
+    assert "Quarterly sales" in markdown
+    assert markdown.index("Before the chart") < markdown.index("| Q1") < markdown.index("After the chart")
+
+
+def test_chart_date_categories_show_as_dates():
+    from papyrus.parsers.office import _chart_xml_table
+
+    xml = _CHART_XML.replace(
+        '<c:strRef><c:strCache>\n          <c:pt idx="0"><c:v>Q1</c:v></c:pt><c:pt idx="1"><c:v>Q2</c:v></c:pt>\n        </c:strCache></c:strRef>',
+        "<c:numRef><c:numCache><c:formatCode>m/d/yyyy</c:formatCode>"
+        '<c:pt idx="0"><c:v>37261</c:v></c:pt><c:pt idx="1"><c:v>37262</c:v></c:pt></c:numCache></c:numRef>',
+    )
+    rows = _chart_xml_table(xml.encode()).content.rows
+    assert [row[0] for row in rows] == ["2002-01-05", "2002-01-06"]
+
+
+def test_excel_cell_comments_are_kept_with_their_sheet():
+    import io
+
+    import openpyxl
+    from openpyxl.comments import Comment
+
+    from papyrus import convert_bytes
+
+    book = openpyxl.Workbook()
+    first = book.active
+    first.title = "Budget"
+    first.append(["Item", "Cost"])
+    first.append(["Rent", 1200])
+    first["B2"].comment = Comment("Includes service charge", "Ada")
+    second = book.create_sheet("Notes")
+    second.append(["Plain"])
+    second["A1"].comment = Comment("Check with finance", "Lin")
+    buffer = io.BytesIO()
+    book.save(buffer)
+
+    markdown = convert_bytes(buffer.getvalue(), "budget.xlsx").markdown
+    assert "Includes service charge" in markdown and "Ada" in markdown
+    assert "Check with finance" in markdown
+    # Each comment sits under its own sheet, after that sheet's data.
+    assert (
+        markdown.index("Sheet: Budget")
+        < markdown.index("Includes service charge")
+        < markdown.index("Sheet: Notes")
+    )
+
+
+def test_spreadsheets_show_displayed_values_unless_stored_values_are_asked_for():
+    import io
+
+    import openpyxl
+
+    from papyrus import ConvertOptions, convert_bytes
+
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.append(["Rate", "Price"])
+    sheet.append([0.05, 1234.5])
+    sheet["A2"].number_format = "0%"
+    sheet["B2"].number_format = '"$"#,##0.00'
+    buffer = io.BytesIO()
+    book.save(buffer)
+    data = buffer.getvalue()
+
+    displayed = convert_bytes(data, "rates.xlsx").markdown
+    assert "| 5% |" in displayed
+
+    stored = convert_bytes(data, "rates.xlsx", ConvertOptions(spreadsheet_values="stored")).markdown
+    assert "| 0.05 | 1234.5 |" in stored
+
+
+def test_outline_headings_are_found_when_split_across_lines():
+    # GPT-3 sets "2.2" and "Training Dataset" on separate lines; IRS Pub 15
+    # wraps long headings and starts them "2. Who Are…" like a list item.
+    import pymupdf
+
+    from papyrus import convert_bytes
+
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 80), "2.2", fontsize=11, fontname="hebo")
+    page.insert_text((72, 96), "Training Dataset", fontsize=11, fontname="hebo")
+    page.insert_text((72, 120), "Datasets for language models have grown quickly.", fontsize=10)
+    page.insert_text((72, 160), "2. Who Are Employees?", fontsize=10)
+    page.insert_text((72, 180), "Generally, employees are defined under common law.", fontsize=10)
+    page.insert_text((72, 220), "Business Owned and Operated by", fontsize=10)
+    page.insert_text((72, 234), "Spouses", fontsize=10)
+    page.insert_text((72, 254), "If you and your spouse jointly own a business.", fontsize=10)
+    doc.set_toc(
+        [
+            [1, "2.2 Training Dataset", 1],
+            [1, "2. Who Are Employees?", 1],
+            [2, "Business Owned and Operated by Spouses", 1],
+        ]
+    )
+    result = convert_bytes(doc.tobytes(), "outline.pdf")
+    headings = [(b.level, str(b.content)) for b in result.document.blocks if b.type == "heading"]
+    assert (1, "2.2 Training Dataset") in headings
+    assert (1, "2. Who Are Employees?") in headings
+    assert (2, "Business Owned and Operated by Spouses") in headings
+    assert not any(b.type == "list" for b in result.document.blocks)
+
+
+def test_a_page_sized_table_that_drops_its_text_is_read_as_text():
+    # IRS Form 1040: table detection takes the whole form as one 36x27
+    # "table" covering 86% of the page whose cells keep only 55% of the
+    # words in it; the rest was excluded from the text pass and lost.
+    from papyrus.parsers.pdf import _keep_table
+
+    words = " ".join(f"word{i}" for i in range(40))
+    most = [[" ".join(f"word{i}" for i in range(36))]]
+    half = [[" ".join(f"word{i}" for i in range(20))]]
+    assert not _keep_table(words, half, page_share=0.86)  # layout grid: read as text
+    assert _keep_table(words, most, page_share=0.86)  # keeps 90%: a real full-page table
+    assert _keep_table(words, half, page_share=0.25)  # small table with awkward cells stays
+    assert _keep_table("a b c", [["a"]], page_share=0.9)  # too little text to judge

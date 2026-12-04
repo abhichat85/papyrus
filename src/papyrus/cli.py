@@ -64,6 +64,10 @@ def convert(
     hidden_sheets: Annotated[
         bool, typer.Option("--hidden-sheets", help="Include hidden spreadsheet sheets.")
     ] = False,
+    stored_values: Annotated[
+        bool,
+        typer.Option("--stored-values", help="Spreadsheets: stored values (0.05) instead of displayed (5%)."),
+    ] = False,
     max_mb: Annotated[int, typer.Option("--max-mb", help="Per-file size ceiling.")] = 50,
     quiet: Annotated[bool, typer.Option("--quiet", "-q", help="Suppress the summary.")] = False,
 ) -> None:
@@ -83,6 +87,7 @@ def convert(
         chunk_overlap=chunk_overlap,
         ocr=ocr,
         include_hidden_sheets=hidden_sheets,
+        spreadsheet_values="stored" if stored_values else "displayed",
         limits=Limits(max_file_bytes=max_mb * 1024 * 1024),
     )
 

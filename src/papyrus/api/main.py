@@ -215,6 +215,7 @@ async def convert_endpoint(
     include: Annotated[
         str, Form(description="Extras from the same parse, comma-separated: chunks, compare")
     ] = "",
+    spreadsheet_values: Annotated[str, Form(description="displayed (5%) | stored (0.05)")] = "displayed",
 ) -> Response:
     """Convert one document.
 
@@ -230,7 +231,10 @@ async def convert_endpoint(
     if unknown:
         raise HTTPException(400, f"include accepts chunks and compare, not {', '.join(sorted(unknown))}")
     wants_chunks = chunk or "chunks" in extras
+    if spreadsheet_values not in ("displayed", "stored"):
+        raise HTTPException(400, "spreadsheet_values must be displayed or stored")
     options = _options(frontmatter, page_anchors, images, tables, wants_chunks, chunk_size, ocr)
+    options.spreadsheet_values = spreadsheet_values  # type: ignore[assignment]
     data = await _read(file)
     filename = safe_name(file.filename or "upload")
     result = _converter.convert_bytes(data, filename, options)

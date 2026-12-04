@@ -199,6 +199,17 @@ def _extract_tables(page: Any, doc: Document) -> tuple[list[tuple[float, Block]]
         # Two cells in a line is a layout artefact, not a table.
         if len(rows) < 2 or len(rows[0]) < 2:
             continue
+        # A form's layout grid can be detected as one huge table whose cells
+        # miss much of the text inside it; using it would drop that text, since
+        # the box is excluded from the text pass. Read such a box as text.
+        try:
+            inside = page.get_text("text", clip=candidate.bbox)
+            box = candidate.bbox
+            share = ((box[2] - box[0]) * (box[3] - box[1])) / max(1.0, page.rect.width * page.rect.height)
+        except Exception:
+            inside, share = "", 0.0
+        if not _keep_table(inside, rows, share):
+            continue
         header, body = split_header(rows, _pdf_header_hint(candidate, rows))
         blocks.append((float(candidate.bbox[1]), table(body, header=header, page=page.number + 1)))
         boxes.append(candidate.bbox)
@@ -208,6 +219,28 @@ def _extract_tables(page: Any, doc: Document) -> tuple[list[tuple[float, Block]]
 # A word hyphenated across a line break: rejoined only when the next line
 # starts lowercase, so "COVID-" / "19" and "Anglo-" / "Saxon" stay as set.
 _LINE_HYPHEN = re.compile(r"(\w)-\n([a-z])")
+
+
+def _keep_table(inside: str, rows: list[list[str]], page_share: float) -> bool:
+    """Whether a detected table should stand in for the text in its box.
+
+    Rejected only when it looks like a form's layout grid rather than a
+    table: it covers most of the page and its cells miss a fifth or more
+    of the words inside it (IRS Form 1040: 86% of the page, 55% kept). A
+    real table with awkward headers (FOMC projections: 25% of the page,
+    63% kept) stays a table.
+    """
+    from collections import Counter
+
+    if page_share < 0.6:
+        return True
+    words = Counter(re.findall(r"\w+", inside.lower()))
+    total = sum(words.values())
+    if total < 20:
+        return True
+    kept = Counter(re.findall(r"\w+", " ".join(cell for row in rows for cell in row).lower()))
+    return sum((words & kept).values()) / total >= 0.8
+
 
 _NUMERIC_LINE = re.compile(r"^[\s\d.,%±+\-−×·()$€£]+$")
 
@@ -502,6 +535,48 @@ def _outline_index(pdf: Any) -> dict[tuple[int, str], int]:
     return index
 
 
+def _outline_key(text: str) -> str:
+    """Letters and digits only: "2.2 Training Dataset" and "2.2" + "Training
+    Dataset" on separate lines compare equal, whatever the punctuation."""
+    return " ".join(re.findall(r"\w+", clean(text).lower()))
+
+
+def _merge_outline_lines(
+    lines: list[dict[str, Any]], number: int, outline: dict[tuple[int, str], int]
+) -> list[dict[str, Any]]:
+    """Join up to three consecutive lines that together spell a bookmark.
+
+    A PDF's own outline (its bookmarks) is the strongest heading signal it
+    has, but headings are often set across lines: the section number on
+    one, the title on the next, or a long title wrapped. A matched run
+    becomes one line carrying the bookmark's level.
+    """
+    wanted = {_outline_key(title): level for (page, title), level in outline.items() if page == number}
+    if not wanted:
+        return lines
+    out: list[dict[str, Any]] = []
+    i = 0
+    while i < len(lines):
+        matched = False
+        for span in (3, 2, 1):
+            run = lines[i : i + span]
+            if len(run) < span:
+                continue
+            key = _outline_key(" ".join(line["text"] for line in run))
+            if key in wanted:
+                merged = dict(run[0])
+                merged["text"] = clean(" ".join(line["text"] for line in run))
+                merged["outline_level"] = wanted.pop(key)
+                out.append(merged)
+                i += span
+                matched = True
+                break
+        if not matched:
+            out.append(lines[i])
+            i += 1
+    return out
+
+
 def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", clean(text)).strip().lower()
 
@@ -577,6 +652,7 @@ def _blocks_for_page(
     bullets: list[ListItem] = []
     ordered = False
     pending_tables = sorted(tables, key=lambda pair: pair[0])
+    lines = _merge_outline_lines(lines, number, outline)
 
     def flush_text() -> None:
         if buffer:
@@ -606,6 +682,13 @@ def _blocks_for_page(
     for line in lines:
         text = line["text"]
         emit_tables_above(line.get("seq", line["y"]))
+
+        # A bookmarked heading is a heading, even when it starts "2." like a list item.
+        if line.get("outline_level"):
+            flush_text()
+            flush_list()
+            blocks.append(heading(text, line["outline_level"], page=number))
+            continue
 
         bullet = _BULLET_LINE.match(text)
         number_match = _NUMBER_LINE.match(text)
