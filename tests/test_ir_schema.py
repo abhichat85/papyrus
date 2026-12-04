@@ -61,7 +61,11 @@ def test_every_fixture_ir_validates(path):
 
 
 def test_every_block_type_validates_and_bad_blocks_do_not():
-    """Covers block types no fixture produces today (image, assets)."""
+    """Covers every block type in one hand-built document.
+
+    The fixtures exercise image and assets too (hard/photo.png); this one
+    also pins the schema for the block types a fixture hits only rarely.
+    """
     doc = Document(source=SourceInfo(filename="x.md", format="markdown", size_bytes=1, sha256="0" * 64))
     doc.extend(
         [

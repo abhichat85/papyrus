@@ -85,6 +85,10 @@ class MarkdownRenderer:
             for k, v in doc.metadata.items()
             if not k.startswith("_") and k not in _NOT_IN_FRONTMATTER and v not in (None, "", [])
         }
+        if "member_counts" in doc.metadata:  # an archive with no paged members sums to 0
+            for k in ("pages", "slides"):
+                if extra.get(k) == 0:
+                    del extra[k]
         if extra:
             data["document"] = extra
         if doc.assets:

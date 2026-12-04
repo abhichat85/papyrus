@@ -28,7 +28,7 @@ ruled table per page). Reproduce with `python bench/profile.py`.
 | 250 | 2.24 | 63.60 | 254 | 16.1 | 423 | 44177 |
 | 500 | 4.49 | 77.24 | 154 | 22.0 | 415 | 88311 |
 
-Time grows linearly with pages (no super-linear step up to 500). Python-side
+No evidence of super-linear growth across these sizes (one run per size). Python-side
 memory grows slowly, about 20 KB per page. RSS is dominated by the baseline.
 
 ## Deployed demo engine

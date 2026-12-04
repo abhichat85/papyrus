@@ -229,6 +229,16 @@ def test_convert_rejects_an_unknown_include(client, fixtures):
     assert response.status_code == 400
 
 
+def test_convert_rejects_a_bogus_include_alongside_a_valid_one(client, fixtures):
+    response = client.post(
+        "/v1/convert", files=_upload(fixtures, "sample.docx"), data={"include": "ir,bogus"}
+    )
+    assert response.status_code == 400
+    body = response.json()
+    assert set(body) == {"error", "code", "detail", "request_id"}
+    assert body["code"] == "bad_request"
+
+
 # ── deployment guards: shared key and per-visitor rate limit ─────────
 
 

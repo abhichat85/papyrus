@@ -67,7 +67,7 @@ def test_detected_only_fixtures_are_refused_with_a_next_step(fixtures):
         if e["status"] == "detected_only":
             assert e["fixtures"], e["family"]
             for name in e["fixtures"]:
-                with pytest.raises(UnsupportedFormatError):
+                with pytest.raises(UnsupportedFormatError, match=r"Convert it to the OOXML equivalent"):
                     Converter().convert(fixtures / name)
 
 

@@ -118,3 +118,19 @@ def test_billable_pages_for_decks_short_text_and_archives(fixtures):
     archive = _zip({"p.pdf": pdf, "long.txt": ("word " * 501).encode(), "short.txt": b"hi"})
     # Each member counted by its own rule: n pages + 2 + 1.
     assert billable_pages(Converter().convert_bytes(archive, "a.zip")) == n + 3
+
+
+def test_count_pages_skips_the_members_the_archive_parser_skips(fixtures):
+    pdf = (fixtures / "sample.pdf").read_bytes()
+    n = count_pages(pdf, "s.pdf")
+    archive = _zip({"__MACOSX/x.pdf": pdf, "node_modules/y.pdf": pdf, "a.pdf": pdf})
+    assert count_pages(archive, "o.zip") == n
+    assert Converter().convert_bytes(archive, "o.zip").document.metadata["pages"] == n
+
+
+def test_archive_without_paged_members_reports_no_pages_or_slides_anywhere():
+    result = Converter().convert_bytes(_zip({"a.txt": b"hello", "b.md": b"# hi"}), "t.zip")
+    summary = result.summary()
+    assert summary["pages"] is None and summary["slides"] is None
+    assert "pages:" not in result.markdown and "slides:" not in result.markdown
+    assert count_pages(_zip({"a.txt": b"hello"}), "t.zip") is None

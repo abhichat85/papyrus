@@ -315,7 +315,7 @@ def _walk_xml(node: Any, level: int, depth: int) -> list[Block]:
     # markup: keep it as one run of text instead of tearing the inline
     # elements out into their own entries.
     if own_text and children and all(not any(getattr(g, "name", None) for g in c.children) for c in children):
-        own_text = clean(node.get_text())
+        own_text = clean(re.sub(r"\s+", " ", node.get_text(" ")))
         children = []
 
     attrs = {k: str(v) for k, v in (node.attrs or {}).items()}

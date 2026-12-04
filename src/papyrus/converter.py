@@ -48,6 +48,15 @@ def _count(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
+def _paged(meta: dict[str, Any], key: str) -> int | None:
+    """pages/slides for the manifest. An archive with none sums to 0 in the
+    IR; the manifest says None there, as `count_pages` does."""
+    value = _count(meta.get(key))
+    if value == 0 and "member_counts" in meta:
+        return None
+    return value
+
+
 @dataclass
 class ConversionResult:
     """Everything one conversion produced."""
@@ -109,8 +118,8 @@ class ConversionResult:
             "sha256": self.document.source.sha256,
             "converted_at": self.converted_at,
             "options": _output_options(self.options),
-            "pages": _count(meta.get("pages")),
-            "slides": _count(meta.get("slides")),
+            "pages": _paged(meta, "pages"),
+            "slides": _paged(meta, "slides"),
             "word_count": words,
             "block_count": blocks,
             "outputs": list(outputs or []),

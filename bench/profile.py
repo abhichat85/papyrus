@@ -78,6 +78,7 @@ def _run_local(pdf: Path) -> dict:
 
 
 def _run_remote(pdf: Path, url: str, key: str) -> dict:
+    """Time one POST /v1/convert. An empty `key` (no --key-env) sends no key header."""
     import httpx
 
     start = time.perf_counter()

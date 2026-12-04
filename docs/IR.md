@@ -156,10 +156,11 @@ the renderer pads them.
 
 `content` is the alt text. `metadata.src` is where the image lives
 (a URL, or a path in the bundle's asset folder); `metadata.asset_id`
-points into `assets` when the binary was extracted.
+points into `assets` when the binary was extracted. The example is
+the first block of `tests/fixtures/hard/photo.png` converted as-is.
 
 ```json
-{"type": "image", "content": "Revenue by quarter", "metadata": {"src": "chart.png"}}
+{"type": "image", "content": "Photo", "metadata": {"src": "assets/img-001-photo.png", "asset_id": "img-001"}}
 ```
 
 ### rule

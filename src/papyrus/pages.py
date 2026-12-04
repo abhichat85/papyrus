@@ -84,6 +84,8 @@ def _slides(data: bytes) -> int | None:
 
 def _zip_pages(data: bytes, depth: int, limits: Limits) -> int | None:
     """Sum the paged members, with the same guards as ArchiveParser."""
+    from papyrus.parsers.archive import _wanted  # the parser's own member filter
+
     if depth >= limits.max_recursion_depth:
         return None
     try:
@@ -91,7 +93,7 @@ def _zip_pages(data: bytes, depth: int, limits: Limits) -> int | None:
     except Exception:
         return None
     with archive:
-        members = [m for m in archive.infolist() if not m.is_dir()][: limits.max_archive_members]
+        members = [m for m in archive.infolist() if _wanted(m)][: limits.max_archive_members]
         expanded = sum(m.file_size for m in members)
         packed = sum(m.compress_size for m in members) or 1
         if expanded > limits.max_archive_bytes or expanded / packed > limits.max_archive_ratio:

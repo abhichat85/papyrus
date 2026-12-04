@@ -722,3 +722,9 @@ def test_long_financial_pdf_keeps_tables_and_drops_running_header(convert, fixtu
     assert r.document.metadata["pages"] == 12
     assert r.markdown.count("| Region |") >= 10
     assert "removed_running_text" in r.document.metadata
+
+
+def test_xml_mixed_content_keeps_words_apart(convert_bytes):
+    xml = b"<root><e>Name:<first>Ada</first><last>Reed</last></e><e>x</e></root>"
+    r = convert_bytes(xml, "p.xml")
+    assert "Name: Ada Reed" in r.markdown
