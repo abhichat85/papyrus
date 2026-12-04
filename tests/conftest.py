@@ -9,12 +9,23 @@ import pytest
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
+def _stale(output: Path, *sources: Path) -> bool:
+    return not output.exists() or any(output.stat().st_mtime < s.stat().st_mtime for s in sources)
+
+
 def pytest_sessionstart(session) -> None:
-    """Build the binary fixtures if they are missing or stale."""
-    generator = Path(__file__).parent / "make_fixtures.py"
-    sample = FIXTURES / "sample.docx"
-    if not sample.exists() or sample.stat().st_mtime < generator.stat().st_mtime:
+    """Build the binary fixtures if they are missing or stale.
+
+    This runs before collection, so tests parametrized over the fixture
+    directory (the IR schema test) see the hard set too.
+    """
+    here = Path(__file__).parent
+    generator = here / "make_fixtures.py"
+    if _stale(FIXTURES / "sample.docx", generator):
         subprocess.run([sys.executable, str(generator)], check=True, capture_output=True)
+    hard = here / "make_hard_fixtures.py"
+    if _stale(FIXTURES / "hard" / "hard.xlsx", hard):
+        subprocess.run([sys.executable, str(hard)], check=True, capture_output=True)
 
 
 @pytest.fixture
