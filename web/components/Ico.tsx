@@ -147,6 +147,8 @@ export type IconName = keyof typeof ICONS;
 /** A leading mark for a label. Decorative: the text beside it carries the meaning. */
 export default function Ico({ name, className }: { name: IconName; className?: string }) {
   const Glyph = ICONS[name];
+  // A mark is decoration: a missing one must never take a page down.
+  if (!Glyph) return null;
   return (
     <Glyph
       className={className ? `ico ${className}` : "ico"}
