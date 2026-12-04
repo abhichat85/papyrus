@@ -139,6 +139,7 @@ def test_pdf_stops_when_the_time_budget_runs_out(convert_bytes, fixtures, monkey
     result = convert_bytes(data, "long.pdf", ConvertOptions(limits=Limits(max_seconds=40)))
     assert result.document.metadata["pages"] == 1  # always at least one page
     assert any("first 1 of 4 pages" in w and "40 s" in w for w in result.warnings)
+    assert result.stopped_early is True
 
 
 def test_archive_stops_when_the_time_budget_runs_out(convert_bytes, monkeypatch):
@@ -151,6 +152,34 @@ def test_archive_stops_when_the_time_budget_runs_out(convert_bytes, monkeypatch)
     assert "first file" in result.markdown
     assert "second file" not in result.markdown
     assert any("first 1 of 2 files" in w for w in result.warnings)
+    assert result.stopped_early is True
+
+
+def test_normal_conversion_is_not_marked_stopped(convert_bytes, fixtures):
+    assert convert_bytes((fixtures / "sample.pdf").read_bytes(), "s.pdf").stopped_early is False
+
+
+def test_stopped_flag_belongs_to_one_budget_block():
+    from papyrus.utils import deadline
+
+    assert not deadline.stopped()
+    with deadline.budget(10):
+        assert not deadline.stopped()
+        with deadline.budget(5):  # nested: marks the outer conversion
+            deadline.mark_stopped()
+        assert deadline.stopped()
+    assert not deadline.stopped()  # the next conversion starts clean
+    with deadline.budget(0):  # no time limit still resets the flag
+        assert not deadline.stopped()
+
+
+def test_a_stopped_conversion_does_not_leak_into_the_next(convert_bytes, fixtures, monkeypatch):
+    data = (fixtures / "hard" / "two-column.pdf").read_bytes()
+    options = ConvertOptions(limits=Limits(max_seconds=40))
+    monkeypatch.setattr("papyrus.parsers.pdf.expired", lambda: True)
+    assert convert_bytes(data, "long.pdf", options).stopped_early is True
+    monkeypatch.setattr("papyrus.parsers.pdf.expired", lambda: False)
+    assert convert_bytes(data, "long.pdf", options).stopped_early is False
 
 
 def test_zip_bomb_is_refused(convert_bytes):

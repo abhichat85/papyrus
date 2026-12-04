@@ -21,7 +21,7 @@ from papyrus.errors import FileTooLargeError, PapyrusError, ParseError
 from papyrus.ir import SCHEMA_VERSION, Document
 from papyrus.registry import ParserRegistry, default_registry
 from papyrus.renderers.markdown import MarkdownRenderer, utc_now
-from papyrus.utils.deadline import budget
+from papyrus.utils.deadline import budget, stopped
 from papyrus.utils.files import safe_name
 
 # The options that change what a conversion outputs, as the manifest
@@ -60,6 +60,9 @@ class ConversionResult:
     # ISO-8601 UTC to the second; the same value is in the frontmatter.
     converted_at: str = ""
     options: ConvertOptions = field(default_factory=ConvertOptions)
+    # True when the time budget (Limits.max_seconds) cut a PDF or an archive
+    # short. The output is still well formed and a warning says how far it got.
+    stopped_early: bool = False
 
     # ── convenience ──────────────────────────────────────────────
     @property
@@ -180,6 +183,7 @@ class Converter:
         try:
             with budget(options.limits.max_seconds):
                 document = parser.parse(data, filename, detection, options)
+                stopped_early = stopped()
         except PapyrusError:
             raise
         except Exception as exc:  # a parser bug must not look like a user error
@@ -199,6 +203,7 @@ class Converter:
             duration_ms=int((time.perf_counter() - started) * 1000),
             converted_at=converted_at,
             options=options,
+            stopped_early=stopped_early,
         )
 
     def convert(self, path: str | Path, options: ConvertOptions | None = None) -> ConversionResult:

@@ -38,7 +38,7 @@ from papyrus.ir import (
     table,
 )
 from papyrus.parsers.base import BaseParser
-from papyrus.utils.deadline import expired
+from papyrus.utils.deadline import expired, mark_stopped
 from papyrus.utils.tables import split_header, trim
 from papyrus.utils.text import clean, looks_like_heading
 
@@ -87,6 +87,7 @@ class PDFParser(BaseParser):
                         f"Converted the first {len(page_data)} of {total} pages; "
                         f"the time limit of {limits.max_seconds} s was reached."
                     )
+                    mark_stopped()
                     break
                 page_data.append(_read_page(pdf[i], i + 1, options, doc))
             pages = len(page_data)
