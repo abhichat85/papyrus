@@ -38,15 +38,19 @@ export default async function SiteNav({ current }: { current?: Current }) {
         <div className="nav-links">
           <ProductsMenu />
           <Link href="/tools" className="hide-sm" aria-current={mark("tools")}>
+            <Ico name="tools" />
             Tools
           </Link>
           <a href={DOCS_URL} className="optional">
+            <Ico name="docs" />
             Docs
           </a>
           <Link href="/pricing" aria-current={mark("pricing")}>
+            <Ico name="pricing" />
             Pricing
           </Link>
           <a href={BENCHMARK_URL} className="optional">
+            <Ico name="benchmark" />
             Benchmark
           </a>
         </div>

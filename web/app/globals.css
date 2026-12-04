@@ -2350,3 +2350,19 @@ section[data-ground="sunk"] .plate { background: var(--board-sunk); }
    footer's ink edge and sunk ground do the rest. */
 section + .site-footer,
 main:has(> section:last-child) + .site-footer { margin-top: 0; }
+
+/* The nav and the Products menu carry the same marks. On phones the bar
+   has no room for them (below 960px the marks would push it past the
+   viewport), so its links go back to words alone. */
+.nav-links > a,
+.menu-trigger,
+.menu-head,
+.menu-col li a { display: inline-flex; align-items: center; gap: 0.4em; }
+.nav-links > a .ico,
+.menu-trigger .ico { width: 1em; height: 1em; }
+.menu-col li a .ico { width: 1em; height: 1em; color: var(--ink-faint); }
+.menu-col li a:hover .ico { color: var(--ink); }
+@media (max-width: 960px) {
+  .nav-links > a .ico,
+  .menu-trigger .ico { display: none; }
+}

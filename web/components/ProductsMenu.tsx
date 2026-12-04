@@ -2,49 +2,59 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import Ico, { type IconName } from "@/components/Ico";
 import { DOCS_URL } from "@/lib/site";
 
 const COLUMNS = [
   {
     name: "Papyrus Core",
+    icon: "core",
     href: "/core",
     line: "The open-source engine. Runs on your machine.",
     links: [
-      ["Install", "/core#install"],
-      ["MCP server", "/core#surfaces"],
-      ["Self-host", "/core#hosting"],
+      ["Install", "/core#install", "install"],
+      ["MCP server", "/core#surfaces", "mcp"],
+      ["Self-host", "/core#hosting", "hosting"],
     ],
   },
   {
     name: "Papyrus Cloud",
+    icon: "cloud",
     href: "/cloud",
     line: "Papyrus in your browser. Nothing to install.",
     links: [
-      ["Convert a file", "/#convert"],
-      ["Convert a link", "/cloud#link"],
-      ["Free tools", "/tools"],
+      ["Convert a file", "/#convert", "upload"],
+      ["Convert a link", "/cloud#link", "link"],
+      ["Free tools", "/tools", "tools"],
     ],
   },
   {
     name: "Papyrus Dev",
+    icon: "dev",
     href: "/dev",
     line: "The same engine as a hosted API.",
     links: [
-      ["First call", "/dev#call"],
-      ["Limits", "/dev#limits"],
-      ["Request access", "/dev#access"],
+      ["First call", "/dev#call", "curl"],
+      ["Limits", "/dev#limits", "benchmark"],
+      ["Request access", "/dev#access", "key"],
     ],
   },
-] as const;
+] as const satisfies readonly {
+  name: string;
+  icon: IconName;
+  href: string;
+  line: string;
+  links: readonly (readonly [string, string, IconName])[];
+}[];
 
 const SURFACES = [
-  ["CLI", "/core#surfaces"],
-  ["Python", "/core#surfaces"],
-  ["MCP", "/core#surfaces"],
-  ["Docker", "/core#surfaces"],
-  ["HTTP API", "/dev"],
-  ["Docs", DOCS_URL],
-] as const;
+  ["CLI", "/core#surfaces", "cli"],
+  ["Python", "/core#surfaces", "python"],
+  ["MCP", "/core#surfaces", "mcp"],
+  ["Docker", "/core#surfaces", "docker"],
+  ["HTTP API", "/dev", "http"],
+  ["Docs", DOCS_URL, "docs"],
+] as const satisfies readonly (readonly [string, string, IconName])[];
 
 /** The Products menu: a native disclosure, so it works by keyboard and without JavaScript. */
 export default function ProductsMenu() {
@@ -73,6 +83,7 @@ export default function ProductsMenu() {
   return (
     <details className="menu" ref={ref}>
       <summary className="menu-trigger">
+        <Ico name="products" />
         Products
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
           <path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -82,13 +93,15 @@ export default function ProductsMenu() {
         {COLUMNS.map((column) => (
           <div className="menu-col" key={column.name}>
             <Link className="menu-head" href={column.href} onClick={() => ref.current?.removeAttribute("open")}>
+              <Ico name={column.icon} />
               {column.name}
             </Link>
             <p className="menu-line">{column.line}</p>
             <ul>
-              {column.links.map(([label, href]) => (
+              {column.links.map(([label, href, icon]) => (
                 <li key={label}>
                   <Link href={href} onClick={() => ref.current?.removeAttribute("open")}>
+                    <Ico name={icon} />
                     {label}
                   </Link>
                 </li>
@@ -99,9 +112,10 @@ export default function ProductsMenu() {
         <div className="menu-col menu-col--surfaces">
           <p className="menu-head menu-head--plain">Surfaces</p>
           <ul className="menu-surfaces">
-            {SURFACES.map(([label, href]) => (
+            {SURFACES.map(([label, href, icon]) => (
               <li key={label}>
                 <Link href={href} onClick={() => ref.current?.removeAttribute("open")}>
+                  <Ico name={icon} />
                   {label}
                 </Link>
               </li>

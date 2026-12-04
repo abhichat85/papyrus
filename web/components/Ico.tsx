@@ -8,6 +8,7 @@ import {
   Bot,
   BotOff,
   BookOpen,
+  BookText,
   Braces,
   Check,
   Cloud,
@@ -27,12 +28,14 @@ import {
   FileText,
   FileType2,
   FlaskConical,
+  Gauge,
   GitCompare,
   Globe,
   HardDrive,
   Image,
   KeyRound,
   Laptop,
+  LayoutGrid,
   Layers,
   Link2,
   ListTree,
@@ -50,6 +53,7 @@ import {
   Sheet,
   ShieldCheck,
   Table,
+  Tag,
   Terminal,
   Upload,
   UserRound,
@@ -64,6 +68,11 @@ import {
  * meaning, so data files can say `icon: "privacy"` and stay serialisable.
  */
 const ICONS = {
+  // site sections
+  products: LayoutGrid,
+  docs: BookText,
+  pricing: Tag,
+  benchmark: Gauge,
   // products
   core: Cpu,
   cloud: Cloud,
