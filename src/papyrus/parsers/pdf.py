@@ -166,13 +166,14 @@ def _quiet_pymupdf(pymupdf: Any) -> None:
 
 def _read_page(page: Any, number: int, options: ConvertOptions, doc: Document) -> dict[str, Any]:
     tables, table_boxes = _extract_tables(page, doc)
-    lines = _extract_lines(page, number, table_boxes)
+    lines, table_seq = _extract_lines(page, number, table_boxes)
+    tables = [(table_seq[i], block) for i, (_, block) in enumerate(tables)]
     assets = _extract_images(page, number, options, doc) if options.images != "omit" else []
     if not lines and not tables and options.ocr:
         text = _ocr_page(page, doc)
         if text:
             lines = [
-                {"text": t, "size": 0.0, "bold": False, "y": i, "x": 0.0, "page": number}
+                {"text": t, "size": 0.0, "bold": False, "y": i, "x": 0.0, "page": number, "seq": i}
                 for i, t in enumerate(text.splitlines())
                 if t.strip()
             ]
@@ -203,6 +204,10 @@ def _extract_tables(page: Any, doc: Document) -> tuple[list[tuple[float, Block]]
         boxes.append(candidate.bbox)
     return blocks, boxes
 
+
+# A word hyphenated across a line break: rejoined only when the next line
+# starts lowercase, so "COVID-" / "19" and "Anglo-" / "Saxon" stay as set.
+_LINE_HYPHEN = re.compile(r"(\w)-\n([a-z])")
 
 _NUMERIC_LINE = re.compile(r"^[\s\d.,%±+\-−×·()$€£]+$")
 
@@ -247,26 +252,46 @@ def _pdf_header_hint(candidate: Any, rows: list[list[str]]) -> bool | None:
     return None
 
 
-def _extract_lines(page: Any, number: int, table_boxes: list[Any]) -> list[dict[str, Any]]:
-    """Text lines with the font metrics we need for heading inference."""
+def _extract_lines(
+    page: Any, number: int, table_boxes: list[Any]
+) -> tuple[list[dict[str, Any]], list[float]]:
+    """Text lines in reading order, with the font metrics heading inference needs.
+
+    Returns the lines and, for each table box, its position in the same
+    reading order, so a table is emitted where a reader would meet it —
+    which on a two-column page is not where its y coordinate alone says.
+    """
     try:
-        data = page.get_text("dict", sort=True)
-    except TypeError:  # older PyMuPDF without `sort`
         data = page.get_text("dict")
     except Exception:
-        return []
+        return [], [float(i) for i in range(len(table_boxes))]
+
+    width = float(page.rect.width) if getattr(page, "rect", None) is not None else 612.0
+    text_blocks = [
+        part
+        for b in data.get("blocks", [])
+        if b.get("type") == 0 and not _inside(b.get("bbox"), table_boxes)
+        for part in _split_across_gutter(b, width / 2)
+    ]
+    # Table boxes take part in the ordering as stand-ins for the tables.
+    items: list[tuple[str, Any, tuple[float, float, float, float]]] = [
+        ("text", b, tuple(float(v) for v in b["bbox"])) for b in text_blocks
+    ] + [("table", i, tuple(float(v) for v in box)) for i, box in enumerate(table_boxes)]
 
     lines: list[dict[str, Any]] = []
-    for block in data.get("blocks", []):
-        if block.get("type") != 0:  # 0 = text
+    table_seq = [float(i) for i in range(len(table_boxes))]
+    seq = 0
+    for kind, item, _bbox in _reading_order(items, width):
+        if kind == "table":
+            table_seq[item] = seq
+            seq += 1
             continue
-        if _inside(block.get("bbox"), table_boxes):
-            continue
-        for line in block.get("lines", []):
-            spans = [s for s in line.get("spans", []) if (s.get("text") or "").strip()]
+        for line in sorted(item.get("lines", []), key=lambda ln: (ln["bbox"][1], ln["bbox"][0])):
+            raw = line.get("spans", [])
+            spans = [s for s in raw if (s.get("text") or "").strip()]
             if not spans:
                 continue
-            text = clean("".join(s["text"] for s in spans))
+            text = clean(_join_spans(raw))
             if not text:
                 continue
             sizes = [float(s.get("size", 0)) for s in spans]
@@ -280,9 +305,91 @@ def _extract_lines(page: Any, number: int, table_boxes: list[Any]) -> list[dict[
                     "x": round(float(bbox[0]), 1),
                     "page": number,
                     "height": float(bbox[3]) - float(bbox[1]),
+                    "seq": seq,
                 }
             )
-    return lines
+            seq += 1
+    return lines, table_seq
+
+
+def _split_across_gutter(block: dict[str, Any], mid: float) -> list[dict[str, Any]]:
+    """Split a block whose lines sit in two columns into one block per column.
+
+    PDF text extraction sometimes groups side-by-side column lines into a
+    single block. When every line is clearly on one side of the gutter and
+    both sides have lines, the block is really two.
+    """
+    lines = block.get("lines", [])
+    left = [ln for ln in lines if float(ln["bbox"][2]) <= mid + 8]
+    right = [ln for ln in lines if float(ln["bbox"][0]) >= mid - 8]
+    if not left or not right or len(left) + len(right) != len(lines):
+        return [block]
+
+    def part(group: list[dict[str, Any]]) -> dict[str, Any]:
+        boxes = [ln["bbox"] for ln in group]
+        bbox = (
+            min(b[0] for b in boxes),
+            min(b[1] for b in boxes),
+            max(b[2] for b in boxes),
+            max(b[3] for b in boxes),
+        )
+        return {**block, "lines": group, "bbox": bbox}
+
+    return [part(left), part(right)]
+
+
+def _join_spans(spans: list[dict[str, Any]]) -> str:
+    """A line's text from all of its spans, spaces included.
+
+    Many PDFs set each space as its own span, and some set no space at all,
+    only a gap between words. Both must come out as a space.
+    """
+    out = ""
+    previous: dict[str, Any] | None = None
+    for span in spans:
+        text = span.get("text") or ""
+        if previous is not None and out and text and not out[-1].isspace() and not text[0].isspace():
+            gap = float(span.get("bbox", (0, 0, 0, 0))[0]) - float(previous.get("bbox", (0, 0, 0, 0))[2])
+            if gap > 0.2 * float(span.get("size", 10) or 10):
+                out += " "
+        out += text
+        previous = span
+    return out
+
+
+def _reading_order(items: list[Any], width: float) -> list[Any]:
+    """Order a page's blocks the way a reader takes them.
+
+    Top to bottom, except on a two-column page, where each run of column
+    blocks is read left column first, then right. A block spanning both
+    columns (a title, a wide figure, a full-width table) closes the run.
+    """
+    by_y = sorted(items, key=lambda it: (round(it[2][1], 1), it[2][0]))
+    mid = width / 2
+
+    def side(bbox: tuple[float, float, float, float]) -> str:
+        if bbox[2] <= mid + 8:
+            return "left"
+        if bbox[0] >= mid - 8:
+            return "right"
+        return "span"
+
+    sides = [side(it[2]) for it in by_y]
+    if sides.count("left") < 2 or sides.count("right") < 2:
+        return by_y
+
+    ordered: list[Any] = []
+    left: list[Any] = []
+    right: list[Any] = []
+    for item, where in zip(by_y, sides, strict=True):
+        if where == "span":
+            ordered += left + right + [item]
+            left, right = [], []
+        elif where == "left":
+            left.append(item)
+        else:
+            right.append(item)
+    return ordered + left + right
 
 
 def _is_bold(span: dict[str, Any]) -> bool:
@@ -473,7 +580,9 @@ def _blocks_for_page(
 
     def flush_text() -> None:
         if buffer:
-            blocks.append(paragraph(" ".join(buffer), page=number))
+            # "representa-" / "tion" across a line break is one word.
+            text = _LINE_HYPHEN.sub(r"\1\2", "\n".join(buffer)).replace("\n", " ")
+            blocks.append(paragraph(text, page=number))
             buffer.clear()
 
     def flush_list() -> None:
@@ -482,21 +591,21 @@ def _blocks_for_page(
             blocks.append(list_block(bullets, ordered=ordered, page=number))
             bullets = []
 
-    def emit_tables_above(y: float) -> None:
-        """Place any table that sits above this line before the line itself.
+    def emit_tables_above(position: float) -> None:
+        """Place any table that comes before this line in reading order.
 
         Text and tables are extracted in two separate passes, so without
         this the table would be appended after the whole page — landing
         under the section that follows it rather than inside its own.
         """
-        while pending_tables and pending_tables[0][0] <= y:
+        while pending_tables and pending_tables[0][0] <= position:
             flush_text()
             flush_list()
             blocks.append(pending_tables.pop(0)[1])
 
     for line in lines:
         text = line["text"]
-        emit_tables_above(line["y"])
+        emit_tables_above(line.get("seq", line["y"]))
 
         bullet = _BULLET_LINE.match(text)
         number_match = _NUMBER_LINE.match(text)

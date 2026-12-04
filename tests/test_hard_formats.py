@@ -404,3 +404,104 @@ def test_uneven_stacks_are_left_alone():
 
     rows = [["Layer", "Cost"], ["Self-Attention\nRecurrent", "O(1)\nO(n)\nO(log n)"]]
     assert _unstack_rows(rows) == rows
+
+
+# ── found by the benchmark against MarkItDown and Docling (bench/) ──
+
+
+def _pdf_bytes(build) -> bytes:
+    import pymupdf
+
+    doc = pymupdf.open()
+    build(doc.new_page())
+    return doc.tobytes()
+
+
+def test_spaces_that_are_their_own_spans_are_kept():
+    # BERT (arXiv 1810.04805) sets each space as its own span. Dropping
+    # whitespace-only spans ran every word together: "Weintroduceanew".
+    from papyrus import convert_bytes
+
+    def build(page):
+        x = 72
+        for word in ["We", "introduce", "a", "new", "language", "model."]:
+            page.insert_text((x, 100), word, fontsize=11, fontname="helv")
+            x += pymupdf_width(word, 11)
+            page.insert_text((x, 100), " ", fontsize=11, fontname="tiro")
+            x += 3.5
+
+    markdown = convert_bytes(_pdf_bytes(build), "spans.pdf").markdown
+    assert "We introduce a new language model." in markdown
+
+
+def pymupdf_width(text: str, size: float) -> float:
+    import pymupdf
+
+    return pymupdf.get_text_length(text, fontname="helv", fontsize=size)
+
+
+def test_multi_paragraph_columns_read_left_column_first():
+    # Real papers have several blocks per column; sorting blocks top to
+    # bottom across the page alternated between the columns.
+    from papyrus import convert_bytes
+
+    def build(page):
+        page.insert_text((72, 60), "A Paper Title Across Both Columns", fontsize=16, fontname="hebo")
+        for i, y in enumerate((120, 260, 400)):
+            left = f"Left paragraph {i + 1} sits in the first column and ends here."
+            right = f"Right paragraph {i + 1} sits in the second column and ends here."
+            page.insert_textbox((72, y, 290, y + 110), left, fontsize=10)
+            page.insert_textbox((320, y + 20, 540, y + 130), right, fontsize=10)
+
+    markdown = convert_bytes(_pdf_bytes(build), "columns.pdf").markdown
+    order = [markdown.index(f"{side} paragraph {i}") for side in ("Left", "Right") for i in (1, 2, 3)]
+    assert order == sorted(order), markdown
+
+
+def test_words_broken_across_lines_are_rejoined():
+    from papyrus import convert_bytes
+
+    def build(page):
+        page.insert_text((72, 100), "We introduce a new language representa-", fontsize=11)
+        page.insert_text((72, 114), "tion model called the reader.", fontsize=11)
+
+    markdown = convert_bytes(_pdf_bytes(build), "hyphen.pdf").markdown
+    assert "language representation model" in markdown
+
+
+def test_word_tracked_insertions_and_content_controls_are_read():
+    # Apache POI form_footnotes.docx keeps its form text inside tracked
+    # insertions (<w:ins>); only direct runs were read, so it vanished.
+    import io
+
+    import docx
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+
+    from papyrus import convert_bytes
+
+    document = docx.Document()
+    paragraph = document.add_paragraph("Kept before. ")
+    paragraph._p.append(
+        parse_xml(
+            f"<w:ins {nsdecls('w')} w:id='1' w:author='a'>"
+            "<w:r><w:t xml:space='preserve'>Inserted text. </w:t></w:r></w:ins>"
+        )
+    )
+    paragraph._p.append(
+        parse_xml(
+            f"<w:del {nsdecls('w')} w:id='2' w:author='a'>"
+            "<w:r><w:delText>Deleted text.</w:delText></w:r></w:del>"
+        )
+    )
+    paragraph._p.append(
+        parse_xml(
+            f"<w:sdt {nsdecls('w')}><w:sdtContent><w:r><w:t>Control text.</w:t></w:r></w:sdtContent></w:sdt>"
+        )
+    )
+    buffer = io.BytesIO()
+    document.save(buffer)
+
+    markdown = convert_bytes(buffer.getvalue(), "tracked.docx").markdown
+    assert "Kept before. Inserted text. Control text." in markdown
+    assert "Deleted text" not in markdown

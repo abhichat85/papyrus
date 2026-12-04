@@ -145,18 +145,37 @@ def _iter_body(source: Any) -> list[Any]:
     return out
 
 
+# Inline wrappers whose runs are part of the text a reader sees: tracked
+# insertions, content controls, simple fields, smart tags and custom XML.
+# Deletions (w:del, w:moveFrom) are what the document no longer says.
+_DOCX_INLINE_WRAPPERS = {
+    f"{W_NS}{name}"
+    for name in ("ins", "moveTo", "sdt", "sdtContent", "fldSimple", "smartTag", "customXml", "dir", "bdo")
+}
+
+
 def _docx_paragraph_text(para: Any) -> str:
-    """Runs → inline Markdown, with hyperlinks preserved."""
+    """Runs → inline Markdown, with hyperlinks preserved.
+
+    Reads the paragraph as it reads with tracked changes accepted: runs
+    inside insertions and content controls count, deletions do not.
+    """
     parts: list[str] = []
-    for child in para._p.iterchildren():
-        tag = child.tag
-        if tag == f"{W_NS}hyperlink":
-            label = clean("".join(n.text or "" for n in child.iter(f"{W_NS}t")))
-            target = _hyperlink_target(para, child)
-            if label:
-                parts.append(f"[{label}]({target})" if target else label)
-        elif tag == f"{W_NS}r":
-            parts.append(_run_text(child))
+
+    def walk(node: Any) -> None:
+        for child in node.iterchildren():
+            tag = child.tag
+            if tag == f"{W_NS}hyperlink":
+                label = clean("".join(n.text or "" for n in child.iter(f"{W_NS}t")))
+                target = _hyperlink_target(para, child)
+                if label:
+                    parts.append(f"[{label}]({target})" if target else label)
+            elif tag == f"{W_NS}r":
+                parts.append(_run_text(child))
+            elif tag in _DOCX_INLINE_WRAPPERS:
+                walk(child)
+
+    walk(para._p)
     text = "".join(parts)
     return clean(text) if text.strip() else ""
 
