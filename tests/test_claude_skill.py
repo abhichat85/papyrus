@@ -73,6 +73,33 @@ def test_ocr_guidance_names_the_mcp_argument_and_the_cli_flag():
     assert "--ocr" in (SKILL_DIR / "README.md").read_text()
 
 
+def _stub_run(monkeypatch):
+    from papyrus.mcp import server
+
+    calls = []
+
+    class Stub:
+        def run(self, transport):
+            calls.append(transport)
+
+    monkeypatch.setattr(server, "build_server", lambda: Stub())
+    return server, calls
+
+
+def test_papyrus_mcp_no_args_starts_the_server(monkeypatch):
+    server, calls = _stub_run(monkeypatch)
+    server.main([])
+    assert calls == ["stdio"]
+
+
+def test_papyrus_mcp_ignores_unknown_args_with_a_stderr_note(monkeypatch, capsys):
+    server, calls = _stub_run(monkeypatch)
+    server.main(["--bogus", "x"])
+    out = capsys.readouterr()
+    assert calls == ["stdio"]
+    assert out.out == "" and "--bogus" in out.err
+
+
 def test_papyrus_mcp_help_exits_without_serving():
     from papyrus.mcp.server import main
 

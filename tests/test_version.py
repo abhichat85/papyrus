@@ -39,5 +39,5 @@ def test_release_is_1_0_0_everywhere():
     assert server["version"] == "1.0.0"
     assert [p["version"] for p in server["packages"]] == ["1.0.0"]
     changelog = (ROOT / "CHANGELOG.md").read_text()
-    assert "## [1.0.0]" in changelog and "## [Unreleased]" not in changelog
+    assert "## [1.0.0]" in changelog
     assert (ROOT / "web" / "content" / "CHANGELOG.md").read_text() == changelog

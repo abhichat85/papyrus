@@ -22,6 +22,7 @@ large fraction of the model's window and crowd out the actual task. So:
 from __future__ import annotations
 
 import json
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -358,7 +359,11 @@ def main(argv: list[str] | None = None) -> None:
         description="Papyrus MCP server. Speaks MCP over stdio; add it to an MCP host "
         "rather than running it by hand.",
     )
-    parser.parse_args(argv)
+    # Unknown flags are ignored, not fatal: a host or wrapper may pass extras, and
+    # exiting 2 would stop the server starting. stdout carries MCP, so note on stderr.
+    _, unknown = parser.parse_known_args(argv)
+    if unknown:
+        print(f"papyrus-mcp: ignoring unknown arguments: {' '.join(unknown)}", file=sys.stderr)
     build_server().run(transport="stdio")
 
 

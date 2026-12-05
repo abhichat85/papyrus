@@ -1,4 +1,5 @@
-# After a release: install papyrus-engine 1.0.0 from PyPI into a fresh
+# After a release: install papyrus-engine (the release tag's version, or the
+# `version` input; 1.0.0 by default) from PyPI into a fresh
 # venv and check that the published package works. Runs when a GitHub
 # release is published, or by hand (Actions -> PyPI smoke -> Run workflow).
 #
@@ -10,22 +11,31 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "papyrus-engine version to test"
+        default: "1.0.0"
+        required: true
 
 permissions:
   contents: read
-
-env:
-  VERSION: "1.0.0"
 
 jobs:
   smoke:
     name: Install from PyPI and convert
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      INPUT_VERSION: ${{ inputs.version }}
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Work out the version
+        run: |
+          version="${INPUT_VERSION:-${TAG#v}}"
+          case "$version" in [0-9]*) ;; *) echo "bad version '${version}'"; exit 1 ;; esac
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
       - name: Wait for PyPI to serve the version
         run: |
           for i in $(seq 1 30); do
@@ -35,8 +45,14 @@ jobs:
           echo "PyPI has not published papyrus-engine ${VERSION} yet"; exit 1
       - name: Install into a fresh venv
         run: |
+          # The JSON API can answer before the simple index or CDN does, so retry.
           python -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --no-cache-dir "papyrus-engine==${VERSION}"
+          for i in $(seq 1 8); do
+            "$RUNNER_TEMP/venv/bin/pip" install --no-cache-dir "papyrus-engine==${VERSION}" && exit 0
+            echo "install attempt ${i} failed; retrying in 30s"
+            sleep 30
+          done
+          echo "could not install papyrus-engine==${VERSION}"; exit 1
       - name: papyrus --version
         run: |
           out="$("$RUNNER_TEMP/venv/bin/papyrus" --version)"
