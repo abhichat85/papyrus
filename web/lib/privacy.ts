@@ -1,0 +1,207 @@
+/**
+ * The words of /privacy and /terms, as data. The pages render these
+ * sections and the tests read the same text, so a statement that drifts
+ * from the code fails a test rather than waiting for someone to notice.
+ * docs/privacy-evidence.md lists each privacy statement beside the code or
+ * setting that proves it.
+ */
+
+import { EVENTS, EVENT_NAMES, type EventName } from "./analytics";
+import type { IconName } from "../components/Ico";
+import { LINK_CACHE_HOURS } from "./server/convert-link";
+
+export const LAST_UPDATED = "5 December 2026";
+
+export type LegalSection = {
+  id: string;
+  rail: string;
+  icon: IconName;
+  title: string;
+  paragraphs: string[];
+  /** A list after the paragraphs: a lead and its text. */
+  items?: { lead: string; text: string }[];
+  after?: string[];
+};
+
+const EVENT_NOTES: Record<EventName, string> = {
+  file_converted: "a file was converted in the converter",
+  url_converted: "a public link was converted on its own page",
+  copied_for_ai: "Markdown was copied out of the converter or a link page",
+  share_created: "a before-and-after share link was built",
+  tool_used: "a free tool was opened, once per page view",
+  sponsor_clicked: "a sponsor link was followed",
+};
+
+export const PROPERTY_NOTES: Record<string, string> = {
+  format: "the detected file format, such as pdf",
+  size: "a size band (under 100 KB, 100 KB to 1 MB, 1 to 5 MB, over 5 MB), never the exact size",
+  domain: "the website the link points to, such as arxiv.org, without the rest of the address",
+  view: "which screen showed the result",
+  source: "whether the copy came from the converter or a link page",
+  slug: "which tool, such as merge-pdf",
+  sponsor: "the sponsor's name",
+  slot: "where on the site the sponsor link sat",
+};
+
+export const PRIVACY_SECTIONS: LegalSection[] = [
+  {
+    id: "short",
+    rail: "In short",
+    icon: "privacy",
+    title: "What Papyrus Cloud keeps, and what it does not.",
+    paragraphs: [
+      "Papyrus Cloud converts the files you give it and does not keep them. This page lists the few things the site does record, and each statement names the code or setting that makes it true. The same list, with file names, is in docs/privacy-evidence.md in the repository.",
+      "Papyrus Cloud is the website. Behind it, a Papyrus engine does the converting. There is no LLM anywhere in the conversion path, so your document is never sent to a language model.",
+    ],
+  },
+  {
+    id: "uploads",
+    rail: "Uploads",
+    icon: "upload",
+    title: "Your uploads are held in memory, converted and discarded.",
+    paragraphs: [
+      "When you drop a file, the Papyrus Cloud server reads it into memory and passes it to the Papyrus engine, which converts it in memory and sends the result back. Then both let go of it. The engine has no database and the service it runs on has no disk volume, so uploads are never stored.",
+      "One detail for the careful reader. The engine's web framework can buffer a large upload in the container's temporary scratch space while the file arrives. That space is not a volume, is not kept between requests, and goes when the container does.",
+      "To keep the number of conversions per minute fair, the Papyrus Cloud server passes your network address to the engine. The engine counts it in its own memory and does not write it to its log.",
+      "The Download all button and the agent package are built in your browser, from results already on your screen. Nothing is uploaded to make them.",
+    ],
+  },
+  {
+    id: "links",
+    rail: "Public links",
+    icon: "link",
+    title: `A converted public link is cached for ${LINK_CACHE_HOURS} hours.`,
+    paragraphs: [
+      `When you put the site in front of a public link, Papyrus Cloud fetches that document and converts it. The converted result is cached for ${LINK_CACHE_HOURS} hours, keyed by the link, so a link shared widely converts once. Failures are never cached.`,
+      `The converted result is treated as fresh for ${LINK_CACHE_HOURS} hours and served from the cache. The next request after that converts it again. A stale entry is not deleted at that moment: it may stay in the hosting provider's cache storage until the provider evicts it.`,
+      "The address of a link you convert appears in Vercel's request logs, as any address does.",
+      "This applies only to links. Uploaded files never pass through the link cache. The site refuses links to private addresses, so it cannot be used to fetch anything that is not on the public internet.",
+    ],
+  },
+  {
+    id: "share",
+    rail: "Share links",
+    icon: "share",
+    title: "A share link carries its excerpt inside the address.",
+    paragraphs: [
+      "A share link holds a short excerpt of a conversion: the file name (first 60 characters), the format, the title, a one-line headline, and a few lines before and after. It is compressed into the link itself. We keep no database record or file copy of it.",
+      "Because the link contains the excerpt, the excerpt appears in the hosting provider's (Vercel's) request logs when the link is created and again whenever it is opened, as any address does. The link does not expire, and we have no record to delete. Anyone who has the link can read the excerpt, so share it as you would share the text.",
+    ],
+  },
+  {
+    id: "analytics",
+    rail: "Analytics",
+    icon: "status",
+    title: "Page views, plus six counted events.",
+    paragraphs: [
+      "The site uses Vercel Web Analytics for page views. Vercel documents it as cookieless, so the site shows no cookie banner. On top of that, the site sends the custom events below. Each carries the properties listed and nothing else: never a file name, never any of a file's content.",
+      "The events are about what was converted and how large, not who converted it. They do not record how long a conversion took or whether it succeeded.",
+    ],
+    items: EVENT_NAMES.map((name) => ({
+      lead: name,
+      text: `${EVENT_NOTES[name]}. Carries ${EVENTS[name]
+        .map((property) => `${property} (${PROPERTY_NOTES[property]})`)
+        .join("; ")}.`,
+    })),
+  },
+  {
+    id: "logs",
+    rail: "Server logs",
+    icon: "docs",
+    title: "One log line per conversion, with numbers only.",
+    paragraphs: [
+      "For each upload, the Papyrus Cloud server writes one log line: the size in bytes, the engine's status code, and three timings in milliseconds (reading the upload, the engine's time, and relaying the answer). It never logs file names or content.",
+      "The engine application writes one log line per request: the method, the path, the status code, the duration and a request ID. The ID is how we match a report from you to a line in the log. The line carries no file name, because the file name travels in the request body and not in the path. The server software in front of it also writes its own access line, which shows the address of the connecting proxy.",
+      "Vercel and Google Cloud, which host the site and the engine, keep their own infrastructure logs under their own policies.",
+    ],
+  },
+  {
+    id: "local",
+    rail: "On your machine",
+    icon: "local",
+    title: "Run all of it yourself.",
+    paragraphs: [
+      "Papyrus Core is the open-source engine, and the site is in the same repository. With Docker installed, run docker compose up in the repository and open http://localhost:3473. Both the site and the engine then run on your machine, and no document leaves it.",
+    ],
+  },
+  {
+    id: "accounts",
+    rail: "Papyrus Dev accounts",
+    icon: "key",
+    title: "Papyrus Dev accounts, once Papyrus Dev opens.",
+    paragraphs: [
+      "This section applies once Papyrus Dev opens accounts. It does not describe anything the site collects today. Until then, requesting beta access opens a public GitHub issue, so anything you write there is public.",
+      "When accounts exist, a Papyrus Dev account will hold:",
+    ],
+    items: [
+      { lead: "Email", text: "to sign you in and to reach you about your account." },
+      { lead: "Sign-in identity", text: "the identifier your sign-in provider gives us, such as a GitHub or Google account ID." },
+      { lead: "API keys, hashed", text: "we keep a one-way hash of each key and show the key itself once, so we cannot read it back." },
+      { lead: "Usage numbers", text: "pages converted per month, to apply the plan's limit. Not file names or content." },
+      { lead: "The access form", text: "the \"Need more?\" form sends your email and the volume you expect, so we can reply." },
+    ],
+    after: [
+      "You will be able to delete your account, which removes the email, identity, keys and usage records. Documents sent through Papyrus Dev are handled as uploads above: held in memory, converted and discarded.",
+    ],
+  },
+];
+
+export const TERMS_SECTIONS: LegalSection[] = [
+  {
+    id: "use",
+    rail: "Acceptable use",
+    icon: "check",
+    title: "Use it for lawful work, within the limits.",
+    paragraphs: ["When you use Papyrus Cloud, you agree not to:"],
+    items: [
+      { lead: "Upload unlawful content", text: "or content you have no right to process." },
+      { lead: "Get around the limits", text: "such as the size, page and rate limits, with many addresses or scripts built to evade them." },
+      { lead: "Fetch private addresses", text: "or try to make the link feature reach addresses that are not on the public internet, including internal networks and cloud metadata services." },
+      { lead: "Attack the service", text: "or probe it for weaknesses other than through responsible disclosure through private vulnerability reporting (see /security)." },
+    ],
+    after: ["We may block traffic that breaks these rules."],
+  },
+  {
+    id: "service",
+    rail: "As provided",
+    icon: "hosting",
+    title: "The service is provided as it is.",
+    paragraphs: [
+      "Papyrus Cloud is free and comes with no warranty of any kind. A conversion can miss a table, mis-order a column or fail on a damaged file, and the service can be slow or down. Check the output before you rely on it for anything that matters.",
+      "To the extent the law allows, Einstein Labs is not liable for loss that comes from using the service. You keep every right you had in your documents and in the Markdown made from them.",
+    ],
+  },
+  {
+    id: "limits",
+    rail: "Limits",
+    icon: "size",
+    title: "Limits may change.",
+    paragraphs: [
+      "The hosted limits today are 4 MB per file and the first 40 pages of a document, with a per-minute rate limit for each visitor. They exist to keep the service free and available, and we may raise, lower or add limits at any time. The current figures are on the pricing page.",
+      "We may also change or end any part of the service, and we may update these terms. The date at the top shows the last change.",
+    ],
+  },
+  {
+    id: "license",
+    rail: "Open source",
+    icon: "license",
+    title: "The code is open source.",
+    paragraphs: [
+      "The Papyrus code, including the engine and this site, is licensed under Apache-2.0, and that license, not these terms, governs your use of the code. PDF support uses PyMuPDF, which is licensed under AGPL-3.0. These terms cover the hosted service only.",
+    ],
+  },
+];
+
+function textOf(sections: LegalSection[]): string {
+  return sections
+    .flatMap((section) => [
+      section.title,
+      ...section.paragraphs,
+      ...(section.items ?? []).map((item) => `${item.lead} ${item.text}`),
+      ...(section.after ?? []),
+    ])
+    .join("\n");
+}
+
+export const PRIVACY_TEXT = textOf(PRIVACY_SECTIONS);
+export const TERMS_TEXT = textOf(TERMS_SECTIONS);

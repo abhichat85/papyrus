@@ -111,7 +111,7 @@ export default function DevPage() {
             { label: "Document IR", note: "headings, tables, lists, pages", face: "grooves", wood: true },
             { label: "JSON response", note: "Markdown, chunks, IR", face: "json" },
           ]}
-          caption="POST /v1/convert · nothing stored"
+          caption="POST /v1/convert · uploads never stored"
           surfaces={[
             { label: "curl", href: "#curl", icon: "curl" },
             { label: "TypeScript", href: "#typescript", icon: "typescript" },

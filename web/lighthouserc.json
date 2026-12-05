@@ -1,0 +1,32 @@
+{
+  "ci": {
+    "collect": {
+      "startServerCommand": "npx next start -p 3492",
+      "startServerReadyPattern": "Ready",
+      "url": [
+        "http://127.0.0.1:3492/",
+        "http://127.0.0.1:3492/convert",
+        "http://127.0.0.1:3492/core",
+        "http://127.0.0.1:3492/pricing",
+        "http://127.0.0.1:3492/tools",
+        "http://127.0.0.1:3492/benchmark",
+        "http://127.0.0.1:3492/privacy"
+      ],
+      "numberOfRuns": 1,
+      "settings": {
+        "formFactor": "mobile",
+        "onlyCategories": ["accessibility", "seo", "best-practices", "performance"]
+      }
+    },
+    "assert": {
+      "assertions": {
+        "categories:accessibility": ["error", { "minScore": 0.95 }],
+        "categories:seo": ["error", { "minScore": 0.95 }]
+      }
+    },
+    "upload": {
+      "target": "filesystem",
+      "outputDir": ".lighthouseci/reports"
+    }
+  }
+}

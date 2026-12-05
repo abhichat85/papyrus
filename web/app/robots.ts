@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
-
-const BASE = (process.env.SITE_URL ?? "https://papyrus-web.vercel.app").replace(/\/$/, "");
+import { SITE_URL as BASE } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
   // Share pages carry other people's excerpts in their URLs; keep them out of search.

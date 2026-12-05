@@ -75,11 +75,11 @@ export default async function SharedCard({ params }: Params) {
           <div className="compare">
             <div>
               <h3>Text extraction</h3>
-              <pre className="loss">{payload.b.join("\n") || "(returned nothing)"}</pre>
+              <pre tabIndex={0} className="loss">{payload.b.join("\n") || "(returned nothing)"}</pre>
             </div>
             <div>
               <h3>Papyrus</h3>
-              <pre>
+              <pre tabIndex={0}>
                 {after.map((line, index) => (
                   <span key={index} className={line.kind}>
                     {line.text}

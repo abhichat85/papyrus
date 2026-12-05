@@ -1,10 +1,12 @@
 import Link from "next/link";
 import CardModel from "@/components/CardModel";
+import CopyButton from "@/components/CopyButton";
 import Converter from "@/components/Converter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
 import StageObject from "@/components/StageObject";
 import GithubMark from "@/components/GithubMark";
+import { AGENT_PROMPT } from "@/lib/install";
 import Ico, { type IconName } from "@/components/Ico";
 
 const FORMATS: [string, IconName, string][] = [
@@ -74,6 +76,15 @@ export default function Home() {
             <li><Ico name="noLlm" />No LLM in the path</li>
             <li><Ico name="local" />Runs on your machine</li>
           </ul>
+          <div className="hero-agent">
+            <CopyButton
+              text={AGENT_PROMPT}
+              label="Set up with your coding agent"
+              icon="agents"
+              copied="Prompt copied — paste it to your agent"
+              className="btn btn--ghost btn--small"
+            />
+          </div>
         </div>
 
         <div className="hero-model">
@@ -93,7 +104,7 @@ export default function Home() {
               <Ico name="cloud" />
               Papyrus Cloud
             </span>
-            <span className="trio-line">This converter, the link trick and free tools. In your browser, nothing stored.</span>
+            <span className="trio-line">This converter, the link trick and free tools, in your browser. Uploads are never stored.</span>
             <span className="trio-go">
               Use it free
               <Ico name="next" />
@@ -153,7 +164,7 @@ export default function Home() {
                   Install
                 </span>
               </div>
-              <pre>
+              <pre tabIndex={0}>
 <span className="cm"># Claude Code</span>{`
 claude mcp add papyrus -- papyrus-mcp
 
@@ -198,7 +209,7 @@ claude mcp add papyrus -- papyrus-mcp
                   <Ico name="flatText" />
                   Extracted text
                 </h3>
-                <pre className="loss">
+                <pre tabIndex={0} className="loss">
 {`Annual Report 2025 | Confidential      `}<s>← on every page</s>{`
 
 Executive Summary                       `}<s>← was a heading</s>{`
@@ -217,7 +228,7 @@ EBITDA 0.9M 2.1M                        `}<s>← was a table</s>{`
                   <Ico name="structure" />
                   Papyrus
                 </h3>
-                <pre>
+                <pre tabIndex={0}>
 <span className="fm">{`---
 source: {filename: report.pdf, sha256: 9f2a…}
 document: {pages: 48, author: Finance}
@@ -324,7 +335,7 @@ conservative plan set at the start of the period.
                   Command line
                 </span>
                 </div>
-                <pre>
+                <pre tabIndex={0}>
 <span className="cm"># one file, or a whole tree</span>{`
 `}<span className="kw">papyrus</span>{` convert report.pdf
 `}<span className="kw">papyrus</span>{` convert docs/ -o out/ -r
@@ -344,7 +355,7 @@ conservative plan set at the start of the period.
                   Python
                 </span>
                 </div>
-                <pre>
+                <pre tabIndex={0}>
 <span className="kw">from</span>{` papyrus `}<span className="kw">import</span>{` convert, ConvertOptions
 
 result = convert(
@@ -366,7 +377,7 @@ result.write(`}<span className="st">&quot;out/&quot;</span>{`)      `}<span clas
                   HTTP
                 </span>
                 </div>
-                <pre>
+                <pre tabIndex={0}>
 <span className="kw">papyrus</span>{` serve --port 8787
 
 curl -F file=@report.pdf \\
@@ -387,7 +398,7 @@ curl -F file=@report.pdf \\
                   MCP
                 </span>
                 </div>
-                <pre>
+                <pre tabIndex={0}>
 <span className="kw">claude</span>{` mcp add papyrus -- papyrus-mcp
 
 `}<span className="cm"># then, in the conversation:</span>{`
@@ -501,8 +512,7 @@ curl -F file=@report.pdf \\
                   What happens to my documents?
                 </h3>
                 <p>
-                  Nothing is written to disk and nothing is retained. The hosted demo converts in
-                  memory and discards; run the container and the file never leaves your network at
+                  Uploads are never stored. The hosted demo converts in memory and discards; run the container and the file never leaves your network at
                   all. Even share links carry their excerpt inside the URL rather than a database.
                 </p>
               </div>

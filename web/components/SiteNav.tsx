@@ -4,7 +4,7 @@ import Ico from "@/components/Ico";
 import ProductsMenu from "@/components/ProductsMenu";
 import { BENCHMARK_URL, CONVERT_HREF, DOCS_URL, GITHUB } from "@/lib/site";
 
-type Current = "core" | "cloud" | "dev" | "tools" | "pricing";
+type Current = "core" | "cloud" | "dev" | "tools" | "pricing" | "convert";
 
 /** GitHub stars, cached for an hour. Hidden while there are none to show. */
 async function stars(): Promise<number | null> {
@@ -60,7 +60,7 @@ export default async function SiteNav({ current }: { current?: Current }) {
             <span className="optional">GitHub</span>
             {count ? <span className="gh-count">{compact(count)}</span> : null}
           </a>
-          <Link className="btn btn--small nav-convert" href={CONVERT_HREF}>
+          <Link className="btn btn--small nav-convert" href={CONVERT_HREF} aria-current={mark("convert")}>
             <Ico name="upload" />
             <span className="nav-convert-long">Convert a file</span>
             <span className="nav-convert-short">Convert</span>

@@ -26,12 +26,90 @@ jobs:
       - name: Install
         run: uv pip install --system -e ".[api,dev,mcp]"
       - name: Lint
-        run: ruff check src tests scripts api bench
+        run: ruff check src tests scripts bench examples
       - name: Format check
-        run: ruff format --check src tests scripts api bench
+        run: ruff format --check src tests scripts bench examples
       - name: Test
         # Fixtures are generated, not committed — conftest builds them.
         run: pytest -q
+      - name: README formats table is current
+        if: matrix.python == '3.12'
+        run: python scripts/render_formats_table.py --check
+      - name: README commands
+        # Every command the README shows, run against the fixtures.
+        if: matrix.python == '3.12'
+        run: bash scripts/readme_commands.sh
+
+  package:
+    name: Package (wheel smoke test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Install the wheel into a fresh venv
+        run: |
+          uv venv "$RUNNER_TEMP/smoke"
+          uv pip install --python "$RUNNER_TEMP/smoke/bin/python" dist/*.whl
+      - name: Generate the fixture
+        # The fixture is generated, not committed. make_fixtures.py needs
+        # python-docx and friends, which the venv already has.
+        run: $RUNNER_TEMP/smoke/bin/python tests/make_fixtures.py
+      - name: Smoke test from outside the source tree
+        # cwd is a scratch dir, so src/ cannot be imported by accident.
+        run: |
+          set -euo pipefail
+          SMOKE="$RUNNER_TEMP/smoke/bin"
+          FIXTURE="$GITHUB_WORKSPACE/tests/fixtures/sample.docx"
+          EXPECTED=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          mkdir "$RUNNER_TEMP/run" && cd "$RUNNER_TEMP/run"
+          test "$("$SMOKE/papyrus" --version)" = "papyrus $EXPECTED"
+          "$SMOKE/papyrus" convert "$FIXTURE" -o out/
+          test -s out/sample.md
+          "$SMOKE/python" -c "import papyrus.formats as f; assert f.support_matrix()"
+          # papyrus-mcp has no --help: it serves stdio. With stdin closed it
+          # starts, finds EOF and exits 0, which proves the entry point.
+          timeout 30 "$SMOKE/papyrus-mcp" </dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  examples:
+    name: Examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install
+        run: uv pip install --system -e ".[api,dev,mcp]"
+      - name: Generate fixtures
+        run: python tests/make_fixtures.py
+      - name: Python and MCP examples
+        run: pytest tests/test_examples.py -q -rs
+      - name: HTTP example against papyrus serve
+        run: |
+          papyrus serve --port 8787 &
+          for _ in $(seq 1 30); do
+            curl -fs http://127.0.0.1:8787/health && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8787/health || { echo "papyrus serve never came up"; exit 1; }
+          PAPYRUS_API=http://127.0.0.1:8787 node --experimental-strip-types examples/http_api.ts tests/fixtures/sample.pdf
 
   web:
     name: Web
@@ -53,3 +131,111 @@ jobs:
       - run: npm run build
         env:
           PAPYRUS_API_URL: http://127.0.0.1:8787
+
+  e2e:
+    name: Web e2e (Chromium, WebKit iPhone 13)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      # Builds and starts the site itself (playwright.config.ts webServer);
+      # /api/convert is mocked, so no engine runs.
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            web/playwright-report/
+            web/test-results/
+          retention-days: 7
+
+  lighthouse:
+    name: Lighthouse (accessibility, SEO >= 0.95)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          PAPYRUS_API_URL: http://127.0.0.1:9
+      # lighthouserc.json starts `next start` on 3492, audits seven pages
+      # with the mobile preset and asserts the two category scores.
+      - run: npx -y @lhci/cli@0.15.1 autorun
+        env:
+          PAPYRUS_API_URL: http://127.0.0.1:9
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-reports
+          path: web/.lighthouseci/reports/
+          retention-days: 7
+
+  links:
+    name: Links
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      # SITE_URL makes the sitemap, canonicals and llms.txt point at this
+      # server, so every internal link is checked here, not on production.
+      - run: npm run build
+        env:
+          SITE_URL: http://127.0.0.1:3492
+          PAPYRUS_API_URL: http://127.0.0.1:9
+      - name: Start the site
+        run: |
+          nohup npx next start -p 3492 > "$RUNNER_TEMP/next.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -fs -o /dev/null http://127.0.0.1:3492/ && break
+            sleep 1
+          done
+          curl -fsS -o /dev/null http://127.0.0.1:3492/ || { cat "$RUNNER_TEMP/next.log"; echo "the site never came up"; exit 1; }
+        env:
+          PAPYRUS_API_URL: http://127.0.0.1:9
+      - name: Pages to crawl (/ and every sitemap entry, plus llms.txt)
+        id: pages
+        run: |
+          urls=$(curl -fsS http://127.0.0.1:3492/sitemap.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' | tr '\n' ' ')
+          echo "urls=$urls http://127.0.0.1:3492/llms.txt" >> "$GITHUB_OUTPUT"
+      - name: Internal links (any broken one fails the job)
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --include '^http://127\.0\.0\.1:3492' --include-fragments ${{ steps.pages.outputs.urls }}
+          output: lychee/internal.md
+          fail: true
+      # GitHub and other hosts rate-limit CI runners, so external links are
+      # reported in the job summary but never fail the build.
+      - name: External links (reported, not fatal)
+        uses: lycheeverse/lychee-action@v2
+        continue-on-error: true
+        with:
+          args: --no-progress --exclude '^http://127\.0\.0\.1' --accept '200..=299,429' --max-concurrency 4 ${{ steps.pages.outputs.urls }}
+          output: lychee/external.md
+          fail: false
+          token: ${{ secrets.GITHUB_TOKEN }}

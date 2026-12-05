@@ -76,6 +76,19 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/papyrus"]
 
+# An allow-list, not the default "everything git does not ignore": the
+# sdist must not carry the website, agent scratch dirs or design docs.
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/README.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
+    "/pyproject.toml",
+]
+exclude = ["/tests/fixtures/sample.*", "/tests/fixtures/hard", "/tests/fixtures/refused", "/tests/fixtures/generated"]
+
 [tool.ruff]
 line-length = 110
 target-version = "py311"

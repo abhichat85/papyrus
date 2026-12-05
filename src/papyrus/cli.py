@@ -35,6 +35,27 @@ out = Console()
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".next", "dist", "build"}
 
 
+def _version_option(value: bool) -> None:
+    if value:
+        out.print(f"papyrus {__version__}")
+        raise typer.Exit()
+
+
+@app.callback()
+def _main(
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            callback=_version_option,
+            is_eager=True,
+            help="Print the version and exit.",
+        ),
+    ] = False,
+) -> None:
+    """Universal document ingestion — any file in, agent-ready Markdown out."""
+
+
 @app.command()
 def convert(
     paths: Annotated[list[Path], typer.Argument(help="Files or directories to convert.")],

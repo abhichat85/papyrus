@@ -5,9 +5,9 @@ import { MAX_TOKEN_LENGTH, type SharePayload } from "@/lib/share";
 /**
  * Turn a comparison into a share token, and back.
  *
- * The token *is* the data — gzipped JSON in base64url. Nothing is stored,
- * so there is no record of anyone's document on our side, and a link keeps
- * working forever without a database behind it.
+ * The token *is* the data — gzipped JSON in base64url. We keep no database
+ * or file copy, so a link keeps working forever without one. (The excerpt
+ * is in the URL, so request logs can record it; see docs/privacy-evidence.md.)
  */
 
 export const runtime = "nodejs";

@@ -132,7 +132,8 @@ just worked to preserve.
 ## Safety
 
 Papyrus is designed to eat untrusted files. It never executes input, never
-shells out, and holds everything in memory. Every ceiling is in `Limits`
+shells out with input-derived arguments (the only external program is
+Tesseract, for the optional OCR extra), and reads uploads into memory. Every ceiling is in `Limits`
 and every one is an environment variable:
 
 | Guard | Default | Env |

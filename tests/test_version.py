@@ -21,7 +21,7 @@ def test_version_matches_pyproject_and_server_json():
 
 def test_source_tree_fallback_version_matches_pyproject():
     # __init__ falls back to a literal when the package is not installed
-    # (the Vercel shim); it must not drift from pyproject.
+    # (the source-tree fallback); it must not drift from pyproject.
     import re
 
     source = (ROOT / "src" / "papyrus" / "__init__.py").read_text()

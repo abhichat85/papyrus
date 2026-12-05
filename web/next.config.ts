@@ -1,9 +1,7 @@
-/** @type {import('next').NextConfig} */
+import type { NextConfig } from "next";
+import { SITE_PATHS } from "./lib/site-paths";
 
-// Every path that belongs to the site itself; anything else may be a link.
-const SITE_PATHS = "api/|_next/|tools(?:/|$)|(?:core|cloud|dev|pricing)(?:/|$)|s/|sitemap\\.xml|robots\\.txt|opengraph-image|favicon\\.ico|samples/";
-
-const nextConfig = {
+const nextConfig: NextConfig = {
   reactStrictMode: true,
   devIndicators: false,
   // PAPYRUS_API_URL and PAPYRUS_MAX_UPLOAD_BYTES are read at request time in

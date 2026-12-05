@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import Ico, { type IconName } from "@/components/Ico";
-import { DOCS_URL } from "@/lib/site";
+import { CONVERT_HREF, DOCS_URL } from "@/lib/site";
 
 const COLUMNS = [
   {
@@ -23,7 +23,7 @@ const COLUMNS = [
     href: "/cloud",
     line: "Papyrus in your browser. Nothing to install.",
     links: [
-      ["Convert a file", "/#convert", "upload"],
+      ["Convert a file", CONVERT_HREF, "upload"],
       ["Convert a link", "/cloud#link", "link"],
       ["Free tools", "/tools", "tools"],
     ],

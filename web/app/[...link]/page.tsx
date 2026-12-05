@@ -37,7 +37,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     title: `${name} → AI-ready Markdown | Papyrus`,
     description: `${name} from ${url.hostname}, converted to clean Markdown with its tables and headings kept.`,
     robots: { index: false, follow: false },
-    openGraph: { title: `${name} → AI-ready Markdown`, description: "Converted by Papyrus — free, nothing stored." },
+    openGraph: { title: `${name} → AI-ready Markdown`, description: "Converted by Papyrus — free. Public links are cached for a day." },
   };
 }
 

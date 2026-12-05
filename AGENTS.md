@@ -47,7 +47,9 @@ costs the project its main property, so it is not a stylistic preference.
    are reconstructed. A table rendered under the wrong heading is a
    correctness bug, not a formatting nit.
 6. **Every uploaded file is hostile.** Never execute input, never shell
-   out, never write it outside a temp directory, always sanitise the
+   out with input-derived arguments (the only external program is Tesseract,
+   for the optional OCR extra), keep uploads in memory, never write them
+   outside a temp directory, always sanitise the
    filename with `safe_name()`. Every ceiling lives in `Limits`.
 7. **Preserve provenance.** sha256, source format, page anchors. A
    converted document must be traceable to the bytes it came from.
@@ -68,20 +70,19 @@ costs the project its main property, so it is not a stylistic preference.
 | `src/papyrus/mcp/` | MCP server (`papyrus-mcp`) for agent hosts |
 | `tests/make_fixtures.py` | Builds binary fixtures — do not commit blobs |
 | `web/` | Next.js landing page and live demo |
-| `api/index.py` | Vercel serverless shim — re-exports the same FastAPI app |
-| `requirements.txt` | Engine deps for Vercel only; `pyproject.toml` is canonical |
 
 ## Commands
 
 ```bash
 uv pip install -e ".[api,dev]"   # install
 pytest                           # tests
-ruff check src tests             # lint
-ruff format src tests            # format
+ruff check src tests scripts bench examples           # lint
+ruff format --check src tests scripts bench examples   # format check
 papyrus serve --port 8787        # API
 papyrus-mcp                      # MCP server (stdio)
 npm --prefix web run dev         # web (needs the API running)
-vercel deploy --prod             # from repo root: engine; from web/: site
+PROJECT=papyrus-engine ./deploy/cloudrun.sh   # engine: Cloud Run
+cd web && vercel deploy --prod  # site: Vercel
 python tests/make_fixtures.py    # rebuild fixtures
 python scripts/make_samples.py   # rebuild demo documents
 ```
@@ -108,7 +109,7 @@ python scripts/make_samples.py   # rebuild demo documents
 A change is complete only when all of these hold:
 
 - `pytest` passes, and the new behaviour has a test that fails without the fix.
-- `ruff check src tests` passes.
+- `ruff check src tests scripts bench examples` and `ruff format --check` on the same paths pass.
 - Error paths are covered, not just the happy path.
 - No unrelated files were modified.
 - README or docs updated when observable behaviour changed.

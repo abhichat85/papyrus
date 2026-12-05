@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { engineForm, relayHeaders } from "@/lib/server/convert-proxy";
 
 /**
  * Proxy to the Papyrus engine.
@@ -91,14 +92,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const outgoing = new FormData();
-  outgoing.append("file", file, file.name);
-  outgoing.append("chunk", "true");
-  outgoing.append("chunk_size", String(incoming.get("chunk_size") ?? 1200));
-  outgoing.append("images", "placeholder");
-  outgoing.append("frontmatter", String(incoming.get("frontmatter") ?? "true"));
-  // Chunks and the before/after comparison come from the same parse.
-  outgoing.append("include", "chunks,compare");
+  const outgoing = engineForm(incoming, file);
 
   const headers = engineHeaders(request);
   const received = Date.now();
@@ -107,6 +101,7 @@ export async function POST(request: NextRequest) {
     const response = await fetch(`${API}/v1/convert`, { method: "POST", body: outgoing, headers });
     const answered = Date.now();
     const payload = await response.json();
+    const relayed = relayHeaders(response);
     // One line per conversion: sizes and timings only, never names or content.
     console.log(
       JSON.stringify({
@@ -115,8 +110,14 @@ export async function POST(request: NextRequest) {
     );
     if (!response.ok) {
       return NextResponse.json(
-        { error: payload.error ?? "Conversion failed.", code: payload.code ?? "error" },
-        { status: response.status },
+        {
+          error: payload.error ?? "Conversion failed.",
+          code: payload.code ?? "error",
+          ...(payload.request_id ?? relayed.get("x-request-id")
+            ? { request_id: payload.request_id ?? relayed.get("x-request-id") }
+            : {}),
+        },
+        { status: response.status, headers: relayed },
       );
     }
 
@@ -125,14 +126,14 @@ export async function POST(request: NextRequest) {
     // Both are enrichments — a failure in either must never cost the user
     // their Markdown.
     if ("chunks" in payload && "recovered" in payload) {
-      return NextResponse.json(payload);
+      return NextResponse.json(payload, { headers: relayed });
     }
     const [chunks, comparison] = await Promise.all([
       fetchChunks(file, String(incoming.get("chunk_size") ?? 1200), headers),
       fetchComparison(file, headers),
     ]);
 
-    return NextResponse.json({ ...payload, chunks, ...comparison });
+    return NextResponse.json({ ...payload, chunks, ...comparison }, { headers: relayed });
   } catch {
     return NextResponse.json(
       {

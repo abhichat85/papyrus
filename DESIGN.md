@@ -20,7 +20,7 @@ colors:
   shade-deep: "#d3cfc5"
   ink: "#1b1c1e"
   ink-soft: "#4a4c50"
-  ink-faint: "#6b6d71"
+  ink-faint: "#646669"
   rule: "rgba(27, 28, 30, 0.16)"
   rule-soft: "rgba(27, 28, 30, 0.08)"
 typography:
@@ -281,7 +281,7 @@ Content groups use ruled grids, not boxes: jobs, FAQ and pricing questions in tw
 
 The sticky nav is 64px tall with an ink rule beneath. It always carries the wordmark, the Products menu, Pricing and the "Convert a file" action, including on phones; Docs, Benchmark and the GitHub label drop below 640px and Tools below 560px.
 
-The footer is five columns (brand at 1.3fr, then Products, Developers, Resources, Tools), becoming two columns with the brand on its own row below 960px.
+The footer is six columns (brand at 1.3fr, then Products, Developers, Resources, Legal, Tools). From 961 to 1180px the brand takes its own row above the five link columns; below 960px it becomes two columns with the brand on its own row.
 
 ## Elevation & Depth
 
@@ -350,7 +350,7 @@ Mono command text on board-sunk with a 1px rule border, 3px radius and the well 
 - **Action:** "Convert a file" as a small primary button at the right end, always present, including on phones. The GitHub link shows a mono star count in a small well when there are stars.
 
 ### Footer
-One footer on every page: a sunk-board band with a 1.5px ink rule above and a soft inset shadow at its top edge. Five columns: the brand (wordmark and one line), then Products, Developers, Resources and Tools, each headed in Archivo (700, wdth 110, 0.95rem, ink) with soft-ink links that go ink and underlined on hover. A base row below a hairline rule carries the fine print.
+One footer on every page: a sunk-board band with a 1.5px ink rule above and a soft inset shadow at its top edge. The brand (wordmark and one line), then five link columns, Products, Developers, Resources, Legal and Tools, each headed in Archivo (700, wdth 110, 0.95rem, ink) with soft-ink links that go ink and underlined on hover. A base row below a hairline rule carries the fine print.
 
 ### Product Hero (signature)
 The opening of a product page: the claim as a display h1 whose second line is the mat-green answer line, a plain lede, then the product's one action (an install well with Copy, a drop zone, or a first API call with its request button). A row of surface shortcuts sits under the action: mono links in soft ink above a hairline rule, mat green on hover, jumping to the command panel. The exploded model fills the right column.

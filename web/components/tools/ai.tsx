@@ -79,7 +79,7 @@ export function ContextSplitter() {
                   </span>
                   <OutputActions value={chunk} />
                 </div>
-                <pre className="tool-pre">{chunk}</pre>
+                <pre tabIndex={0} className="tool-pre">{chunk}</pre>
               </li>
             ))}
           </ol>
