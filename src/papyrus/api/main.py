@@ -418,7 +418,10 @@ async def convert_endpoint(
     tables: Annotated[str, Form(description="pipe | html | csv")] = "pipe",
     chunk: Annotated[bool, Form()] = False,
     chunk_size: Annotated[int, Form()] = 1200,
-    ocr: Annotated[bool, Form()] = False,
+    ocr: Annotated[
+        bool,
+        Form(description="Papyrus Core only. The hosted service does not run OCR and returns a warning."),
+    ] = False,
     include: Annotated[
         str, Form(description="Extras from the same parse, comma-separated: chunks, compare, ir, manifest")
     ] = "",
