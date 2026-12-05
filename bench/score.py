@@ -552,7 +552,12 @@ def render(data: dict, details_link: str | None = None, json_link: str | None = 
         "and Word, PowerPoint, Excel, HTML and other files), scored "
         "against ground truth taken from the source files themselves — never from any tool's output. "
         f"Run {data['generated']} on GitHub Actions `ubuntu-latest`, CPU only, every tool in its own job "
-        "and its own virtual environment on the same runner type.",
+        "and its own virtual environment"
+        + (
+            " on the same runner type."
+            if len(_cpu_models(info)) <= 1
+            else "; GitHub assigned each job its own machine, and the CPUs differed (below)."
+        ),
         "",
         _runner_line(info),
         "",
@@ -742,6 +747,29 @@ def _multi(lines, tools, info, subset, label, keys) -> None:
     lines.append(f"| {label} | " + " | ".join(_cell(t, info, subset, keys)[0] for t in tools) + " |")
 
 
+def _cpu_models(info: dict) -> dict[str, list[str]]:
+    """CPU model -> labels of the tools that ran on it, in tool order."""
+    seen: dict[str, list[str]] = {}
+    for i in info.values():
+        r = i.get("runner")
+        if r:
+            seen.setdefault(r.get("cpu") or "unknown CPU", []).append(i["label"])
+    return seen
+
+
+def _fairness_sentence(info: dict) -> str:
+    cpus = _cpu_models(info)
+    if len(cpus) <= 1:
+        return "every tool ran on the same runner type, so the ratios are fair."
+    parts = "; ".join(f"{', '.join(labels)} on {cpu}" for cpu, labels in cpus.items())
+    return (
+        "every tool ran in its own job and GitHub assigned the machines, which did not all have the "
+        f"same CPU ({parts}). Speed comparisons are across different CPUs, so a ratio between two "
+        "tools includes the difference between their CPUs; recall and the other scores do not depend "
+        "on the CPU."
+    )
+
+
 def _runner_line(info: dict) -> str:
     seen = {}
     for i in info.values():
@@ -923,8 +951,9 @@ def _method(data: dict, scanned: list[dict]) -> list[str]:
         "## Caveats",
         "",
         "The corpus is small, chosen for variety, not size. A GitHub runner is slower than a laptop, so "
-        "absolute seconds are higher than a desktop's; every tool ran on the same runner type, so the "
-        "ratios are fair. Every tool ran on CPU; Docling, Marker and MinerU would all be much faster on "
+        "absolute seconds are higher than a desktop's; "
+        + _fairness_sentence(data["tools"])
+        + " Every tool ran on CPU; Docling, Marker and MinerU would all be much faster on "
         "a GPU, and Marker balanced is meant for one. Recall measures what survives, not reading order "
         "or Markdown quality beyond headings and tables. The observations in "
         "[`ANALYSIS.md`](ANALYSIS.md) are written by hand and may lag a fresh run of these tables.",

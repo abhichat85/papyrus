@@ -1,6 +1,6 @@
 # Papyrus vs MarkItDown, Docling, Marker and MinerU
 
-37 real public documents (7 digital PDFs, 1 scanned PDF, and Word, PowerPoint, Excel, HTML and other files), scored against ground truth taken from the source files themselves — never from any tool's output. Run 2026-12-06 on GitHub Actions `ubuntu-latest`, CPU only, every tool in its own job and its own virtual environment on the same runner type.
+37 real public documents (7 digital PDFs, 1 scanned PDF, and Word, PowerPoint, Excel, HTML and other files), scored against ground truth taken from the source files themselves — never from any tool's output. Run 2026-12-06 on GitHub Actions `ubuntu-latest`, CPU only, every tool in its own job and its own virtual environment; GitHub assigned each job its own machine, and the CPUs differed (below).
 
 Runners: GitHub assigns a machine to each job, and they differed this run — Papyrus 0.1.0, MinerU 4.3.0 basic on AMD EPYC 7763 64-Core Processor, 4 cores, 15.6 GB RAM; MarkItDown 0.1.9 on AMD EPYC 9V74 80-Core Processor, 4 cores, 15.6 GB RAM; Docling 2.156.0 on AMD EPYC 9V45 96-Core Processor, 4 cores, 15.6 GB RAM; Marker 2.2.1 fast on Intel(R) Xeon(R) 6975P-C, 4 cores, 15.3 GB RAM. Compare times with that in mind.
 
@@ -81,7 +81,7 @@ What the numbers say about Papyrus, where it loses and why, and the bugs the ben
 
 ## Caveats
 
-The corpus is small, chosen for variety, not size. A GitHub runner is slower than a laptop, so absolute seconds are higher than a desktop's; every tool ran on the same runner type, so the ratios are fair. Every tool ran on CPU; Docling, Marker and MinerU would all be much faster on a GPU, and Marker balanced is meant for one. Recall measures what survives, not reading order or Markdown quality beyond headings and tables. The observations in [`ANALYSIS.md`](ANALYSIS.md) are written by hand and may lag a fresh run of these tables.
+The corpus is small, chosen for variety, not size. A GitHub runner is slower than a laptop, so absolute seconds are higher than a desktop's; every tool ran in its own job and GitHub assigned the machines, which did not all have the same CPU (Papyrus 0.1.0, MinerU 4.3.0 basic on AMD EPYC 7763 64-Core Processor; MarkItDown 0.1.9 on AMD EPYC 9V74 80-Core Processor; Docling 2.156.0 on AMD EPYC 9V45 96-Core Processor; Marker 2.2.1 fast on Intel(R) Xeon(R) 6975P-C). Speed comparisons are across different CPUs, so a ratio between two tools includes the difference between their CPUs; recall and the other scores do not depend on the CPU. Every tool ran on CPU; Docling, Marker and MinerU would all be much faster on a GPU, and Marker balanced is meant for one. Recall measures what survives, not reading order or Markdown quality beyond headings and tables. The observations in [`ANALYSIS.md`](ANALYSIS.md) are written by hand and may lag a fresh run of these tables.
 
 ## Reproduce
 

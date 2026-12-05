@@ -556,6 +556,19 @@ def test_versions_runner_and_modes_are_stated(report):
     assert data["tools"]["marker-fast"]["runner"]["cores"] == 4
 
 
+def test_the_report_calls_the_ratios_fair_only_when_every_cpu_matches(score, report):
+    text, data = report
+    assert "same runner type, so the ratios are fair" in text
+    assert "across different CPUs" not in text
+
+    data["tools"]["mineru"]["runner"] = {**data["tools"]["mineru"]["runner"], "cpu": "AMD EPYC 9V45 96-Core"}
+    text = score.render(data)
+    assert "ratios are fair" not in text and "same runner type" not in text
+    assert "Speed comparisons are across different CPUs" in text
+    assert "GitHub assigned each job its own machine" in text
+    assert "MinerU basic on AMD EPYC 9V45 96-Core" in text or "on AMD EPYC 9V45 96-Core" in text
+
+
 def test_ai_assisted_tools_are_a_separate_note_outside_the_tables(report):
     text, _ = report
     note = text.split("## A different category", 1)
