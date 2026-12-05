@@ -68,6 +68,14 @@ class StoreError(Exception):
     """The store could not answer (database down, query failed). Fail closed."""
 
 
+class CommitUnknown(StoreError):
+    """``record`` failed at its commit, so the write may have landed: never retry it.
+
+    Any other :class:`StoreError` from ``record`` means nothing was written
+    (no connection, or a statement failed and the transaction rolled back).
+    """
+
+
 @dataclass(frozen=True)
 class Account:
     """The account behind a key. ``revoked`` keys are returned, not hidden."""
@@ -135,7 +143,10 @@ class HostedStore(Protocol):
 
     def record(self, user_id: int, key_id: str | None, period: tuple[date, date], event: UsageEvent) -> None:
         """One transaction: ``usage_periods`` pages += event.pages and requests += 1,
-        one ``usage_events`` row, and the key's ``last_used_at`` = now."""
+        one ``usage_events`` row, and the key's ``last_used_at`` = now.
+
+        Raises :class:`StoreError` when nothing was written, or
+        :class:`CommitUnknown` when the commit failed and it may have been."""
         ...
 
     def prune(self, before: datetime) -> int:
@@ -487,8 +498,10 @@ class PostgresStore:
 
     def record(self, user_id: int, key_id: str | None, period: tuple[date, date], event: UsageEvent) -> None:
         _check(event)
+        committing = False
 
         def write(conn: Any) -> None:
+            nonlocal committing
             with conn.transaction():
                 conn.execute(_UPSERT_PERIOD, (user_id, period[0], period[1], event.pages))
                 conn.execute(
@@ -507,10 +520,20 @@ class PostgresStore:
                 )
                 if key_id is not None:
                     conn.execute("update api_keys set last_used_at = now() where id = %s", (key_id,))
+                # Every statement ran; leaving the block commits. A failure
+                # from here on is the COMMIT itself, whose outcome the client
+                # cannot know (the connection may have died after the server
+                # committed). A failure before it rolled the transaction back.
+                committing = True
 
-        # Not retried here: a failure at commit may have committed, and the
-        # caller's single retry is the policy (errs toward not charging twice).
-        self._run(write, retry=False)
+        # Not retried here: the caller owns the single retry, and only for a
+        # failure that wrote nothing (errs toward not charging twice).
+        try:
+            self._run(write, retry=False)
+        except StoreError as exc:
+            if committing:
+                raise CommitUnknown(str(exc)) from exc
+            raise
 
     def prune(self, before: datetime) -> int:
         return self._run(

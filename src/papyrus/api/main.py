@@ -342,12 +342,19 @@ async def healthz() -> dict[str, str]:
 
 
 @app.get("/v1/formats", response_model=FormatsResponse, tags=["meta"])
-async def formats() -> FormatsResponse:
+async def formats(request: Request) -> FormatsResponse:
     supported = _registry.supported_formats()
+    max_file_bytes = _limits.max_file_bytes
+    if _hosted(request):
+        # Papyrus Dev: the plan's file size, not the engine's. The gate only
+        # sees POSTs, so there is no plan on this request; the beta has one.
+        from papyrus.hosted.plans import PLANS
+
+        max_file_bytes = PLANS["free"].max_file_bytes
     return FormatsResponse(
         count=len(supported),
         formats=supported,
-        max_file_bytes=_limits.max_file_bytes,
+        max_file_bytes=max_file_bytes,
         version=__version__,
     )
 
@@ -356,7 +363,9 @@ async def formats() -> FormatsResponse:
 async def detect_endpoint(request: Request, file: Annotated[UploadFile, File()]) -> DetectResponse:
     """Identify a file without converting it."""
     data = await _read(file, _limits_for(request))
-    return _detect_response(data, safe_name(file.filename or "upload"))
+    response = _detect_response(data, safe_name(file.filename or "upload"))
+    _hosted_note(request, data, response.format)
+    return response
 
 
 @app.post("/v1/inspect", response_model=InspectResponse, tags=["convert"])
@@ -369,8 +378,10 @@ async def inspect_endpoint(request: Request, file: Annotated[UploadFile, File()]
     data = await _read(file, _limits_for(request))
     filename = safe_name(file.filename or "upload")
     pages = count_pages(data, filename)
+    detected = _detect_response(data, filename)
+    _hosted_note(request, data, detected.format)
     return InspectResponse(
-        **_detect_response(data, filename).model_dump(),
+        **detected.model_dump(),
         pages=pages,
         billable_pages_estimate=pages,
     )
@@ -437,7 +448,9 @@ async def convert_endpoint(
     options.spreadsheet_values = spreadsheet_values  # type: ignore[assignment]
     data = await _read(file, limits)
     filename = safe_name(file.filename or "upload")
+    _hosted_preflight(request, data, filename)
     result = _converter.convert_bytes(data, filename, options)
+    _hosted_check(request, result)
 
     pages_header = {"X-Papyrus-Pages": str(billable_pages(result))}
     if response_format == "markdown":
@@ -484,7 +497,9 @@ async def convert_endpoint(
 
 
 @app.post("/v1/compare", response_model=CompareResponse, tags=["convert"])
-async def compare_endpoint(request: Request, file: Annotated[UploadFile, File()]) -> CompareResponse:
+async def compare_endpoint(
+    request: Request, response: Response, file: Annotated[UploadFile, File()]
+) -> CompareResponse:
     """Convert a document twice: naively, and properly.
 
     Returns both, plus a count of the structure the naive pass could not
@@ -496,9 +511,12 @@ async def compare_endpoint(request: Request, file: Annotated[UploadFile, File()]
     limits = _limits_for(request)
     data = await _read(file, limits)
     filename = safe_name(file.filename or "upload")
+    _hosted_preflight(request, data, filename)
     options = ConvertOptions(frontmatter=True, images="placeholder", limits=limits)
     result = _converter.convert_bytes(data, filename, options)
+    _hosted_check(request, result)
     comparison = build_comparison(data, result)
+    response.headers["X-Papyrus-Pages"] = str(billable_pages(result))
 
     return CompareResponse(
         **comparison.to_dict(),
@@ -526,7 +544,9 @@ async def chunk_endpoint(
     )
     data = await _read(file, limits)
     filename = safe_name(file.filename or "upload")
+    _hosted_preflight(request, data, filename)
     result = _converter.convert_bytes(data, filename, options)
+    _hosted_check(request, result)
     response.headers["X-Papyrus-Pages"] = str(billable_pages(result))
 
     return ChunkResponse(
@@ -539,6 +559,79 @@ async def chunk_endpoint(
         warnings=result.warnings,
         duration_ms=result.duration_ms,
     )
+
+
+# ── Papyrus Dev hooks ────────────────────────────────────────────────
+#
+# Each is a no-op unless the hosted gate is installed (PAPYRUS_HOSTED=1).
+# Refusals bill 0: the gate bills only 2xx responses.
+
+
+class _Refused(PapyrusError):
+    """A hosted refusal in the one error shape (codes from ERROR_CODES)."""
+
+    def __init__(self, status: int, code: str, message: str) -> None:
+        super().__init__(message)
+        self.http_status = status
+        self.code = code
+
+
+def _hosted(request: Request) -> bool:
+    return bool(getattr(request.app.state, "hosted", False))
+
+
+def _hosted_plan(request: Request) -> Any:
+    plan = getattr(request.state, "plan", None)
+    if plan is None:
+        from papyrus.hosted.plans import PLANS
+
+        plan = PLANS["free"]
+    return plan
+
+
+def _hosted_note(request: Request, data: bytes, fmt: str | None) -> None:
+    """Leave the upload's size and detected format for the usage row (never its name)."""
+    if _hosted(request):
+        request.state.hosted_usage = (len(data), fmt)
+
+
+def _hosted_preflight(request: Request, data: bytes, filename: str) -> None:
+    """Refuse a document over the plan's pages per document before converting it.
+
+    Uses the cheap count (PDF pages, slides, a ZIP's sum). A document it can't
+    count converts under the plan's limits, and `_hosted_check` refuses it
+    afterwards if those cut it short.
+    """
+    if not _hosted(request):
+        return
+    _hosted_note(request, data, detect(filename, data).format)
+    plan = _hosted_plan(request)
+    pages = count_pages(data, filename)
+    if pages is not None and pages > plan.max_pages_per_document:
+        raise _Refused(
+            413,
+            "too_many_pages",
+            f"This document has {pages:,} pages; the {plan.name.capitalize()} plan converts up to "
+            f"{plan.max_pages_per_document:,} pages per document. Nothing was billed.",
+        )
+
+
+def _hosted_check(request: Request, result: ConversionResult) -> None:
+    """Refuse a conversion that a limit cut short, rather than return part of it."""
+    if not _hosted(request):
+        return
+    if result.truncated:
+        plan = _hosted_plan(request)
+        raise _Refused(
+            413,
+            "too_many_pages",
+            f"This document has more than {plan.max_pages_per_document:,} pages, the "
+            f"{plan.name.capitalize()} plan's limit per document. Nothing was billed.",
+        )
+    if result.stopped_early:
+        seconds = _limits_for(request).max_seconds
+        budget = f"the {seconds}-second time budget" if seconds else "its time budget"
+        raise _Refused(504, "timeout", f"The conversion ran past {budget}. Nothing was billed.")
 
 
 # ── helpers ──────────────────────────────────────────────────────────
