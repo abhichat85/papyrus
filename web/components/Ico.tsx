@@ -131,6 +131,7 @@ const ICONS = {
   lock: Lock,
   // table rows
   who: UserRound,
+  signIn: UserRound,
   size: HardDrive,
   pages: FileText,
   cost: Coins,

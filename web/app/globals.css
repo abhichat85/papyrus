@@ -2630,3 +2630,20 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
   .hero-actions { margin-top: 0.85rem; }
   .hero-claims { margin-top: 0.75rem; }
 }
+
+/* ══ sign-in ════════════════════════════════════════════════════
+   Papyrus Dev's "Sign in" is a plain nav link beside GitHub. Phones keep
+   the bar to the wordmark, the menus and Convert, so it drops below 560px. */
+.nav-signin { display: inline-flex; align-items: center; gap: 0.4em; color: var(--ink-soft); text-decoration: none; font-size: 0.92rem; font-weight: 500; white-space: nowrap; }
+.nav-signin:hover { color: var(--ink); text-decoration: underline; }
+.nav-signin .ico { width: 1em; height: 1em; }
+@media (max-width: 960px) { .nav-signin .ico { display: none; } }
+@media (max-width: 560px) { .nav-signin { display: none; } }
+
+.signin .band > * { max-width: 40rem; }
+.signin form { margin: 0 0 1.4rem; }
+.signin .warn { margin-bottom: 1.4rem; }
+.signin .warn p { margin: 0.35rem 0 0; }
+.signin .warn .warn-head { margin: 0; }
+.signin-fine { margin: 0; font-size: 0.9rem; line-height: 1.6; color: var(--ink-soft); }
+.signin-fine a { color: var(--ink); }

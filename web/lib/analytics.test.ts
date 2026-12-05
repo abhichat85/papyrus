@@ -54,6 +54,10 @@ describe("analyticsUrl", () => {
     expect(analyticsUrl(`${site}/s/abc?x=1#y`)).toBe(`${site}/s/[token]`);
   });
 
+  it.each(["/signin", "/dashboard"])("keeps the Papyrus Dev page %s as it is", (path) => {
+    expect(analyticsUrl(`${site}${path}?error=AccessDenied`)).toBe(`${site}${path}`);
+  });
+
   it("drops query strings and fragments", () => {
     expect(analyticsUrl(`${site}/https://example.com/article?format=md`)).toBe(`${site}/[link]`);
     expect(analyticsUrl(`${site}/convert?file=secret.pdf#top`)).toBe(`${site}/convert`);
