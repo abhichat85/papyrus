@@ -65,9 +65,12 @@ openssl rand -base64 32 | tr -d '\n' | vercel env add AUTH_SECRET production
 PROJECT=papyrus-engine ./deploy/cloudrun-api.sh
 ```
 
-Set the printed address as `PAPYRUS_API_URL` for the dashboard on
-`papyrus-web` only if the site needs it, then redeploy the site with
-`scripts/deploy_site.sh` (stage 3a), or `make samples && vercel deploy --prod`.
+Keep the printed address for step 6 and step 8. **Do not change
+`PAPYRUS_API_URL` on `papyrus-web`**: it must keep pointing at
+`papyrus-engine`, because the public converter sends every upload there, and
+`papyrus-api` would refuse them all without a Papyrus Dev key. The dashboard
+needs no API address. Then redeploy the site with `scripts/deploy_site.sh`
+(stage 3a), or `make samples && vercel deploy --prod`.
 
 ## 6. Invite yourself and test
 

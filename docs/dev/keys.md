@@ -34,8 +34,8 @@ browser.
 Send the key on every `POST /v1/*` request, in either header:
 
 ```bash
-curl -H "Authorization: Bearer $PAPYRUS_API_KEY" -F file=@report.pdf "$PAPYRUS_API_URL/v1/detect"
-curl -H "x-papyrus-key: $PAPYRUS_API_KEY" -F file=@report.pdf "$PAPYRUS_API_URL/v1/detect"
+curl -H "Authorization: Bearer $PAPYRUS_DEV_KEY" -F file=@report.pdf "$PAPYRUS_DEV_URL/v1/detect"
+curl -H "x-papyrus-key: $PAPYRUS_DEV_KEY" -F file=@report.pdf "$PAPYRUS_DEV_URL/v1/detect"
 ```
 
 `GET /v1/formats` and `GET /health` need no key.
@@ -56,7 +56,8 @@ request with it gets `401` with the code `key_revoked`.
 
 To replace a key without downtime, create the new one, deploy it, then revoke
 the old one. Deleting your account (at the bottom of the dashboard) deletes
-all your keys at once.
+all your keys at once; as with revoking, a deleted key can keep working for up
+to 60 seconds.
 
 See [Limits](limits.md) for what a key may do on the Free plan, and
 [Errors](../errors.md) for every error code.

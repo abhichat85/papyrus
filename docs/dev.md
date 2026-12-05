@@ -16,14 +16,14 @@ Keep the address and a key in two variables. Every example in these docs
 reads them from there:
 
 ```sh
-export PAPYRUS_API_URL="<the address in your invite>"
-read -rs PAPYRUS_API_KEY && export PAPYRUS_API_KEY   # paste a key from the dashboard; not echoed or kept in history
+export PAPYRUS_DEV_URL="<the address in your invite>"
+read -rs PAPYRUS_DEV_KEY && export PAPYRUS_DEV_KEY   # paste a key from the dashboard; not echoed or kept in history
 ```
 
 Then convert a file:
 
 ```bash
-curl -H "Authorization: Bearer $PAPYRUS_API_KEY" -F file=@report.pdf "$PAPYRUS_API_URL/v1/convert"
+curl -H "Authorization: Bearer $PAPYRUS_DEV_KEY" -F file=@report.pdf "$PAPYRUS_DEV_URL/v1/convert"
 ```
 
 The answer is JSON with the Markdown, the title, the format, the word count

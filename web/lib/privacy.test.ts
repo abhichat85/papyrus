@@ -100,6 +100,25 @@ describe("/privacy: Papyrus Dev accounts", () => {
     expect(text).toContain("We do not keep GitHub's sign-in tokens");
   });
 
+  it("covers people on the invite list who have not signed in", () => {
+    expect(text).toContain("before you sign in");
+    expect(text).not.toMatch(/nothing here applies unless you/i);
+  });
+
+  it("says the stored name falls back to the GitHub username, as Auth.js's provider does", () => {
+    expect(text).toContain("or your GitHub username if you have none");
+  });
+
+  it("discloses the account-linked API log lines the gate writes, and that they outlive deletion", () => {
+    const gate = repo("src/papyrus/hosted/gate.py");
+    expect(gate).toContain('"account=%s key=%s endpoint=%s status=%d pages=%d ms=%d request_id=%s"');
+    expect(gate).toContain('"unusual_usage account=%d pages_today=%d"');
+    expect(repo("src/papyrus/hosted/billing.py")).toContain("usage record failed (%s) account=%d");
+    expect(text).toContain("API log lines");
+    expect(text).toContain("stay in Google Cloud Logging");
+    expect(PRIVACY_TEXT).toContain("they stay in Google Cloud Logging under its retention, also after an account is deleted");
+  });
+
   it("has an evidence row for each thing an account holds", () => {
     for (const item of accounts.items ?? []) {
       expect(evidence, item.lead).toContain(`| Papyrus Dev account: ${item.lead}.`);

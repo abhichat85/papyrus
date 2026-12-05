@@ -156,20 +156,27 @@ def test_dev_examples_read_the_address_and_key_from_the_environment():
         text = page.read_text()
         if page.name == "api-reference.md":
             continue
-        assert "$PAPYRUS_API_URL" in text and "$PAPYRUS_API_KEY" in text, page.name
+        assert "$PAPYRUS_DEV_URL" in text and "$PAPYRUS_DEV_KEY" in text, page.name
+    # PAPYRUS_API_KEY is the engine's shared-key guard and PAPYRUS_API_URL the
+    # site's engine address: a reader exporting them would break `papyrus serve`.
+    for page in DEV_PAGES:
+        text = page.read_text()
+        assert "PAPYRUS_API_KEY" not in text and "PAPYRUS_API_URL" not in text, page.name
 
 
 SITE_SOURCES = [
     path
-    for folder in ("web/app", "web/components", "web/lib")
+    for folder in ("web/app", "web/components", "web/lib", "web/content", "docs")
     for path in sorted((ROOT / folder).rglob("*"))
-    if path.suffix in {".ts", ".tsx", ".md", ".json"} and "__golden__" not in path.parts
-]
+    if path.suffix in {".ts", ".tsx", ".md", ".json"}
+    and "__golden__" not in path.parts
+    and "superpowers" not in path.relative_to(ROOT).parts
+] + [ROOT / "README.md"]
 
 
 def test_no_site_page_names_the_hosted_api_address():
-    """Public copy says "private beta, request access" and shows no base URL."""
-    assert SITE_SOURCES
+    """Public copy says "private beta, request access" and shows no Cloud Run address."""
+    assert ROOT / "web/content/PROFILE.md" in SITE_SOURCES and DOCS / "dev.md" in SITE_SOURCES
     for path in SITE_SOURCES:
         text = path.read_text()
         assert "run.app" not in text, path

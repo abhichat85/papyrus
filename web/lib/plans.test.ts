@@ -55,8 +55,10 @@ describe("Papyrus Dev's public copy", () => {
 
   it("calls the API with the same variables the docs use", () => {
     const source = read("app/dev/page.tsx");
-    expect(source).toContain("$PAPYRUS_API_URL");
-    expect(source).toContain("$PAPYRUS_API_KEY");
-    expect(source).not.toMatch(/(\$|process\.env\.)PAPYRUS_API\b|(\$|process\.env\.)PAPYRUS_KEY\b/);
+    expect(source).toContain("$PAPYRUS_DEV_URL");
+    expect(source).toContain("$PAPYRUS_DEV_KEY");
+    // Not the server's own settings: PAPYRUS_API_KEY is the engine's shared-key
+    // guard and PAPYRUS_API_URL the site's engine address.
+    expect(source).not.toMatch(/PAPYRUS_API_(URL|KEY)|(\$|process\.env\.)PAPYRUS_API\b|(\$|process\.env\.)PAPYRUS_KEY\b/);
   });
 });

@@ -126,10 +126,11 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     id: "logs",
     rail: "Server logs",
     icon: "docs",
-    title: "One log line per conversion, with numbers only.",
+    title: "Log lines with numbers and codes, never file names or content.",
     paragraphs: [
       "For each upload, the Papyrus Cloud server writes one log line: the size in bytes, the engine's status code, and three timings in milliseconds (reading the upload, the engine's time, and relaying the answer). It never logs file names or content.",
       "The engine application writes one log line per request: the method, the path, the status code, the duration and a request ID. The ID is how we match a report from you to a line in the log. The line carries no file name, because the file name travels in the request body and not in the path. The server software in front of it also writes its own access line, which shows the address of the connecting proxy.",
+      "The Papyrus Dev API writes the same request line, plus one line per call with the account number, the key's first 13 characters, the endpoint, the status code, the pages billed, the duration and the request ID, so we can answer questions about usage. It also logs an account number with the day's pages when a day's use is unusually high, and with the endpoint, status and pages when a usage record cannot be saved. These lines never carry an email, a file name or content, and they stay in Google Cloud Logging under its retention, also after an account is deleted.",
       "Vercel and Google Cloud, which host the site and the engine, keep their own infrastructure logs under their own policies.",
     ],
   },
@@ -148,20 +149,21 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     icon: "key",
     title: "Papyrus Dev accounts.",
     paragraphs: [
-      "Papyrus Dev is in private beta. You sign in with GitHub, and nothing here applies unless you do. Your session is kept in an encrypted cookie in your browser, not in our database.",
+      "Papyrus Dev is in private beta, and you sign in with GitHub. If we invite you by email, your email and our note are on the invite list before you sign in; nothing else in this section is kept until you sign in. Your session is kept in an encrypted cookie in your browser, not in our database.",
       "A Papyrus Dev account holds:",
     ],
     items: [
       { lead: "Email", text: "your GitHub account's verified primary email, to match your invite and to reach you about your account." },
-      { lead: "Name and picture", text: "the display name and the address of the profile picture that GitHub shares at sign-in." },
+      { lead: "Name and picture", text: "your GitHub display name, or your GitHub username if you have none, and the address of your GitHub profile picture, as GitHub shares them at sign-in." },
       { lead: "Sign-in identity", text: "that you signed in with GitHub, and your GitHub account ID. We do not keep GitHub's sign-in tokens." },
       { lead: "API keys, hashed", text: "a one-way hash of each key, its first 13 characters so you can tell keys apart, the name you gave it, and when it was created, last used and revoked. We show the key itself once, so we cannot read it back." },
       { lead: "Usage numbers", text: "pages and requests each month, to apply the plan's limit, and one record per call with the time, the key, the endpoint, the format, the size in bytes, the pages, the duration and the status code. Never file names or content. Call records are deleted after 90 days." },
+      { lead: "API log lines", text: "each call to the API writes one log line with your account number, the key's first 13 characters, the endpoint, the status code, the pages billed, the duration and a request ID. A day with unusually many pages adds a line with your account number and the day's pages, and a usage record that cannot be saved adds one with the account number, endpoint, status and pages. Never an email, a file name or content." },
       { lead: "Your invite", text: "if you were invited, your email on the invite list, with any note we added, which lets you create keys." },
       { lead: "The access form", text: "the \"Need more?\" form on the dashboard keeps the email you enter, the pages a month you expect and your note, so we can reply." },
     ],
     after: [
-      "You can delete your account from the dashboard. It removes the email, name and picture, the GitHub link, your keys, your usage records, your access requests and your invite, and it cannot be undone. Documents sent through Papyrus Dev are handled as uploads above: held in memory, converted and discarded.",
+      "You can delete your account from the dashboard. It removes the email, name and picture, the GitHub link, your keys, your usage records, your access requests and your invite, and it cannot be undone. A deleted key stops working within 60 seconds, as a revoked one does. API log lines already written stay in Google Cloud Logging until its retention period removes them; they carry the account number, never your email. Documents sent through Papyrus Dev are handled as uploads above: held in memory, converted and discarded.",
     ],
   },
 ];

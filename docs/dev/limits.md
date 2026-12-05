@@ -34,11 +34,13 @@ left this month. With 4 pages left, a 7-page PDF still converts and bills 4;
 the next conversion gets `402 quota_exceeded`.
 
 The `X-Papyrus-Pages` response header carries the pages a request was billed,
-and `/v1/inspect` estimates them before you convert (`billable_pages_estimate`):
+and `/v1/inspect` estimates them before you convert (`billable_pages_estimate`;
+it is null for a format without pages, such as Word or HTML, whose pages
+depend on the words, and for a file that can't be opened):
 
 ```bash
-curl -s -D - -o /dev/null -H "Authorization: Bearer $PAPYRUS_API_KEY" -F file=@report.pdf "$PAPYRUS_API_URL/v1/convert" | grep -i '^x-papyrus-pages'
-curl -H "Authorization: Bearer $PAPYRUS_API_KEY" -F file=@report.pdf "$PAPYRUS_API_URL/v1/inspect"
+curl -s -D - -o /dev/null -H "Authorization: Bearer $PAPYRUS_DEV_KEY" -F file=@report.pdf "$PAPYRUS_DEV_URL/v1/convert" | grep -i '^x-papyrus-pages'
+curl -H "Authorization: Bearer $PAPYRUS_DEV_KEY" -F file=@report.pdf "$PAPYRUS_DEV_URL/v1/inspect"
 ```
 
 A request that fails, with any 4xx or 5xx status, bills 0 pages.
@@ -68,9 +70,11 @@ At most 3 Free conversions run at once across the whole service. When all 3
 are running, a conversion gets `429` with the code `busy` and the header
 `Retry-After: 10`: wait 10 seconds and send it again.
 
-The upload must arrive within 60 seconds. A slower one gets `400 bad_request`
-("Upload too slow"). A conversion waits for a free slot only once its whole
-file has arrived, so a slow connection never holds a slot.
+A conversion's upload (`/v1/convert`, `/v1/chunk`, `/v1/compare`) must arrive
+within 60 seconds; a slower one gets `400 bad_request` ("Upload too slow"). A
+conversion waits for a free slot only once its whole file has arrived, so a
+slow connection never holds a slot. `/v1/detect` and `/v1/inspect` take no
+slot and have no upload deadline.
 
 ## Error codes
 
@@ -78,7 +82,7 @@ Every refusal uses the [error shape](../errors.md) and bills 0 pages.
 
 | Status | Code | When | What to do |
 | --- | --- | --- | --- |
-| 400 | `bad_request` | A missing or invalid field, an empty upload, or an upload slower than 60 seconds. | Fix the request. |
+| 400 | `bad_request` | A missing or invalid field, an empty upload, or a conversion's upload slower than 60 seconds. | Fix the request. |
 | 401 | `unauthorized` | No key, or not a Papyrus Dev key. | Send a key: see [Keys](keys.md). |
 | 401 | `key_revoked` | The key was revoked (it can keep working for up to 60 seconds first). | Use another key. |
 | 402 | `quota_exceeded` | This month's 1,000 pages are used. | Wait for the 1st (UTC), or ask for more on the dashboard. |

@@ -14,18 +14,18 @@ when reporting a problem. The server logs one line per request
 
 | Code | HTTP | Meaning | Example `error` |
 | --- | --- | --- | --- |
-| `bad_request` | 400 | The request is malformed: a missing or invalid field, an empty upload. `detail` carries the field-level message. An unknown route returns 404 (a wrong method 405) with the same code. | `Invalid request.` |
+| `bad_request` | 400 | The request is malformed: a missing or invalid field, an empty upload. `detail` carries the field-level message. An unknown route returns 404 (a wrong method 405) with the same code. On Papyrus Dev, a conversion (`/v1/convert`, `/v1/chunk`, `/v1/compare`) whose upload takes longer than 60 seconds also gets it. | `Invalid request.` |
 | `unsupported_format` | 415 | No parser handles this file type. | `No parser for format 'doc'.` |
 | `parse_error` | 422 | The file matched a parser but could not be read (corrupt or malformed). | `Could not read PDF: ...` |
 | `file_too_large` | 413 | The upload exceeds the size limit. | `File exceeds the 10,000,000-byte limit.` |
-| `too_many_pages` | 413 | The document has more pages than the plan allows per document. Papyrus Dev refuses it before converting (a ZIP counts its PDFs and decks together), or after, if the parser had to stop at the limit; either way it bills 0 pages. Papyrus Dev only. | `Document has 60 pages; the limit is 50.` |
+| `too_many_pages` | 413 | The document has more pages than the plan allows per document. Papyrus Dev refuses it before converting (a ZIP counts its PDFs and decks together), or after, if the parser had to stop at the limit; either way it bills 0 pages. Papyrus Dev only. | `This document has 60 pages; the Free plan converts up to 50 pages per document. Nothing was billed.` |
 | `limit_exceeded` | 422 | A resource guard tripped (archive size or members, cells, nesting depth). | `Archive expands past the size limit.` |
 | `unauthorized` | 401 | A required API key is missing, malformed or unknown. | `Missing or wrong API key.` |
 | `key_revoked` | 401 | The API key was revoked. Papyrus Dev only. | `This API key has been revoked.` |
 | `rate_limited` | 429 | Too many requests; wait the seconds in the `Retry-After` header. | `Too many conversions — try again in 12 seconds.` |
 | `quota_exceeded` | 402 | This month's pages are used up; the allowance resets on the 1st (UTC). Papyrus Dev only. | `This account has used its 1,000 pages for this period; the allowance resets on 2027-01-01 (UTC).` |
 | `busy` | 429 | Every Free conversion slot is in use; retry after the `Retry-After` header (10 seconds). Papyrus Dev only. | `Every Free conversion slot is in use — try again in 10 seconds.` |
-| `timeout` | 504 | The conversion ran past the time budget and was stopped rather than returned cut short; it bills 0 pages. Papyrus Dev only: a self-hosted engine with `PAPYRUS_MAX_SECONDS` returns what it read, with a warning. | `Conversion timed out.` |
+| `timeout` | 504 | The conversion ran past the time budget and was stopped rather than returned cut short; it bills 0 pages. Papyrus Dev only: a self-hosted engine with `PAPYRUS_MAX_SECONDS` returns what it read, with a warning. | `The conversion ran past the 540-second time budget. Nothing was billed.` |
 | `internal` | 500 | A bug on our side. The message is generic; the details are in the server log under the `request_id`. The exception: a missing optional dependency returns 501 with this code and its own install hint. | `Internal error.` |
 
 Papyrus Dev's limits, and which of these codes it sends when, are in

@@ -230,9 +230,9 @@ for 24 hours. Uploaded files are never stored.
 **Hosted limits.** The Papyrus Cloud demo caps uploads at **4 MB** (that is
 the serverless request-body limit, not Papyrus's) and converts the first
 **40 pages** of a PDF, so every request answers inside its 60-second window.
-Run it locally and the ceilings are 50 MB and 2,000 pages. The engine API at
-`https://papyrus-engine-airhudpl3q-uc.a.run.app` (Google Cloud Run) needs the
-site's key to convert; `/docs` and `/v1/formats` are open.
+Run it locally and the ceilings are 50 MB and 2,000 pages. The engine behind
+the site, the Cloud Run engine, needs the site's key to convert; its `/docs`
+and `/v1/formats` are open.
 
 ## MCP setup
 

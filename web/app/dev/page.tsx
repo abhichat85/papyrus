@@ -21,9 +21,9 @@ const CALLS: Step[] = [
     id: "curl",
     name: "curl",
     line: "One request from any terminal or script.",
-    command: `curl -H "Authorization: Bearer $PAPYRUS_API_KEY" -F file=@report.pdf "$PAPYRUS_API_URL/v1/convert"`,
-    shows: `$ curl -H "Authorization: Bearer $PAPYRUS_API_KEY" \\
-       -F file=@report.pdf "$PAPYRUS_API_URL/v1/convert"
+    command: `curl -H "Authorization: Bearer $PAPYRUS_DEV_KEY" -F file=@report.pdf "$PAPYRUS_DEV_URL/v1/convert"`,
+    shows: `$ curl -H "Authorization: Bearer $PAPYRUS_DEV_KEY" \\
+       -F file=@report.pdf "$PAPYRUS_DEV_URL/v1/convert"
 
 {
   "markdown": "# Annual Report 2025\\n\\n## Executive Summary…",
@@ -39,18 +39,18 @@ const CALLS: Step[] = [
     line: "No Python needed: call it from Node, Deno or the edge.",
     command: `const form = new FormData();
 form.append("file", file);
-const res = await fetch(\`\${process.env.PAPYRUS_API_URL}/v1/convert\`, {
+const res = await fetch(\`\${process.env.PAPYRUS_DEV_URL}/v1/convert\`, {
   method: "POST",
-  headers: { Authorization: \`Bearer \${process.env.PAPYRUS_API_KEY}\` },
+  headers: { Authorization: \`Bearer \${process.env.PAPYRUS_DEV_KEY}\` },
   body: form,
 });
 const { markdown } = await res.json();`,
     shows: `const form = new FormData();
 form.append("file", file);
 
-const res = await fetch(\`\${process.env.PAPYRUS_API_URL}/v1/convert\`, {
+const res = await fetch(\`\${process.env.PAPYRUS_DEV_URL}/v1/convert\`, {
   method: "POST",
-  headers: { Authorization: \`Bearer \${process.env.PAPYRUS_API_KEY}\` },
+  headers: { Authorization: \`Bearer \${process.env.PAPYRUS_DEV_KEY}\` },
   body: form,
 });
 
@@ -60,8 +60,8 @@ const { markdown } = await res.json();`,
     id: "chunks",
     name: "Chunks for RAG",
     line: "Pieces ready to embed, each with its heading and page.",
-    command: `curl -H "Authorization: Bearer $PAPYRUS_API_KEY" -F file=@report.pdf "$PAPYRUS_API_URL/v1/chunk"`,
-    shows: `$ curl … -F file=@report.pdf "$PAPYRUS_API_URL/v1/chunk"
+    command: `curl -H "Authorization: Bearer $PAPYRUS_DEV_KEY" -F file=@report.pdf "$PAPYRUS_DEV_URL/v1/chunk"`,
+    shows: `$ curl … -F file=@report.pdf "$PAPYRUS_DEV_URL/v1/chunk"
 
 {
   "chunk_count": 38,
@@ -133,7 +133,7 @@ export default function DevPage() {
           rail="First call"
           icon="curl"
           title="Send a file. Read the answer."
-          lede="Set PAPYRUS_API_URL to the address in your beta invite and PAPYRUS_API_KEY to a key from your dashboard. The API is the same one you can run yourself with Papyrus Core."
+          lede="Set PAPYRUS_DEV_URL to the address in your beta invite and PAPYRUS_DEV_KEY to a key from your dashboard. The API is the same one you can run yourself with Papyrus Core."
         >
           <CommandPanel steps={CALLS} label="Ways to call Papyrus Dev" />
         </Frame>

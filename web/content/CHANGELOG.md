@@ -71,7 +71,7 @@ follows [Semantic Versioning](https://semver.org/).
   Free plan's limits and how pages are counted (`docs/dev/limits.md`), and an
   API reference rendered from the API's OpenAPI document
   (`docs/dev/api-reference.md`, checked in CI). The examples read the address
-  and key from `$PAPYRUS_API_URL` and `$PAPYRUS_API_KEY` and run in CI against
+  and key from `$PAPYRUS_DEV_URL` and `$PAPYRUS_DEV_KEY` and run in CI against
   the hosted gate on an in-memory store.
 
 ### Changed

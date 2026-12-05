@@ -7,8 +7,8 @@ Every endpoint Papyrus Dev serves, with its form fields and responses. It is
 the same API as `papyrus serve` in Papyrus Core, so the reference holds for
 both; the address differs, and Papyrus Dev needs a key.
 
-The examples in these docs read the address from `$PAPYRUS_API_URL` and the
-key from `$PAPYRUS_API_KEY`. Papyrus Dev is in private beta, so the address
+The examples in these docs read the address from `$PAPYRUS_DEV_URL` and the
+key from `$PAPYRUS_DEV_KEY`. Papyrus Dev is in private beta, so the address
 comes with your invite.
 
 ## Authentication
