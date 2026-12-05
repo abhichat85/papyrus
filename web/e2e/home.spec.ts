@@ -2,8 +2,9 @@ import { expect, test } from "@playwright/test";
 import { CLAIMS } from "../lib/claims";
 import { GITHUB } from "../lib/site";
 
-// Builder words stay out of the first screenful: the hero and the two sections under it.
-const JARGON = /\b(RAG|chunk|IR|MCP)\b/;
+// Builder words stay out of the first screenful's copy: the hero and the two sections under it.
+// The embedded converter is exempt: its tab names are the tool's own labels, not page copy.
+const JARGON = /\b(RAG|chunks?|IR|MCP)\b/i;
 
 for (const viewport of [
   { width: 1440, height: 900 },
@@ -73,9 +74,27 @@ test.describe("home", () => {
         if (next.tagName === "SECTION") after.push(next as HTMLElement);
         next = next.nextElementSibling;
       }
-      return [hero, ...after].map((el) => el.innerText).join("\n");
+      // The page's copy without the converter: hide #convert while the rendered text is read.
+      const converter = document.getElementById("convert") as HTMLElement;
+      converter.style.display = "none";
+      const copy = [hero, ...after].map((el) => el.innerText).join("\n");
+      converter.style.display = "";
+      return copy;
     });
+    expect(text).toContain("Agent-ready Markdown.");
+    expect(text).not.toContain("Drop documents");
     expect(text).not.toMatch(JARGON);
+  });
+
+  test("the free chip's evidence says Papyrus Cloud is free, open source and needs no sign-up", async ({ page }) => {
+    const href = CLAIMS.find((c) => c.id === "free")!.href;
+    expect(href).toBe("/pricing#plan-cloud");
+    await page.goto(href);
+    const plan = page.locator("#plan-cloud");
+    await expect(plan).toContainText("Papyrus Cloud");
+    await expect(plan).toContainText("Free");
+    await expect(plan).toContainText("no sign-up");
+    await expect(plan).toContainText("open-source");
   });
 
   test("the developer section is one tabbed panel: CLI, Python, API, MCP, Docker", async ({ page }) => {

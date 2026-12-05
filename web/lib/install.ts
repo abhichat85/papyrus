@@ -12,7 +12,7 @@ export const INSTALL = PYPI_LIVE ? "pip install papyrus-engine" : `pip install "
 export const INSTALL_OCR = PYPI_LIVE ? 'pip install "papyrus-engine[ocr]"' : `pip install "papyrus-engine[ocr] @ ${SOURCE}"`;
 /** Papyrus Core with the HTTP server (`papyrus serve`). */
 export const INSTALL_API = PYPI_LIVE ? 'pip install "papyrus-engine[api]"' : `pip install "papyrus-engine[api] @ ${SOURCE}"`;
-export const INSTALL_SHORT =PYPI_LIVE ? "pip install papyrus-engine" : `pip install ${SOURCE}`;
+export const INSTALL_SHORT = PYPI_LIVE ? "pip install papyrus-engine" : `pip install ${SOURCE}`;
 export const UVX = PYPI_LIVE ? "uvx --from papyrus-engine" : `uvx --from ${SOURCE}`;
 export const MCP_ADD = `claude mcp add papyrus -- ${UVX} papyrus-mcp`;
 

@@ -17,7 +17,7 @@ function row(label: string): string[] {
     .map((cell) => cell.replace(/\*\*/g, "").trim());
 }
 
-const SITE_EVIDENCE = ["/benchmark", "/formats", "/privacy"];
+const SITE_EVIDENCE = ["/benchmark", "/formats", "/privacy", "/pricing"];
 
 describe("CLAIMS", () => {
   it("has unique ids", () => {
@@ -25,7 +25,7 @@ describe("CLAIMS", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("links every claim to its evidence: the benchmark, the formats, the privacy page or a docs page", () => {
+  it("links every claim to its evidence: the benchmark, the formats, the privacy or pricing page, or a docs page", () => {
     // NEXT_PUBLIC_DOCS_URL unset: docs pages are the docs' own Markdown on GitHub, as DOCS_URL falls back to GitHub.
     for (const c of buildClaims(undefined)) {
       const ok = SITE_EVIDENCE.some((p) => c.href === p || c.href.startsWith(`${p}#`)) || c.href.startsWith(`${GITHUB}/blob/main/docs/`);

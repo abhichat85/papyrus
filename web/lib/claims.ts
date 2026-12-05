@@ -13,7 +13,7 @@ export type Claim = {
   id: string;
   /** The claim, as one standalone line. */
   text: string;
-  /** Its evidence: /benchmark, /formats, /privacy, or a docs page. */
+  /** Its evidence: /benchmark, /formats, /privacy, /pricing, or a docs page. */
   href: string;
   /** A benchmark claim's headline number, shown large. */
   figure?: string;
@@ -24,7 +24,7 @@ export type Claim = {
 export function buildClaims(docsUrl: string | undefined): Claim[] {
   return [
     // The hero's chips.
-    { id: "free", text: "Free and open source, no sign-up", href: docsPage("quickstart", docsUrl) },
+    { id: "free", text: "Free and open source, no sign-up", href: "/pricing#plan-cloud" },
     { id: "no-llm", text: "No LLM in the path", href: "/privacy#short" },
     { id: "same-output", text: "Same file, same output", href: docsPage("quickstart", docsUrl) },
     // The proof: three numbers from the benchmark.

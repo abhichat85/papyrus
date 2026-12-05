@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 const PLANS = [
   {
     name: "Papyrus Core",
+    id: "plan-core",
     icon: "core" as IconName,
     price: "Free",
     per: "forever",
@@ -24,15 +25,17 @@ const PLANS = [
   },
   {
     name: "Papyrus Cloud",
+    id: "plan-cloud",
     icon: "cloud" as IconName,
     price: "Free",
     per: "no sign-up",
-    line: "Papyrus in your browser, plus free tools.",
-    points: ["4 MB, first 40 pages", "Convert any public link", "Uploads never stored"],
+    line: "Papyrus in your browser, plus free tools, built on the open-source engine.",
+    points: ["No account needed", "4 MB, first 40 pages", "Convert any public link", "Uploads never stored"],
     action: { label: "Convert a file", href: CONVERT_HREF, primary: true },
   },
   {
     name: "Papyrus Dev",
+    id: "plan-dev",
     icon: "dev" as IconName,
     price: "Free",
     per: "in the beta",
@@ -83,7 +86,7 @@ export default function PricingPage() {
 
         <section className="shell pricing-plans" aria-label="Plans">
           {PLANS.map((plan) => (
-            <article className="plan" key={plan.name}>
+            <article className="plan" key={plan.name} id={plan.id}>
               <h2 className="plan-name">
                 <Ico name={plan.icon} />
                 {plan.name}
