@@ -28,4 +28,9 @@ cp -R skills/papyrus .claude/skills/
 Run both from this directory (`integrations/claude-code`). Claude Code picks
 the skill up on its next start.
 
-Scanned PDFs and images need local OCR: install `papyrus-engine[ocr]`.
+Scanned PDFs and images need OCR, which the MCP tools do not run. Use the
+CLI with `papyrus-engine[ocr]` and the Tesseract binary installed:
+
+```sh
+papyrus convert FILE -o out/ --ocr
+```

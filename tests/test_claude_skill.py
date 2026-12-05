@@ -60,3 +60,10 @@ def test_wording_and_fences():
         assert "no ai" not in low and "no model" not in low
         assert "pip install papyrus " not in low
         assert "```bash" not in text
+
+
+def test_ocr_guidance_points_at_the_cli_flag():
+    _, body = _split(SKILL.read_text())
+    assert "--ocr" in body
+    assert "Tesseract" in body
+    assert "--ocr" in (SKILL_DIR / "README.md").read_text()

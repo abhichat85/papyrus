@@ -39,14 +39,22 @@ claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp
 2. Small enough: `convert_document`. Large (many pages, big workbook, a ZIP
    of documents): `convert_to_file`, then read sections of the output.
 3. Indexing for search: `convert_to_chunks`.
-4. Check any warnings the tools report before trusting the result.
+4. Read any warnings or notes a tool reports (`convert_document` and
+   `inspect_document` surface them) before trusting the result.
 
 ## Scanned PDFs and images
 
-Pages with no text layer, and image files, need OCR. OCR runs locally and is
-optional: install with `papyrus-engine[ocr]`. Without it Papyrus warns that
-the pages were not read rather than inventing text. Do not guess at the
-contents of a scanned page.
+OCR is not available through the MCP tools; they never turn it on. Without
+OCR, a PDF with no text layer converts to little or nothing (Papyrus warns
+when most pages have no extractable text), and an image converts to a
+placeholder plus a warning. Do not guess at the contents of a scanned page.
+
+For scanned PDFs or images, use the CLI with OCR. This needs
+`papyrus-engine[ocr]` and the Tesseract binary installed on the machine:
+
+```sh
+papyrus convert FILE -o out/ --ocr
+```
 
 ## CLI fallback
 
