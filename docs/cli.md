@@ -56,7 +56,7 @@ papyrus convert [OPTIONS] PATHS...
 | `--ocr` | flag | off | OCR scanned pages and images (needs Tesseract). |
 | `--hidden-sheets` | flag | off | Include hidden spreadsheet sheets. |
 | `--stored-values` | flag | off | Spreadsheets: stored values (0.05) instead of displayed (5%). |
-| `--max-mb` | int | `50` | Per-file size ceiling. |
+| `--max-mb` | int |  | Per-file ceiling in MB (default: PAPYRUS_MAX_FILE_BYTES, else 50). |
 | `--quiet`, `-q` | flag | off | Suppress the summary. |
 
 ## papyrus formats

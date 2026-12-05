@@ -186,7 +186,7 @@ class Converter:
         if len(data) > limit:
             raise FileTooLargeError(
                 f"File is {len(data):,} bytes; the limit is {limit:,} "
-                "(raise PAPYRUS_MAX_FILE_BYTES to change it)."
+                "(raise PAPYRUS_MAX_FILE_BYTES, or pass --max-mb on the command line, to change it)."
             )
         if not data:
             raise ParseError("File is empty.")

@@ -146,12 +146,12 @@ Get the file again.
 ### The file is too large
 
 ```text
-File is 62,914,560 bytes; the limit is 52,428,800 (raise PAPYRUS_MAX_FILE_BYTES to change it).
+File is 62,914,560 bytes; the limit is 52,428,800 (raise PAPYRUS_MAX_FILE_BYTES, or pass --max-mb on the command line, to change it).
 ```
 
-Papyrus Core takes files up to 50 MB by default. On the command line, raise it
-with `--max-mb`; for the Python library, the MCP server and the HTTP server,
-set `PAPYRUS_MAX_FILE_BYTES` in bytes:
+Papyrus Core takes files up to 50 MB by default. Set `PAPYRUS_MAX_FILE_BYTES`
+(in bytes) to raise it for the CLI, the Python library, the MCP server and the
+HTTP server, or pass `--max-mb` for one command-line run:
 
 ```sh
 papyrus convert huge.pdf -o out/ --max-mb 200

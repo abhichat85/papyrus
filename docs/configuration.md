@@ -17,7 +17,7 @@ CLI, the Python library, the MCP server and the HTTP server all read these.
 
 | Variable | Default | What happens at the limit |
 | --- | --- | --- |
-| `PAPYRUS_MAX_FILE_BYTES` | `52428800` (50 MB) | The file is refused with `file_too_large`. The CLI uses `--max-mb` instead; see below. |
+| `PAPYRUS_MAX_FILE_BYTES` | `52428800` (50 MB) | The file is refused with `file_too_large`. On the command line, `--max-mb` overrides it for one run. |
 | `PAPYRUS_MAX_PDF_PAGES` | `2000` | The PDF stops at that page, with a warning. |
 | `PAPYRUS_MAX_SLIDES` | `1000` | The deck stops at that slide, with a warning. |
 | `PAPYRUS_MAX_SHEET_ROWS` | `20000` | The sheet is cut at that row, with a warning. |
@@ -32,10 +32,9 @@ CLI, the Python library, the MCP server and the HTTP server all read these.
 
 ZIPs inside ZIPs are followed three levels deep; that limit is fixed.
 
-> **Note:** On the command line, the file ceiling comes from
-> `--max-mb` (default 50), not from `PAPYRUS_MAX_FILE_BYTES`. The error message
-> names the variable because the Python library, the MCP server and the HTTP
-> server read it. Every other limit above applies to the CLI as usual.
+> **Note:** On the command line, `--max-mb` overrides
+> `PAPYRUS_MAX_FILE_BYTES` for one run. Without it, the CLI reads the variable
+> like the Python library, the MCP server and the HTTP server do.
 
 Raise a limit for one run:
 
