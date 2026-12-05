@@ -145,6 +145,9 @@ _limits = Limits()
 # only alongside a valid key; otherwise anyone could claim a new identity
 # per request, so the connection's own address is used. The window is per
 # process, which is why the deployment also caps how many processes run.
+#
+# With PAPYRUS_HOSTED=1 (Papyrus Dev) neither applies to /v1/*: the hosted
+# gate (papyrus.hosted.gate) checks per-account keys and plan limits instead.
 
 _rate_window: dict[str, deque[float]] = {}
 
@@ -152,6 +155,8 @@ _rate_window: dict[str, deque[float]] = {}
 @app.middleware("http")
 async def deployment_guards(request: Request, call_next: Any) -> Response:
     if request.method != "POST" or not request.url.path.startswith("/v1/"):
+        return await call_next(request)
+    if getattr(request.app.state, "hosted", False):
         return await call_next(request)
 
     key = os.environ.get("PAPYRUS_API_KEY", "")
@@ -348,20 +353,20 @@ async def formats() -> FormatsResponse:
 
 
 @app.post("/v1/detect", response_model=DetectResponse, tags=["convert"])
-async def detect_endpoint(file: Annotated[UploadFile, File()]) -> DetectResponse:
+async def detect_endpoint(request: Request, file: Annotated[UploadFile, File()]) -> DetectResponse:
     """Identify a file without converting it."""
-    data = await _read(file)
+    data = await _read(file, _limits_for(request))
     return _detect_response(data, safe_name(file.filename or "upload"))
 
 
 @app.post("/v1/inspect", response_model=InspectResponse, tags=["convert"])
-async def inspect_endpoint(file: Annotated[UploadFile, File()]) -> InspectResponse:
+async def inspect_endpoint(request: Request, file: Annotated[UploadFile, File()]) -> InspectResponse:
     """Identify a file and count its pages, without converting it.
 
     `pages` is null when the format has no pages or the file cannot be read;
     inspecting never fails because of what is inside the upload.
     """
-    data = await _read(file)
+    data = await _read(file, _limits_for(request))
     filename = safe_name(file.filename or "upload")
     pages = count_pages(data, filename)
     return InspectResponse(
@@ -393,6 +398,7 @@ def _detect_response(data: bytes, filename: str) -> DetectResponse:
 
 @app.post("/v1/convert", tags=["convert"])
 async def convert_endpoint(
+    request: Request,
     file: Annotated[UploadFile, File(description="The document to convert.")],
     response_format: Annotated[str, Form(description="json | markdown | bundle")] = "json",
     frontmatter: Annotated[bool, Form()] = True,
@@ -426,9 +432,10 @@ async def convert_endpoint(
     wants_chunks = chunk or "chunks" in extras
     if spreadsheet_values not in ("displayed", "stored"):
         raise HTTPException(400, "spreadsheet_values must be displayed or stored")
-    options = _options(frontmatter, page_anchors, images, tables, wants_chunks, chunk_size, ocr)
+    limits = _limits_for(request)
+    options = _options(frontmatter, page_anchors, images, tables, wants_chunks, chunk_size, ocr, limits)
     options.spreadsheet_values = spreadsheet_values  # type: ignore[assignment]
-    data = await _read(file)
+    data = await _read(file, limits)
     filename = safe_name(file.filename or "upload")
     result = _converter.convert_bytes(data, filename, options)
 
@@ -477,7 +484,7 @@ async def convert_endpoint(
 
 
 @app.post("/v1/compare", response_model=CompareResponse, tags=["convert"])
-async def compare_endpoint(file: Annotated[UploadFile, File()]) -> CompareResponse:
+async def compare_endpoint(request: Request, file: Annotated[UploadFile, File()]) -> CompareResponse:
     """Convert a document twice: naively, and properly.
 
     Returns both, plus a count of the structure the naive pass could not
@@ -486,9 +493,10 @@ async def compare_endpoint(file: Annotated[UploadFile, File()]) -> CompareRespon
     """
     from papyrus.compare import compare as build_comparison
 
-    data = await _read(file)
+    limits = _limits_for(request)
+    data = await _read(file, limits)
     filename = safe_name(file.filename or "upload")
-    options = ConvertOptions(frontmatter=True, images="placeholder", limits=_limits)
+    options = ConvertOptions(frontmatter=True, images="placeholder", limits=limits)
     result = _converter.convert_bytes(data, filename, options)
     comparison = build_comparison(data, result)
 
@@ -500,6 +508,7 @@ async def compare_endpoint(file: Annotated[UploadFile, File()]) -> CompareRespon
 
 @app.post("/v1/chunk", response_model=ChunkResponse, tags=["convert"])
 async def chunk_endpoint(
+    request: Request,
     response: Response,
     file: Annotated[UploadFile, File()],
     chunk_size: Annotated[int, Form()] = 1200,
@@ -507,14 +516,15 @@ async def chunk_endpoint(
     frontmatter: Annotated[bool, Form()] = False,
 ) -> ChunkResponse:
     """Convert and split into embedding-ready chunks in one call."""
+    limits = _limits_for(request)
     options = ConvertOptions(
         frontmatter=frontmatter,
         chunk=True,
         chunk_size=max(200, min(chunk_size, 8000)),
         chunk_overlap=max(0, min(chunk_overlap, 2000)),
-        limits=_limits,
+        limits=limits,
     )
-    data = await _read(file)
+    data = await _read(file, limits)
     filename = safe_name(file.filename or "upload")
     result = _converter.convert_bytes(data, filename, options)
     response.headers["X-Papyrus-Pages"] = str(billable_pages(result))
@@ -534,13 +544,19 @@ async def chunk_endpoint(
 # ── helpers ──────────────────────────────────────────────────────────
 
 
-async def _read(file: UploadFile) -> bytes:
+def _limits_for(request: Request) -> Limits:
+    """This request's limits: the hosted plan's when the gate set them, else the engine's."""
+    limits = getattr(request.state, "limits", None)
+    return limits if isinstance(limits, Limits) else _limits
+
+
+async def _read(file: UploadFile, limits: Limits | None = None) -> bytes:
     """Read an upload, refusing anything past the size ceiling.
 
     Read in chunks and stop at the limit so an oversized upload cannot be
     used to exhaust memory before the check runs.
     """
-    limit = _limits.max_file_bytes
+    limit = (limits or _limits).max_file_bytes
     buffer = bytearray()
     while True:
         piece = await file.read(1024 * 1024)
@@ -562,6 +578,7 @@ def _options(
     chunk: bool,
     chunk_size: int,
     ocr: bool,
+    limits: Limits | None = None,
 ) -> ConvertOptions:
     if images not in ("extract", "reference", "placeholder", "omit"):
         raise HTTPException(400, "images must be extract, reference, placeholder or omit")
@@ -575,7 +592,7 @@ def _options(
         chunk=chunk,
         chunk_size=max(200, min(chunk_size, 8000)),
         ocr=ocr,
-        limits=_limits,
+        limits=limits or _limits,
     )
 
 
@@ -600,3 +617,15 @@ def _bundle(result: ConversionResult, filename: str) -> Response:
         media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="{stem}-papyrus.zip"'},
     )
+
+
+# ── Papyrus Dev ──────────────────────────────────────────────────────
+#
+# Only with PAPYRUS_HOSTED=1 exactly: otherwise nothing of papyrus.hosted
+# (or any database driver) is imported. The gate goes innermost, so the
+# request-ID and CORS middleware above wrap its refusals.
+
+if os.environ.get("PAPYRUS_HOSTED") == "1":
+    from papyrus.hosted import install as _install_hosted
+
+    _install_hosted(app, limits=_limits)

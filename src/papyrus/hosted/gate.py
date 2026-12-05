@@ -1,0 +1,268 @@
+"""The hosted gate on ``POST /v1/*`` (design §6.4 steps 1-3).
+
+In order, for every ``POST /v1/*``:
+
+1. The key (``Authorization: Bearer`` or ``x-papyrus-key``): missing or
+   unknown → ``401 unauthorized``; revoked → ``401 key_revoked``.
+2. Requests per minute, per account, per process → ``429 rate_limited``
+   with ``Retry-After``.
+3. Billable endpoints only: pages used this period ≥ the plan's allowance
+   → ``402 quota_exceeded``.
+4. ``Content-Length`` past the plan's file size (plus a multipart
+   allowance) → ``413 file_too_large``. The body read in ``main._read``
+   enforces the exact limit through ``request.state.limits``.
+5. Billable endpoints on the Free plan: a service-wide Free slot, or
+   ``429 busy`` with ``Retry-After: 10``. A slot taken is always released.
+
+Then ``request.state.account``, ``.plan`` and ``.limits`` are set and the
+endpoint runs. Any store failure answers ``500 internal``: a request is
+never served on a key, quota or slot that could not be checked.
+
+Every value comes from the account's :class:`~papyrus.hosted.plans.Plan`.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import logging
+import os
+import threading
+import time
+from collections import deque
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
+
+import anyio
+from starlette.concurrency import run_in_threadpool
+from starlette.middleware import Middleware
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request
+from starlette.responses import Response
+
+from papyrus.config import Limits
+
+from .keys import hash_key, read_key
+from .plans import Plan, period_for
+from .store import Account, CachedStore, HostedStore, PostgresStore, SlotLease, StoreError
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
+
+# A child of the API's logger, so lines show under a bare uvicorn.
+log = logging.getLogger("papyrus.api.hosted")
+
+#: Endpoints that convert, bill pages and need a Free slot.
+BILLABLE = frozenset({"/v1/convert", "/v1/chunk", "/v1/compare"})
+#: ``Content-Length`` covers the whole multipart body, not just the file, so
+#: the early check allows this much on top of the plan's file size; the body
+#: read enforces the exact limit.
+MULTIPART_ALLOWANCE = 64 * 1024
+#: Seconds a client is told to wait when every Free slot is taken.
+BUSY_RETRY_AFTER = 10
+#: ``usage_events`` older than this are deleted at start-up and then hourly.
+USAGE_RETENTION = timedelta(days=90)
+PRUNE_EVERY = 3600.0
+
+
+def _error(status: int, code: str, message: str, request: Request, headers: dict[str, str] | None = None):
+    # Imported here: main.py imports this package, and the error shape is its.
+    from papyrus.api.main import _error_response
+
+    return _error_response(status, code, message, request, headers=headers)
+
+
+def _internal(request: Request, what: str, exc: BaseException) -> Response:
+    # StoreError text is already free of the host, user and connection
+    # string; anything else could carry anything, so only its type is logged.
+    reason = str(exc) if isinstance(exc, StoreError) else type(exc).__name__
+    log.error("hosted %s failed (%s) request_id=%s", what, reason, getattr(request.state, "request_id", ""))
+    return _error(500, "internal", "Internal error.", request)
+
+
+class Gate:
+    """The middleware's state: the store, the engine's base limits, the rate windows."""
+
+    def __init__(self, store: HostedStore, limits: Limits, *, clock: Callable[[], float] = time.monotonic):
+        self.store = store
+        self.limits = limits
+        self.clock = clock
+        self._windows: dict[int, deque[float]] = {}
+        self._lock = threading.Lock()
+
+    # -- checks ---------------------------------------------------------------
+
+    def _rate_limited(self, account: Account) -> int | None:
+        """Seconds to wait, or ``None`` and the request is counted."""
+        per_minute = account.plan.requests_per_minute
+        now = self.clock()
+        with self._lock:
+            window = self._windows.setdefault(account.user_id, deque())
+            while window and now - window[0] >= 60:
+                window.popleft()
+            if len(window) >= per_minute:
+                return max(1, int(60 - (now - window[0])) + 1)
+            window.append(now)
+            if len(self._windows) > 50_000:
+                for stale in [u for u, w in self._windows.items() if not w or now - w[-1] >= 60]:
+                    self._windows.pop(stale, None)
+        return None
+
+    def limits_for(self, plan: Plan) -> Limits:
+        """The engine's limits with the plan's file size and pages per document."""
+        return dataclasses.replace(
+            self.limits,
+            max_file_bytes=plan.max_file_bytes,
+            max_pdf_pages=plan.max_pages_per_document,
+            max_slides=plan.max_pages_per_document,
+        )
+
+    # -- the middleware -------------------------------------------------------
+
+    async def __call__(self, request: Request, call_next: Any) -> Response:
+        if request.method != "POST" or not request.url.path.startswith("/v1/"):
+            return await call_next(request)
+        path = request.url.path
+        billable = path in BILLABLE
+
+        # 1. The key.
+        key = read_key(request.headers)
+        if key is None:
+            return _error(401, "unauthorized", "Missing API key.", request)
+        try:
+            account = await run_in_threadpool(self.store.lookup, hash_key(key))
+        except Exception as exc:
+            return _internal(request, "key lookup", exc)
+        if account is None:
+            return _error(401, "unauthorized", "Unknown API key.", request)
+        if account.revoked:
+            return _error(401, "key_revoked", "This API key has been revoked.", request)
+        plan = account.plan
+
+        # 2. Requests per minute, per account.
+        retry = self._rate_limited(account)
+        if retry is not None:
+            return _error(
+                429,
+                "rate_limited",
+                f"More than {plan.requests_per_minute} requests a minute — try again in {retry} seconds.",
+                request,
+                headers={"retry-after": str(retry)},
+            )
+
+        # 3. This period's pages (billable endpoints only).
+        if billable:
+            start, end = period_for(plan, datetime.now(UTC))
+            try:
+                used = await run_in_threadpool(self.store.pages_used, account.user_id, start)
+            except Exception as exc:
+                return _internal(request, "quota check", exc)
+            if used >= plan.pages_per_month:
+                return _error(
+                    402,
+                    "quota_exceeded",
+                    f"This account has used its {plan.pages_per_month:,} pages for this period; "
+                    f"the allowance resets on {end.isoformat()} (UTC).",
+                    request,
+                )
+
+        # 4. The declared size.
+        declared = request.headers.get("content-length", "")
+        if declared.isdigit() and int(declared) > plan.max_file_bytes + MULTIPART_ALLOWANCE:
+            return _error(
+                413, "file_too_large", f"File exceeds the {plan.max_file_bytes:,}-byte limit.", request
+            )
+
+        request.state.account = account
+        request.state.plan = plan
+        request.state.limits = self.limits_for(plan)
+
+        # 5. A Free slot for conversions.
+        lease: SlotLease | None = None
+        if billable and plan.name == "free":
+            try:
+                lease = await run_in_threadpool(self.store.try_slot)
+            except Exception as exc:
+                return _internal(request, "slot", exc)
+            if lease is None:
+                return _error(
+                    429,
+                    "busy",
+                    f"Every Free conversion slot is in use — try again in {BUSY_RETRY_AFTER} seconds.",
+                    request,
+                    headers={"retry-after": str(BUSY_RETRY_AFTER)},
+                )
+        try:
+            return await call_next(request)
+        finally:
+            if lease is not None:
+                await _release(lease)
+
+
+async def _release(lease: SlotLease) -> None:
+    """Release off the event loop, even when the request was cancelled."""
+    try:
+        with anyio.CancelScope(shield=True):
+            await anyio.to_thread.run_sync(lease.release)
+    finally:
+        # Idempotent: a no-op after the release above, the release itself if
+        # that never ran. A lease must never outlive its request.
+        lease.release()
+
+
+# -- usage retention -----------------------------------------------------------
+
+
+def _prune_loop(store: HostedStore, every: float, stop: threading.Event) -> None:
+    while not stop.is_set():
+        try:
+            removed = store.prune(datetime.now(UTC) - USAGE_RETENTION)
+            if removed:
+                log.info("hosted prune removed %d usage events", removed)
+        except Exception as exc:
+            reason = str(exc) if isinstance(exc, StoreError) else type(exc).__name__
+            log.warning("hosted prune failed (%s)", reason)
+        stop.wait(every)
+
+
+def start_pruning(store: HostedStore, every: float = PRUNE_EVERY) -> threading.Event:
+    """Prune now and then every ``every`` seconds on a daemon thread; set the event to stop."""
+    stop = threading.Event()
+    threading.Thread(
+        target=_prune_loop, args=(store, every, stop), name="papyrus-hosted-prune", daemon=True
+    ).start()
+    return stop
+
+
+# -- install -------------------------------------------------------------------
+
+
+def install(
+    app: FastAPI,
+    store: HostedStore | None = None,
+    *,
+    limits: Limits | None = None,
+    prune_every: float | None = PRUNE_EVERY,
+) -> None:
+    """Put the gate on ``app``'s ``POST /v1/*`` and start the usage prune.
+
+    ``store`` defaults to ``CachedStore(PostgresStore(DATABASE_URL))``.
+    ``limits`` are the engine's base limits (``Limits()`` by default); each
+    request gets a copy with the plan's file size and pages per document.
+    ``prune_every=None`` starts no prune thread.
+
+    The gate is added innermost, inside every middleware already added and
+    any added later, so request IDs and CORS reach its refusals whatever
+    order the app registers them in. It must run before the app starts.
+    """
+    if app.middleware_stack is not None:
+        raise RuntimeError("install the hosted gate before the app starts serving")
+    if store is None:
+        store = CachedStore(PostgresStore(os.environ["DATABASE_URL"]), ttl=60)
+    gate = Gate(store, limits if limits is not None else Limits())
+    app.user_middleware.append(Middleware(BaseHTTPMiddleware, dispatch=gate))
+    app.state.hosted = True
+    app.state.hosted_store = store
+    app.state.hosted_gate = gate
+    if prune_every is not None:
+        app.state.hosted_prune_stop = start_pruning(store, prune_every)
