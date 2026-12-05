@@ -44,7 +44,7 @@ const FETCH: [string, string][] = [
     "The check runs inside the DNS lookup the connection itself uses, so a name cannot pass and then resolve somewhere else (DNS rebinding).",
   ],
   ["Three redirects at most", "Each one is checked again."],
-  ["Capped size and time", "25 MB, enforced while streaming, and 15 seconds for the whole fetch."],
+  ["Capped size and time", "By default 25 MB (the hosted site may set a lower ceiling), enforced while streaming, and 15 seconds for the whole fetch."],
   ["Nothing carried along", "No cookies or credentials, and an honest User-Agent that names Papyrus."],
   ["Only documents Papyrus converts", "Other content types are refused."],
 ];

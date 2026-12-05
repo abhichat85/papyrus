@@ -31,6 +31,22 @@ follows [Semantic Versioning](https://semver.org/).
   icons throughout.
 - `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue forms and a pull
   request template.
+- A batch converter in Papyrus Cloud at `/convert`: drop several files and they
+  convert one at a time, each with its own status, waiting out rate limits and
+  keeping a failure with the file that caused it. Each finished file downloads
+  as `.md`, "Download all" gives a ZIP of every Markdown file, and "Download
+  package" gives the same agent package the Papyrus Core engine writes.
+- `/benchmark`, `/changelog`, `/privacy`, `/terms` and `/security` pages on the
+  site, rendered from the repository's own documents, and `/llms.txt` for
+  coding agents.
+- Parsers from other packages: register one in the `papyrus.parsers`
+  entry-point group and Papyrus Core loads it after the built-in parsers. A
+  plugin that fails to load is skipped with a warning.
+- Runnable `examples/` (a folder converter and an MCP check), run in CI on every
+  change.
+- A restructured README in which every command shown is checked in CI.
+- A wheel and source distribution that are ready for PyPI; CI builds both and
+  smoke-tests the wheel.
 
 ### Changed
 
@@ -49,6 +65,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- The retired Vercel-hosted engine files: `api/index.py`, the root `vercel.json`,
+  `requirements.txt` and `.vercelignore`. The engine runs on Cloud Run.
 - FastAPI's default `{"detail": ...}` error bodies and its `422` validation
   response, replaced by the error shape above.
 

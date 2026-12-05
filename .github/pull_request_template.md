@@ -5,7 +5,7 @@
 ## Checklist
 
 - [ ] `pytest -q` passes, and the new behaviour has a test that fails without it
-- [ ] `ruff check` and `ruff format --check` pass (`src tests scripts bench`)
+- [ ] `ruff check` and `ruff format --check` pass (`src tests scripts bench examples`)
 - [ ] Parsers still never emit Markdown (everything meets at the Document IR)
 - [ ] No binary fixtures committed; generators live in `tests/make_fixtures.py`
 - [ ] README or docs updated if observable behaviour changed

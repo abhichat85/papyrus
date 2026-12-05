@@ -5,7 +5,7 @@ const DOCS = `${GITHUB}/blob/main/docs`;
 
 const BODY = `# Papyrus
 
-> Papyrus turns PDF, Word, PowerPoint, Excel, HTML and more into clean, structured Markdown for agents, indexes and evals. No LLM in the path. Papyrus Core is open source (Apache-2.0); Papyrus Cloud converts in the browser and uploads are never stored.
+> Papyrus turns PDF, Word, PowerPoint, Excel, HTML and more into clean, structured Markdown for agents, indexes and evals. No LLM in the path. Papyrus Core is open source (Apache-2.0); Papyrus Cloud converts on the server, in memory, and uploads are never stored; only the downloads are built in your browser.
 
 ## Products
 

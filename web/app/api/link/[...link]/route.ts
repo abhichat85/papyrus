@@ -5,7 +5,7 @@ import { linkFromPath } from "@/lib/server/link-fetch";
 /**
  * Plain Markdown for scripts and agents. Reached by putting the site in
  * front of a link and adding ?format=md, or by asking for text/markdown
- * (next.config.mjs rewrites both here). Same safe fetch, same 24-hour
+ * (next.config.ts rewrites both here). Same safe fetch, same 24-hour
  * cache, and the response itself is cacheable at the edge.
  */
 export const runtime = "nodejs";

@@ -157,7 +157,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       { lead: "Upload unlawful content", text: "or content you have no right to process." },
       { lead: "Get around the limits", text: "such as the size, page and rate limits, with many addresses or scripts built to evade them." },
       { lead: "Fetch private addresses", text: "or try to make the link feature reach addresses that are not on the public internet, including internal networks and cloud metadata services." },
-      { lead: "Attack the service", text: "or probe it for weaknesses other than through responsible disclosure on the GitHub issue tracker." },
+      { lead: "Attack the service", text: "or probe it for weaknesses other than through responsible disclosure through private vulnerability reporting (see /security)." },
     ],
     after: ["We may block traffic that breaks these rules."],
   },

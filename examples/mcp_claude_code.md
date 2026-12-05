@@ -32,8 +32,9 @@ claude mcp add papyrus -- uvx --from git+https://github.com/abhichat85/papyrus p
 tools. CI runs it on every change.
 
 ```sh
-pip install "papyrus-engine[mcp]"
+pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"
 python examples/mcp_check.py
+# once published on PyPI: pip install papyrus-engine
 ```
 
 Then, in Claude Code, ask: "Use papyrus to read ./report.pdf and summarise it."

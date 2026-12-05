@@ -277,7 +277,7 @@
       "ink-faint": {
         "role": "neutral",
         "displayName": "Faint Ink",
-        "canonical": "#6b6d71",
+        "canonical": "#646669",
         "tonalRamp": [
           "oklch(15.0% 0.003 264.5)",
           "oklch(26.4% 0.004 264.5)",
@@ -526,7 +526,7 @@
       },
       {
         "name": "product-stack",
-        "value": "max-width: 960px (product hero, command panel, tiles and plans stack; footer two columns; menu becomes a fixed two-column sheet)"
+        "value": "max-width: 960px (product hero, command panel, tiles and plans stack; footer two columns with the brand on its own row; menu becomes a fixed two-column sheet)"
       },
       {
         "name": "phone",
@@ -651,7 +651,7 @@
       "name": "Footer",
       "kind": "nav",
       "refersTo": "site-footer",
-      "description": "One five-column footer on a sunk band; headings in Archivo, not mono.",
+      "description": "One footer on a sunk band: the brand, then five link columns (Products, Developers, Resources, Legal, Tools); from 961 to 1180px the brand takes its own row above the columns; headings in Archivo, not mono.",
       "html": "<footer class=\"ds-foot\"><div class=\"ds-fg\"><div><b class=\"ds-fw\">Papyrus</b><p>Any file in, agent-ready Markdown out.</p></div><div><h2>Products</h2><ul><li><a href=\"#\">Core</a></li><li><a href=\"#\">Cloud</a></li><li><a href=\"#\">Dev</a></li></ul></div><div><h2>Developers</h2><ul><li><a href=\"#\">Docs</a></li></ul></div><div><h2>Resources</h2><ul><li><a href=\"#\">Benchmark</a></li></ul></div><div><h2>Tools</h2><ul><li><a href=\"#\">PDF to Markdown</a></li></ul></div></div></footer>",
       "css": ".ds-foot{padding:2.5rem 1.5rem 2rem;border-top:1.5px solid var(--ink);background:var(--board-sunk);box-shadow:inset 0 3px 6px -3px rgba(27,28,30,0.16);font-family:var(--sans);font-size:0.9rem;color:var(--ink-soft);} .ds-fg{display:grid;grid-template-columns:1.3fr repeat(4,1fr);gap:2rem;} .ds-fw{font-weight:820;font-stretch:125%;font-size:1.2rem;color:var(--ink);} .ds-fg p{margin:0.5rem 0 0;} .ds-foot h2{margin:0 0 0.7rem;font-size:0.95rem;font-weight:700;font-stretch:110%;color:var(--ink);} .ds-foot ul{list-style:none;margin:0;padding:0;display:grid;gap:0.45rem;} .ds-foot a{color:var(--ink-soft);text-decoration:none;} .ds-foot a:hover{color:var(--ink);text-decoration:underline;} .ds-foot a:focus-visible{outline:2px solid var(--mat);outline-offset:3px;}"
     }
@@ -735,7 +735,7 @@
       "Do colour recovered structure (headings, tables) in basswood ink wherever Papyrus output is shown.",
       "Do step motion in whole increments with at most one overshoot, and render the settled state under reduced motion.",
       "Do keep labels in sentence case, weight 600–700, and widen them with the wdth axis rather than letter-spacing.",
-      "Do keep the one nav (with the Products menu and \"Convert a file\") and the one five-column footer on every page."
+      "Do keep the one nav (with the Products menu and \"Convert a file\") and the one footer (brand plus five link columns) on every page."
     ],
     "donts": [
       "Don't use mat green on anything that isn't an action, active state, focus, or file-drop surface; the answer line of a page hero is the only exception.",

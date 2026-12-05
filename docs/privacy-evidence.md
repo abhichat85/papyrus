@@ -25,9 +25,9 @@ the page, this table and `web/lib/privacy.test.ts` together.
 | Events do not record duration or outcome. | The call sites above pass no timing and no status. (The brief for this page expected both; the code carries neither, so the page says it does not.) |
 | One web-server log line per upload: bytes, status, three timings. | `web/app/api/convert/route.ts:106-110`: `{ convert: { bytes, status, read_ms, engine_ms, body_ms } }`. No file name or content. |
 | One engine application log line per request: method, path, status, duration, request ID. uvicorn also writes its own access line, showing the connecting proxy's address. | `src/papyrus/api/main.py:249-256` (`"%s %s %d %d %s"`); request ID from `:222-246`. The file name is in the multipart body, not the path (`@app.post("/v1/convert")`, `:393`). |
-| Vercel and Google Cloud keep their own infrastructure logs. | Platform behaviour, not repo code: the site is on Vercel (`vercel.json`), the engine on Cloud Run (`deploy/cloudrun.sh`). |
+| Vercel and Google Cloud keep their own infrastructure logs. | Platform behaviour, not repo code: the site is hosted on Vercel (a platform setting, no config file in the repo), the engine on Cloud Run (`deploy/cloudrun.sh`). |
 | No LLM in the conversion path. | `AGENTS.md` and `src/papyrus` (deterministic parsers into the Document IR); nothing under `src/papyrus` calls a model API. |
-| Everything runs locally with `docker compose up`, site on port 3473. | `docker-compose.yml:3-4,21-25`; README.md:222. |
+| Everything runs locally with `docker compose up`, site on port 3473. | `docker-compose.yml:3-4,21-25`; README.md:261. |
 | Papyrus Dev account data (email, identity, hashed keys, usage, form) and deletion. | Not built yet. The page marks the section as applying once Papyrus Dev opens, and states what the account will hold. Revisit when accounts ship. Today the access request is a public GitHub issue: `web/lib/site.ts:12` (`DEV_ACCESS_URL`). |
 
 ## /terms facts

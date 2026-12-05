@@ -15,6 +15,19 @@ from papyrus.detect import Detection
 from papyrus.errors import UnsupportedFormatError
 from papyrus.parsers.base import BaseParser
 
+_SUPPORTS_WARNED: set[type] = set()
+
+
+def _warn_supports_once(parser: BaseParser, exc: Exception) -> None:
+    kind = type(parser)
+    if kind in _SUPPORTS_WARNED:
+        return
+    _SUPPORTS_WARNED.add(kind)
+    warnings.warn(
+        f"papyrus: parser {kind.__name__} raised {type(exc).__name__} in supports(); skipping it",
+        stacklevel=3,
+    )
+
 
 class ParserRegistry:
     def __init__(self, parsers: list[BaseParser] | None = None) -> None:
@@ -32,8 +45,11 @@ class ParserRegistry:
 
     def get(self, detection: Detection) -> BaseParser:
         for parser in self._parsers:
-            if parser.supports(detection):
-                return parser
+            try:
+                if parser.supports(detection):
+                    return parser
+            except Exception as exc:  # one bad plugin must not break resolution for every file
+                _warn_supports_once(parser, exc)
         raise UnsupportedFormatError(
             f"No parser for '{detection.format}' "
             f"(detected via {detection.via}, extension '{detection.extension or 'none'}')"
@@ -70,8 +86,11 @@ def _discover_plugin_factories() -> tuple[tuple[str, Callable[[], BaseParser]], 
     for ep in eps:
         try:
             factory = ep.load()
-            if not isinstance(factory(), BaseParser):
+            trial = factory()
+            if not isinstance(trial, BaseParser):
                 raise TypeError("not a BaseParser")
+            if not isinstance(trial.priority, int):
+                raise TypeError("priority is not an int")
         except Exception as exc:
             warnings.warn(f"papyrus: skipped parser plugin {ep.name}: {type(exc).__name__}", stacklevel=3)
             continue
@@ -94,7 +113,10 @@ def load_plugin_parsers() -> list[BaseParser]:
             parser = factory()
         except Exception:  # validated at discovery; stay quiet if it flakes later
             continue
-        parser.priority = min(max(parser.priority, low), high)
+        try:
+            parser.priority = min(max(parser.priority, low), high)
+        except Exception:  # validated at discovery; stay quiet if it flakes later
+            continue
         out.append(parser)
     return out
 

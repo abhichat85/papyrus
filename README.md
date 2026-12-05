@@ -340,9 +340,10 @@ that followed: [`bench/RESULTS.md`](bench/RESULTS.md).
 
 ## Privacy and security
 
-Papyrus is built to eat untrusted files. It never executes input, never
-shells out, and holds everything in memory or a per-request temp dir that is
-deleted on the way out. Uploads are never stored. Enforced ceilings cover
+Papyrus is built to eat untrusted files. It never executes input. The
+only external program is Tesseract, when the optional OCR extra is installed
+and enabled. Uploads are read into memory, not written to temporary files,
+and are never stored. Enforced ceilings cover
 file size, PDF pages, spreadsheet cells, CSV rows, archive members,
 compression ratio (zip bombs), recursion depth and extracted assets. Uploaded
 filenames are sanitised against path traversal before they touch disk. There

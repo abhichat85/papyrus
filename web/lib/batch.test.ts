@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAP_MESSAGE, addFiles, retryDelay, runQueue, MAX_BATCH, type BatchItem } from "./batch";
+import { CAP_MESSAGE, addFiles, retryDelay, runQueue, uploadLimitFrom, MAX_BATCH, type BatchItem } from "./batch";
 
 const item = (id: string, over: Partial<BatchItem> = {}): BatchItem => ({
   id, name: id, size: 1, status: "waiting", warnings: [], ...over,
@@ -176,6 +176,15 @@ describe("addFiles", () => {
     expect(items[0].error).toBe(
       "This demo accepts files up to 4 MB. Papyrus itself handles 50 MB — run it locally for anything larger.",
     );
+  });
+
+  it("falls back to the 4 MB ceiling when the server sends no usable limit", () => {
+    expect(uploadLimitFrom(null)).toBe(4 * 1024 * 1024);
+    expect(uploadLimitFrom({})).toBe(4 * 1024 * 1024);
+    expect(uploadLimitFrom({ upload_limit_bytes: "big" })).toBe(4 * 1024 * 1024);
+    expect(uploadLimitFrom({ upload_limit_bytes: 25 * 1024 * 1024 })).toBe(25 * 1024 * 1024);
+    const { items } = addFiles([], [{ name: "big.pdf", size: 5_000_000 }], uploadLimitFrom(undefined));
+    expect(items[0].status).toBe("failed");
   });
 
   it("gives every item a unique id and does not mutate the input", () => {

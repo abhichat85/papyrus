@@ -59,6 +59,19 @@ function newId(): string {
   return `f${Date.now().toString(36)}-${counter}`;
 }
 
+/**
+ * The ceiling to assume when /api/formats cannot be reached: the hosted
+ * site's 4 MB, which is also under Vercel's request-body cap, so an oversized
+ * file still gets our message instead of a bare 413.
+ */
+export const FALLBACK_UPLOAD_LIMIT_BYTES = 4 * 1024 * 1024;
+
+/** The ceiling the server reported, or the fallback when it did not send a usable number. */
+export function uploadLimitFrom(body: unknown): number {
+  const value = (body as { upload_limit_bytes?: unknown } | null)?.upload_limit_bytes;
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : FALLBACK_UPLOAD_LIMIT_BYTES;
+}
+
 function limitLabel(maxBytes: number): string {
   return maxBytes >= 1024 * 1024 ? `${Math.round(maxBytes / (1024 * 1024))} MB` : `${Math.round(maxBytes / 1024)} KB`;
 }

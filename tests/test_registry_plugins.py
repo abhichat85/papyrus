@@ -108,3 +108,33 @@ def test_entry_points_itself_failing_degrades_to_no_plugins(monkeypatch):
     with pytest.warns(UserWarning, match="could not read parser plugins"):
         parsers = default_registry().parsers
     assert isinstance(parsers[-1], TextParser) and any(isinstance(p, PDFParser) for p in parsers)
+
+
+class StringPriorityParser(ToyParser):
+    priority = "high"  # type: ignore[assignment]
+
+
+class ExplodingSupportsParser(ToyParser):
+    def supports(self, detection):
+        raise RuntimeError("bad plugin")
+
+
+def test_a_plugin_with_a_non_int_priority_is_skipped_with_a_warning(monkeypatch):
+    _patch(monkeypatch, FakeEP("odd", StringPriorityParser), FakeEP("toy", ToyParser))
+    with pytest.warns(UserWarning, match="skipped parser plugin odd"):
+        parsers = default_registry().parsers
+    kinds = [type(p) for p in parsers]
+    assert StringPriorityParser not in kinds and ToyParser in kinds
+
+
+def test_a_plugin_whose_supports_raises_is_skipped_once(monkeypatch):
+    from papyrus.detect import Detection
+
+    registry._SUPPORTS_WARNED.clear()
+    _patch(monkeypatch, FakeEP("boom", ExplodingSupportsParser))
+    reg = default_registry()
+    detection = Detection(format="text", media_type="text/plain", extension="txt", via="test")
+    with pytest.warns(UserWarning, match="ExplodingSupportsParser raised RuntimeError") as record:
+        assert isinstance(reg.get(detection), TextParser)
+        assert isinstance(reg.get(detection), TextParser)
+    assert len([w for w in record if "supports()" in str(w.message)]) == 1

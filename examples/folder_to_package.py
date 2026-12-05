@@ -2,8 +2,8 @@
 
     python examples/folder_to_package.py IN_DIR OUT_DIR
 
-Each file becomes `<stem>.md`, `<stem>.ir.json`, `<stem>.chunks.jsonl`,
-a manifest and any extracted assets, written by `ConversionResult.write`.
+Each file becomes `<stem>.md` and `<stem>.chunks.jsonl`, plus an `assets/`
+folder for any extracted images, written by `ConversionResult.write`.
 Output names follow the CLI's rule for a folder (`papyrus convert DIR -o OUT`):
 files are taken in sorted order, the first `report.*` becomes `report`, and a
 later file with the same stem gets its extension (`report-pdf`), then a counter

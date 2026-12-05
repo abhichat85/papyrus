@@ -16,6 +16,8 @@ import {
   selectionAfterAdd,
   type BatchItem,
   type ItemStatus,
+  FALLBACK_UPLOAD_LIMIT_BYTES,
+  uploadLimitFrom,
 } from "@/lib/batch";
 import { markdownFile, packageZip, stemOf, zipAll } from "@/lib/package";
 
@@ -57,7 +59,7 @@ export default function Converter() {
   const seenRef = useRef(new Map<string, string>());
   const abortRef = useRef<AbortController | null>(null);
   const runningRef = useRef(false);
-  const limitRef = useRef(Number.POSITIVE_INFINITY);
+  const limitRef = useRef(FALLBACK_UPLOAD_LIMIT_BYTES);
   const saidRef = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   // Leaving the page ends the batch: no more uploads, events or analytics
@@ -108,7 +110,7 @@ export default function Converter() {
     fetch("/api/formats")
       .then((response) => response.json())
       .then((body) => {
-        if (typeof body?.upload_limit_bytes === "number") limitRef.current = body.upload_limit_bytes;
+        limitRef.current = uploadLimitFrom(body);
         if (body?.upload_limit_label) {
           setLimitLabel(`Up to ${body.upload_limit_label} a file, ${MAX_BATCH} at a time · uploads are never stored`);
         }
