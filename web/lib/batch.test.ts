@@ -45,7 +45,7 @@ describe("runQueue", () => {
     expect(final[0].waitSeconds).toBeUndefined();
   });
 
-  it.each([[null, 5], ["soon", 5], ["3600", 60], ["2", 2], ["-3", 5], ["", 5]])(
+  it.each([[null, 5], ["soon", 5], ["3600", 60], ["2", 2], ["0", 1], ["-3", 5], ["", 5]])(
     "retryDelay(%s) = %i",
     (h, s) => { expect(retryDelay(h)).toBe(s); },
   );
@@ -64,6 +64,29 @@ describe("runQueue", () => {
     expect(final[1].error).toBe("This PDF is password-protected.");
     expect(final[1].requestId).toBe("req-9");
     expect(final[2].error).toBe("Network error — check your connection and try again.");
+  });
+
+  it("never fails a file for a rate limit, however many 429s", async () => {
+    const sleeps: number[] = [];
+    let calls = 0;
+    const final = await runQueue([item("a")], {
+      convert: async () => (++calls <= 8 ? fail(429, { error: "slow" }, { "retry-after": "0" }) : ok()),
+      sleep: async (ms) => { sleeps.push(ms); },
+      onChange: () => {},
+    });
+    expect(final[0].status).toBe("done");
+    expect(sleeps).toHaveLength(8);
+    expect(sleeps.every((ms) => ms >= 1000)).toBe(true);
+  });
+
+  it("fails a 200 whose body has no markdown", async () => {
+    const final = await runQueue([item("a")], {
+      convert: async () => ok({ warnings: [] }),
+      sleep: async () => {},
+      onChange: () => {},
+    });
+    expect(final[0].status).toBe("failed");
+    expect(final[0].error).toBe("Conversion failed.");
   });
 
   it("falls back to a generic message only when there is no body", async () => {

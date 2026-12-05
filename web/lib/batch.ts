@@ -52,8 +52,6 @@ export const CAP_MESSAGE = "Up to 20 files at a time.";
 export const NETWORK_MESSAGE = "Network error — check your connection and try again.";
 const DEFAULT_RETRY_SECONDS = 5;
 const MAX_RETRY_SECONDS = 60;
-// A visitor stuck behind a rate limit should eventually be told, not wait forever.
-const MAX_RATE_LIMIT_RETRIES = 5;
 
 let counter = 0;
 function newId(): string {
@@ -94,12 +92,12 @@ export function addFiles(
   return { items: next, refused };
 }
 
-/** Seconds to wait after a 429: 5 when the header is missing or unusable, never more than 60. */
+/** Seconds to wait after a 429: 5 when the header is missing or unusable, at least 1, never more than 60. */
 export function retryDelay(header: string | null): number {
   if (header === null || header.trim() === "") return DEFAULT_RETRY_SECONDS;
   const seconds = Number(header);
   if (!Number.isFinite(seconds) || seconds < 0) return DEFAULT_RETRY_SECONDS;
-  return Math.min(Math.ceil(seconds), MAX_RETRY_SECONDS);
+  return Math.min(Math.max(Math.ceil(seconds), 1), MAX_RETRY_SECONDS);
 }
 
 type Deps = {
@@ -141,7 +139,6 @@ export async function runQueue(items: BatchItem[], deps: Deps): Promise<BatchIte
     const id = current.id;
     update(id, { status: "converting" }, ["error", "requestId"]);
 
-    let retries = 0;
     for (;;) {
       let response: Response;
       try {
@@ -151,8 +148,7 @@ export async function runQueue(items: BatchItem[], deps: Deps): Promise<BatchIte
         break;
       }
 
-      if (response.status === 429 && retries < MAX_RATE_LIMIT_RETRIES) {
-        retries += 1;
+      if (response.status === 429) {
         const seconds = retryDelay(response.headers.get("retry-after"));
         update(id, { status: "rate_limited", waitSeconds: seconds });
         await deps.sleep(seconds * 1000);
@@ -165,7 +161,7 @@ export async function runQueue(items: BatchItem[], deps: Deps): Promise<BatchIte
       }
 
       const body = await readBody(response);
-      if (!response.ok || !body) {
+      if (!response.ok || !body || (response.ok && typeof body.markdown !== "string")) {
         const message = typeof body?.error === "string" && body.error ? body.error : "Conversion failed.";
         const requestId = typeof body?.request_id === "string" ? body.request_id : response.headers.get("x-request-id") ?? undefined;
         update(id, { status: "failed", error: message, ...(requestId ? { requestId } : {}) }, ["waitSeconds"]);
