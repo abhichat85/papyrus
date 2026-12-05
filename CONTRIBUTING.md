@@ -93,6 +93,12 @@ other blobs in `tests/fixtures/` or anywhere else. Write a generator in
 small, reviewable and free of documents nobody can audit. The same goes for
 sample documents; `scripts/make_samples.py` rebuilds those.
 
+## Deploying the site
+
+Maintainers deploy `web/` with `scripts/deploy_site.sh` (venv active). It rebuilds
+the gitignored demo samples, refuses to deploy without them, then checks the
+pages and every sample live.
+
 ## Pull requests
 
 - One change per pull request, with a test that fails without it.
