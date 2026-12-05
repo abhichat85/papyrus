@@ -15,6 +15,7 @@ anywhere shared.
 ## 2. Store the connection string for the API
 
 ```bash
+read -rs DATABASE_URL && export DATABASE_URL   # paste the Neon string; nothing is echoed or kept in history
 gcloud config set project papyrus-engine
 printf '%s' "$DATABASE_URL" | gcloud secrets create papyrus-database-url --data-file=-
 NUMBER="$(gcloud projects describe papyrus-engine --format='value(projectNumber)')"
@@ -23,17 +24,17 @@ gcloud secrets add-iam-policy-binding papyrus-database-url \
   --role=roles/secretmanager.secretAccessor
 ```
 
-`DATABASE_URL` here is a shell variable you set from the Neon value; never
-echo it. To rotate later, `gcloud secrets versions add papyrus-database-url
+`DATABASE_URL` stays exported in this shell for steps 3, 6 and 7's helpers;
+never echo it, and close the shell when done. To rotate later, `gcloud secrets versions add papyrus-database-url
 --data-file=-` and redeploy.
 
 ## 3. Create the tables
 
 ```bash
-DATABASE_URL=... python scripts/migrate.py
+python scripts/migrate.py
 ```
 
-Run it once from a checkout with `pip install -e ".[hosted]"`. It is safe to
+It reads the `DATABASE_URL` exported in step 2 (run `read -rs DATABASE_URL && export DATABASE_URL` again in a new shell). Run it once from a checkout with `pip install -e ".[hosted]"`. It is safe to
 run again.
 
 ## 4. Create the GitHub OAuth app
@@ -66,16 +67,18 @@ Set the printed address as `PAPYRUS_API_URL` for the dashboard on
 ## 6. Invite yourself and test
 
 ```bash
-DATABASE_URL=... python scripts/invite.py <your email>
+python scripts/invite.py <your email>
 ```
 
 Sign in on the site with GitHub, create a key on the dashboard, then:
 
 ```bash
-PAPYRUS_API_URL=<the run.app address> PAPYRUS_KEY=pap_live_... scripts/smoke_api.sh
+export PAPYRUS_API_URL=<the run.app address>
+read -rs PAPYRUS_TEST_KEY && export PAPYRUS_TEST_KEY   # paste the new key; not stored in history
+scripts/smoke_api.sh
 ```
 
-`DATABASE_URL=... python scripts/dev_stats.py` shows sign-ups, keys and pages
+`python scripts/dev_stats.py` (with `DATABASE_URL` exported) shows sign-ups, keys and pages
 used so far.
 
 ## 7. Alerts and a budget

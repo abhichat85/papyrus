@@ -112,3 +112,17 @@ def test_checklist_alert_policies_are_valid_json():
         assert cond["duration"] == "900s"
     services = {json.loads(b)["conditions"][0]["conditionThreshold"]["filter"] for b in blocks}
     assert any("papyrus-engine" in s for s in services) and any("papyrus-api" in s for s in services)
+
+
+def test_checklist_smoke_test_uses_test_key_variable():
+    text = CHECKLIST.read_text(encoding="utf-8")
+    assert "PAPYRUS_TEST_KEY" in text and "PAPYRUS_API_URL" in text
+    assert "PAPYRUS_KEY=" not in text
+
+
+def test_checklist_never_types_secrets_inline():
+    text = CHECKLIST.read_text(encoding="utf-8")
+    assert "read -rs PAPYRUS_TEST_KEY" in text and "read -rs DATABASE_URL" in text
+    assert "pap_live_" not in text
+    assert not re.search(r"postgres(ql)?://", text)
+    assert not re.search(r"^\s*(DATABASE_URL|PAPYRUS_TEST_KEY)=", text, re.M)
