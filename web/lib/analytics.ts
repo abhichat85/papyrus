@@ -1,4 +1,5 @@
 import { track as vercelTrack } from "@vercel/analytics";
+import { SITE_PATHS } from "./site-paths";
 
 /**
  * The events the site measures, and nothing else. Vercel Web Analytics is
@@ -98,4 +99,34 @@ export function formatFromName(name: string): string {
   const dot = name.lastIndexOf(".");
   if (dot < 0) return "other";
   return FORMAT_BY_EXTENSION[name.slice(dot).toLowerCase()] ?? "other";
+}
+
+const OWNED = new RegExp(`^(?:${SITE_PATHS})`);
+
+/**
+ * The address Vercel Analytics may record for a page view or event: the
+ * site's own page path and nothing else. The link trick claims every path
+ * the site does not own (SITE_PATHS), so such a path is a converted
+ * address and becomes `/[link]`; a share link's path carries its excerpt
+ * and becomes `/s/[token]`. Query strings and fragments are always
+ * dropped. Null when the address cannot be parsed, so nothing is sent.
+ */
+export function analyticsUrl(address: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    return null;
+  }
+  const path = url.pathname.replace(/^\/+/, "");
+  if (path === "") return `${url.origin}/`;
+  if (path.startsWith("s/")) return `${url.origin}/s/[token]`;
+  if (!OWNED.test(path)) return `${url.origin}/[link]`;
+  return `${url.origin}/${path}`;
+}
+
+/** `beforeSend` for the site's `<Analytics />`: the event with its address reduced by `analyticsUrl`. */
+export function analyticsEvent<E extends { type: string; url: string }>(event: E): E | null {
+  const url = analyticsUrl(event.url);
+  return url ? { ...event, url } : null;
 }

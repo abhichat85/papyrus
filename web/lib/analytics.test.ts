@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { EVENTS, EVENT_NAMES, durationBand, formatFromName, sizeBucket } from "./analytics";
+import { EVENTS, EVENT_NAMES, analyticsEvent, analyticsUrl, durationBand, formatFromName, sizeBucket } from "./analytics";
 import { PRIVACY_SECTIONS } from "./privacy";
 
 describe("EVENTS", () => {
@@ -32,6 +32,63 @@ describe("EVENTS", () => {
   it("matches the docs site's copy of docs_viewed", () => {
     const docs = readFileSync(new URL("../../docs-site/lib/analytics.ts", import.meta.url), "utf8");
     expect(docs).toContain(`docs_viewed: ${JSON.stringify(EVENTS.docs_viewed)}`);
+  });
+});
+
+describe("analyticsUrl", () => {
+  const site = "https://papyrus.test";
+
+  it.each([
+    "/https://arxiv.org/pdf/2401.00001",
+    "/https:/arxiv.org/pdf/2401.00001",
+    "/http:/example.com/report.pdf",
+    "/arxiv.org/abs/2401.00001",
+    "/privacy.example.com/a.pdf",
+    "/example.com/convert",
+  ])("reduces the link page %s to /[link]", (path) => {
+    expect(analyticsUrl(`${site}${path}`)).toBe(`${site}/[link]`);
+  });
+
+  it("reduces a share link to /s/[token]", () => {
+    expect(analyticsUrl(`${site}/s/H4sIAAAAAAAAA3WOwQrCMBBEf2XZsxdF`)).toBe(`${site}/s/[token]`);
+    expect(analyticsUrl(`${site}/s/abc?x=1#y`)).toBe(`${site}/s/[token]`);
+  });
+
+  it("drops query strings and fragments", () => {
+    expect(analyticsUrl(`${site}/https://example.com/article?format=md`)).toBe(`${site}/[link]`);
+    expect(analyticsUrl(`${site}/convert?file=secret.pdf#top`)).toBe(`${site}/convert`);
+    expect(analyticsUrl(`${site}/?q=secret`)).toBe(`${site}/`);
+  });
+
+  it.each(["/", "/convert", "/convert/pdf", "/convert/website", "/formats", "/pricing", "/privacy", "/tools/merge-pdf", "/sponsor", "/benchmark"])(
+    "keeps the site's own page %s",
+    (path) => {
+      expect(analyticsUrl(`${site}${path}`)).toBe(`${site}${path}`);
+    },
+  );
+
+  it("returns null for an address it cannot parse", () => {
+    expect(analyticsUrl("not a url")).toBeNull();
+  });
+});
+
+describe("analyticsEvent", () => {
+  it("keeps the event type and reduces the address", () => {
+    expect(analyticsEvent({ type: "event", url: "https://papyrus.test/https:/x.com/file.pdf?a=1" })).toEqual({
+      type: "event",
+      url: "https://papyrus.test/[link]",
+    });
+    expect(analyticsEvent({ type: "pageview", url: "::" })).toBeNull();
+  });
+});
+
+describe("the site's <Analytics />", () => {
+  it("is given analyticsEvent as beforeSend", () => {
+    const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");
+    const wrapper = readFileSync(new URL("../components/SiteAnalytics.tsx", import.meta.url), "utf8");
+    expect(layout).toContain("<SiteAnalytics />");
+    expect(layout).not.toMatch(/<Analytics\b/);
+    expect(wrapper).toContain("<Analytics beforeSend={analyticsEvent} />");
   });
 });
 

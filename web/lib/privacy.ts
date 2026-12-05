@@ -111,7 +111,8 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     icon: "status",
     title: `Page views, plus ${EVENT_NAMES.length} counted events.`,
     paragraphs: [
-      "The site uses Vercel Web Analytics for page views. Vercel documents it as cookieless, so the site shows no cookie banner. On top of that, the site sends the custom events below. Each carries the properties listed and nothing else: never a file name, never a web address or its domain, never any of a file's content.",
+      "The site uses Vercel Web Analytics for page views. Vercel documents it as cookieless, so the site shows no cookie banner. A page view records only the path of the site's own page, such as /convert/pdf, with any query string or fragment removed. The address of a public link you convert is reduced to the pattern /[link], and a share link to /s/[token], so neither the converted address nor a share excerpt reaches analytics.",
+      "On top of page views, the site sends the custom events below. Each records the same reduced page path and the properties listed, and nothing else: never a file name, never a web address you converted or its domain, never any of a file's content.",
       "The events are about what was converted, how large it was and how it went, not who converted it. Durations and sizes are bands, never exact values.",
     ],
     items: EVENT_NAMES.map((name) => ({
