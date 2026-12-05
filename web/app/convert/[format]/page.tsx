@@ -151,7 +151,7 @@ export default async function FormatPageRoute({ params }: { params: Promise<Para
             </div>
           ) : (
             <div className="convert-app" id="convert">
-              <Converter preset={presetFor(page)} />
+              <Converter preset={presetFor(page)} entry={`format:${page.slug}`} />
             </div>
           )}
 

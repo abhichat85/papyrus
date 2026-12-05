@@ -43,6 +43,8 @@ export type BatchItem = {
   waitSeconds?: number;
   result?: ConvertResult;
   error?: string;
+  /** The engine's error code, or "network"; for analytics only. */
+  code?: string;
   requestId?: string;
   warnings: string[];
 };
@@ -150,14 +152,14 @@ export async function runQueue(items: BatchItem[], deps: Deps): Promise<BatchIte
     const current = items.find((i) => i.status === "waiting");
     if (!current) break;
     const id = current.id;
-    update(id, { status: "converting" }, ["error", "requestId"]);
+    update(id, { status: "converting" }, ["error", "code", "requestId"]);
 
     for (;;) {
       let response: Response;
       try {
         response = await deps.convert(id);
       } catch {
-        update(id, { status: "failed", error: NETWORK_MESSAGE }, ["waitSeconds"]);
+        update(id, { status: "failed", error: NETWORK_MESSAGE, code: "network" }, ["waitSeconds"]);
         break;
       }
 
@@ -177,11 +179,12 @@ export async function runQueue(items: BatchItem[], deps: Deps): Promise<BatchIte
       if (!response.ok || !body || (response.ok && typeof body.markdown !== "string")) {
         const message = typeof body?.error === "string" && body.error ? body.error : "Conversion failed.";
         const requestId = typeof body?.request_id === "string" ? body.request_id : response.headers.get("x-request-id") ?? undefined;
-        update(id, { status: "failed", error: message, ...(requestId ? { requestId } : {}) }, ["waitSeconds"]);
+        const code = typeof body?.code === "string" && body.code ? body.code : "error";
+        update(id, { status: "failed", error: message, code, ...(requestId ? { requestId } : {}) }, ["waitSeconds"]);
         break;
       }
       const warnings = Array.isArray(body.warnings) ? body.warnings.filter((w): w is string => typeof w === "string") : [];
-      update(id, { status: "done", result: body as unknown as ConvertResult, warnings }, ["waitSeconds", "error"]);
+      update(id, { status: "done", result: body as unknown as ConvertResult, warnings }, ["waitSeconds", "error", "code"]);
       break;
     }
   }
