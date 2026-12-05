@@ -593,7 +593,6 @@ def test_the_readme_speed_line_matches_results():
     readme = (ROOT / "README.md").read_text()
     row = next(ln for ln in readme.splitlines() if re.match(r"\| seconds for all \d+ PDFs \|", ln))
     mine = [c.strip().replace("**", "") for c in row.strip().strip("|").split("|")]
-    cells = res.find_row(r"seconds for all \d+ pdfs")
     # README columns are a subset of RESULTS's, by tool name: each cell equals RESULTS's.
     header = next(ln for ln in readme.splitlines() if re.match(r"\|\s*\|\s*Papyrus", ln))
     names = [c.strip().replace("**", "") for c in header.strip().strip("|").split("|")][1:]
@@ -737,3 +736,18 @@ def test_the_real_formats_figures_are_scoped_too():
     claim = cc.Claim("README", "README.md", hosted.replace("**40 pages**", "**2,000 pages**"))
     cc.check_text(ctx, claim, claim.text)
     assert claim.problems
+
+
+def test_a_second_mode_of_a_tool_is_not_dropped_from_best_and_fastest_checks():
+    """Marker balanced shares Marker fast's first word; a figure in its column that beats
+    Papyrus must still fail the "best text recall" and "fastest median" claims."""
+    res = cc.parse_results(
+        "| | Papyrus 1.0 | MarkItDown 1.1 | Marker 2.2.1 fast | Marker balanced |\n"
+        "|---|---:|---:|---:|---:|\n"
+        "| text recall | 95% | 91% | 92% | 97% |\n"
+        "| median seconds per document | 0.03 | 0.10 | 6.19 | 0.02 |\n"
+    )
+    ok, why = cc.rule_best_text_recall(res)
+    assert not ok and "Marker balanced" in why
+    ok, why = cc.rule_fastest_median(res)
+    assert not ok and "Marker balanced" in why

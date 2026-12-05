@@ -279,7 +279,16 @@ def rule_times_faster(res: Results, tool: str, claimed: int) -> Check:
 
 
 def _all_rows(res: Results, pattern: str) -> dict[str, str] | None:
-    return res.find_row(pattern)
+    """Every column of a row, for comparisons: keyed by the tool's first word, except that a
+    tool run in two modes (Marker fast and Marker balanced) keeps its second column under the
+    full header name, so no column drops out of a "best" or "fastest" check."""
+    for label, cells in res.rows.items():
+        if re.fullmatch(pattern, label):
+            out: dict[str, str] = {}
+            for name, cell in zip(res.tools, cells, strict=False):
+                out[name.split()[0] if name.split()[0] not in out else name] = cell
+            return out
+    return None
 
 
 def rule_pdf_text_leads(res: Results) -> Check:
@@ -381,9 +390,11 @@ def rule_docling_cells_and_slower(res: Results, claimed: int) -> Check:
 def rule_scan_leaders(res: Results) -> Check:
     row = _all_rows(res, r"scanned pdf \(\d+\) text recall.*") or {}
     vals = {t: v for t, c in row.items() if (v := _numeric(c)) is not None}
-    top = sorted(vals, key=vals.get, reverse=True)[:2]
-    if "Papyrus" not in vals or set(top) != {"Marker", "MinerU"}:
-        return False, f"scanned PDF: the top two are {', '.join(top)}, not Marker and MinerU"
+    leaders = ("Marker", "MinerU")
+    best = {lead: max((v for t, v in vals.items() if t.split()[0] == lead), default=None) for lead in leaders}
+    others = [v for t, v in vals.items() if t.split()[0] not in leaders]
+    if "Papyrus" not in vals or None in best.values() or any(v >= min(best.values()) for v in others):
+        return False, f"scanned PDF: Marker and MinerU are not both above every other tool ({row})"
     return True, "RESULTS.md scanned PDF row: " + ", ".join(f"{t} {c}" for t, c in row.items())
 
 
