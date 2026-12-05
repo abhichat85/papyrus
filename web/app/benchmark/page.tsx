@@ -31,7 +31,7 @@ export default function BenchmarkPage() {
             <a href={`${GITHUB}/tree/main/bench`}>bench/</a> write-up, so you can rerun it.
           </p>
         </header>
-        <Frame rail="Results" icon="benchmark" title={results.title}>
+        <Frame id="results" rail="Results" icon="benchmark" title={results.title}>
           <DocBody markdown={results.body} linkBase={linkBaseFor("RESULTS")} />
         </Frame>
         <Frame rail="Large documents" icon="docs" tone="sunk" title={profile.title}>

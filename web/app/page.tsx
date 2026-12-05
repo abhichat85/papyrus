@@ -1,59 +1,161 @@
 import Link from "next/link";
 import CardModel from "@/components/CardModel";
+import CommandPanel, { type Step } from "@/components/CommandPanel";
 import CopyButton from "@/components/CopyButton";
 import Converter from "@/components/Converter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
-import StageObject from "@/components/StageObject";
 import GithubMark from "@/components/GithubMark";
-import { AGENT_PROMPT } from "@/lib/install";
 import Ico, { type IconName } from "@/components/Ico";
+import { claim, type Claim } from "@/lib/claims";
+import { STATUS_LABEL, formats } from "@/lib/format-pages";
+import { AGENT_PROMPT, INSTALL_API, INSTALL_SHORT, MCP_ADD } from "@/lib/install";
+import { LINK_CACHE_HOURS } from "@/lib/server/convert-link";
+import { BENCHMARK_URL, CONVERT_HREF, GITHUB } from "@/lib/site";
 
-const FORMATS: [string, IconName, string][] = [
-  ["pdf", "pdf", "Outline, font-ranked headings, geometric tables, running headers dropped"],
-  ["docx", "docx", "Styles, true document order, list nesting, hyperlinks, inline emphasis"],
-  ["pptx", "pptx", "Slides as sections, reading order, speaker notes, chart source data"],
-  ["xlsx", "xlsx", "Every sheet, number formats honoured, regions split on blank rows"],
-  ["html · xml", "html", "DOM walk — headings, nested lists, tables, fenced code, links"],
-  ["epub", "epub", "Chapters in spine order, Dublin Core metadata"],
-  ["csv · tsv", "csv", "Delimiter sniffed, header row detected, numeric columns aligned"],
-  ["json · jsonl", "json", "Arrays of objects become tables; nesting becomes headings"],
-  ["ipynb", "ipynb", "Cells, outputs, errors and plots"],
-  ["eml", "eml", "Headers, preferred body part, attachment manifest"],
-  ["rtf", "rtf", "Text and emphasis recovered without a dependency"],
-  ["zip", "zip", "Every member converted, recursively, with the bombs refused"],
-  ["images", "image", "Metadata, and a text layer when OCR is enabled"],
-  ["code · text · md", "code", "Fenced with the right language; Markdown passes through"],
+/** The hero's chips: each a claim, each a link to its evidence. */
+const HERO_CLAIMS: [string, IconName][] = [
+  ["free", "free"],
+  ["no-llm", "noLlm"],
+  ["same-output", "repeatable"],
+  ["speed", "benchmark"],
 ];
 
-const STAGES = [
+/** The benchmark's three numbers, each with a plain label. */
+const PROOF: [string, IconName, string][] = [
+  ["speed", "benchmark", "Speed on PDFs"],
+  ["pdf-text", "flatText", "Words kept"],
+  ["pdf-headings", "structure", "Headings found"],
+];
+
+const PRIVACY: [string, IconName][] = [
+  ["uploads", "upload"],
+  ["links", "link"],
+  ["local", "local"],
+  ["limits", "key"],
+];
+
+/** A support-matrix family's mark, by its first format. */
+const FAMILY_ICONS: Record<string, IconName> = {
+  pdf: "pdf",
+  docx: "docx",
+  pptx: "pptx",
+  xlsx: "xlsx",
+  html: "html",
+  text: "code",
+  json: "json",
+  epub: "epub",
+  eml: "eml",
+  ipynb: "ipynb",
+  rtf: "rtf",
+  zip: "zip",
+  image: "image",
+};
+
+/** What converts, straight from the support matrix /formats renders. */
+const FAMILIES = formats.families.filter((family) => family.status === "supported" || family.status === "local_only");
+
+const familyIcon = (family: (typeof FAMILIES)[number]): IconName =>
+  family.status === "local_only" && family.formats[0] === "pdf" ? "scan" : (FAMILY_ICONS[family.formats[0] ?? ""] ?? "formats");
+
+const STEPS: Step[] = [
   {
-    key: "bytes",
-    title: "Detect",
-    body: "Magic bytes decide, not the filename. A PDF renamed .docx is still a PDF.",
+    id: "cli",
+    name: "Command line",
+    line: "One file or a whole folder, from your terminal.",
+    command: `${INSTALL_SHORT} && papyrus convert report.pdf`,
+    shows: `$ ${INSTALL_SHORT}
+$ papyrus convert report.pdf
+$ papyrus convert docs/ -o out/ -r
+
+---
+title: Annual Report 2025
+source: {filename: report.pdf, format: pdf}
+---
+
+# Annual Report 2025
+
+## Executive Summary
+
+| Metric  |   2024 |   2025 |
+| ------- | -----: | -----: |
+| Revenue | $10.0M | $14.1M |`,
   },
   {
-    key: "parse",
-    title: "Parse",
-    body: "One parser per format, each about 150 lines. None of them writes Markdown.",
+    id: "python",
+    name: "Python",
+    line: "Call it from your code, and get the structure back too.",
+    command: `from papyrus import convert, ConvertOptions
+
+result = convert("report.pdf", ConvertOptions(chunk=True))
+print(result.markdown)`,
+    shows: `from papyrus import convert, ConvertOptions
+
+result = convert("report.pdf", ConvertOptions(chunk=True))
+
+result.markdown          # the Markdown, as a string
+result.document.blocks   # headings, tables, lists, code
+result.chunks            # pieces with their heading and page
+result.write("out/")     # .md, chunks.jsonl and assets/`,
   },
   {
-    key: "ir",
-    title: "Document IR",
-    body: "Headings, lists, tables, code, images, page anchors. The contract everything meets.",
-    accent: true,
+    id: "http",
+    name: "API",
+    line: "Run the HTTP API yourself and call it from any language.",
+    command: "curl -F file=@report.pdf http://localhost:8787/v1/convert",
+    shows: `$ ${INSTALL_API}
+$ papyrus serve --port 8787
+$ curl -F file=@report.pdf http://localhost:8787/v1/convert
+
+{
+  "markdown": "# Annual Report 2025\\n\\n## Executive Summary…",
+  "format": "pdf",
+  "sha256": "9f2a…",
+  "warnings": []
+}`,
   },
   {
-    key: "render",
-    title: "Render",
-    body: "CommonMark plus GFM tables. If the output is wrong, the bug is in a parser.",
+    id: "mcp",
+    name: "MCP server",
+    line: "Let Claude, Cursor or any MCP host read your documents.",
+    command: MCP_ADD,
+    shows: `$ ${MCP_ADD}
+
+Five tools for your agent:
+  inspect_document      what is this file, and how big?
+  convert_document      read it as Markdown
+  convert_to_file       write Markdown next to it
+  convert_to_chunks     pieces for a retrieval index
+  list_supported_formats
+
+Long documents come back in pages, with the next call
+printed at the end, so a 300-page report never fills
+the context window.`,
   },
   {
-    key: "chunk",
-    title: "Chunk",
-    body: "Split on headings, never mid-table. Each chunk carries its section path and page.",
+    id: "docker",
+    name: "Docker",
+    line: "The API and this site, next to the files they read.",
+    command: "docker compose up",
+    shows: `$ git clone ${GITHUB}
+$ cd papyrus && docker compose up
+
+engine  → http://localhost:8787   (HTTP API, /docs)
+web     → http://localhost:3473   (this site, locally)
+
+$ curl -F file=@report.pdf http://localhost:8787/v1/convert`,
   },
 ];
+
+/** A claim as the page shows it: the text, as a link to its evidence. */
+function ClaimLink({ c, icon, className }: { c: Claim; icon?: IconName; className?: string }) {
+  return (
+    <a data-claim={c.id} href={c.href} className={className}>
+      {icon ? <Ico name={icon} /> : null}
+      {c.text}
+    </a>
+  );
+}
 
 export default function Home() {
   return (
@@ -67,24 +169,26 @@ export default function Home() {
             <span className="answer">Agent-ready Markdown.</span>
           </h1>
           <p className="lede">
-            Every agent, index and eval starts with the same unglamorous problem: the knowledge is
-            locked in files, and models read text. Papyrus is the layer in between — and it keeps
-            the structure that makes the text worth reading.
+            Turn PDF, Word, PowerPoint and Excel files into clean Markdown with headings and tables kept. Fast with no
+            GPU and no LLM, the same output every time, and one line to add to your coding agent.
           </p>
-          <ul className="hero-note">
-            <li><Ico name="formats" />22 formats</li>
-            <li><Ico name="noLlm" />No LLM in the path</li>
-            <li><Ico name="local" />Runs on your machine</li>
-          </ul>
-          <div className="hero-agent">
-            <CopyButton
-              text={AGENT_PROMPT}
-              label="Set up with your coding agent"
-              icon="agents"
-              copied="Prompt copied — paste it to your agent"
-              className="btn btn--ghost btn--small"
-            />
+          <div className="hero-actions">
+            <a className="btn" href="#convert">
+              <Ico name="upload" />
+              Convert a file
+            </a>
+            <a className="btn btn--ghost" href={GITHUB}>
+              <GithubMark />
+              Explore on GitHub
+            </a>
           </div>
+          <ul className="hero-claims">
+            {HERO_CLAIMS.map(([id, icon]) => (
+              <li key={id}>
+                <ClaimLink c={claim(id)} icon={icon} />
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div className="hero-model">
@@ -95,7 +199,6 @@ export default function Home() {
           <Converter />
         </div>
       </header>
-
 
       <section className="trio-band" aria-label="Papyrus products">
         <div className="shell trio">
@@ -115,7 +218,7 @@ export default function Home() {
               <Ico name="core" />
               Papyrus Core
             </span>
-            <span className="trio-line">The open-source engine for your own machine: CLI, Python, MCP server, Docker.</span>
+            <span className="trio-line">The open-source engine for your own machine: a command, a Python import, Docker, or your coding agent.</span>
             <span className="trio-go">
               Install it
               <Ico name="next" />
@@ -126,7 +229,7 @@ export default function Home() {
               <Ico name="dev" />
               Papyrus Dev
             </span>
-            <span className="trio-line">The same engine as a hosted API, for when you&apos;d rather not run it.</span>
+            <span className="trio-line">The same engine as a hosted API, for when you&apos;d rather not run it. Private beta, request access.</span>
             <span className="trio-go">
               Join the beta
               <Ico name="next" />
@@ -135,59 +238,81 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="mcp" data-ground="sunk">
+      <section id="proof" data-ground="sunk">
         <div className="shell band sheet">
           <p className="plate">
-            <Ico name="mcp" />
-            One line
+            <Ico name="benchmark" />
+            Measured
           </p>
-          <div className="sheet-body mcp-grid">
-            <div>
-              <h2>Give your agent eyes on any file.</h2>
+          <div className="sheet-body">
+            <div className="section-head">
+              <h2>Measured against the tools people compare it to.</h2>
               <p className="lede">
-                Your agent can already read <code>.txt</code> and <code>.md</code>. It cannot read
-                the PDF, the deck, or the spreadsheet — those are opaque binaries, and the usual
-                workaround is a shell pipeline it reinvents every session.
-              </p>
-              <p className="lede">
-                Papyrus ships an MCP server. Five tools, shaped around the context window rather
-                than around the Python API: a 300-page report paginates instead of swallowing the
-                conversation, and <code>inspect_document</code> tells the model what reading a file
-                would cost before it spends the tokens.
+                Real public documents through Papyrus, MarkItDown and Docling, scored against the source files
+                themselves, never against any tool&rsquo;s output.
               </p>
             </div>
 
-            <div className="slab-card">
-              <div className="slab-bar">
-                <span className="slab-label">
-                  <Ico name="install" />
-                  Install
-                </span>
-              </div>
-              <pre tabIndex={0}>
-<span className="cm"># Claude Code</span>{`
-claude mcp add papyrus -- papyrus-mcp
+            <ul className="proof">
+              {PROOF.map(([id, icon, label]) => {
+                const c = claim(id);
+                return (
+                  <li key={id}>
+                    <a className="proof-item" data-claim={c.id} href={c.href}>
+                      <span className="proof-key">
+                        <Ico name={icon} />
+                        {label}
+                      </span>
+                      <span className="proof-figure">{c.figure}</span>
+                      <span className="proof-detail">{c.detail}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
 
-`}<span className="cm"># or any MCP host, in its config</span>{`
-{
-  `}<span className="st">&quot;papyrus&quot;</span>{`: { `}<span className="st">&quot;command&quot;</span>{`: `}<span className="st">&quot;papyrus-mcp&quot;</span>{` }
-}`}
-              </pre>
-              <table className="ledger ledger--inset">
-                <tbody>
-                  <tr><td>inspect_document</td><td>what is this, and what would reading it cost?</td></tr>
-                  <tr><td>convert_document</td><td>read it as Markdown, paginated</td></tr>
-                  <tr><td>convert_to_file</td><td>write to disk, spend almost no context</td></tr>
-                  <tr><td>convert_to_chunks</td><td>retrieval chunks with page citations</td></tr>
-                  <tr><td>list_supported_formats</td><td>everything it can read</td></tr>
-                </tbody>
-              </table>
+            <p className="proof-more">
+              <Link className="text-link with-ico" href={BENCHMARK_URL}>
+                Read the whole benchmark, including where Papyrus loses
+                <Ico name="next" />
+              </Link>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="developers">
+        <div className="shell band sheet">
+          <p className="plate">
+            <Ico name="cli" />
+            For developers
+          </p>
+          <div className="sheet-body">
+            <div className="section-head">
+              <h2>One engine. Five ways in.</h2>
+              <p className="lede">
+                Papyrus Core is the engine behind this page. Call it however you work: the same file gives the same
+                Markdown every way.
+              </p>
+            </div>
+
+            <CommandPanel steps={STEPS} label="Ways to run Papyrus Core" />
+
+            <div className="dev-foot">
+              <CopyButton
+                text={AGENT_PROMPT}
+                label="Set up with your coding agent"
+                icon="agents"
+                copied="Prompt copied — paste it to your agent"
+                className="btn btn--ghost btn--small"
+              />
+              <ClaimLink c={claim("mcp-tools")} icon="mcp" className="text-link with-ico" />
             </div>
           </div>
         </div>
       </section>
 
-      <section id="why">
+      <section id="structure" data-ground="sunk">
         <div className="shell band sheet">
           <p className="plate">
             <Ico name="compare" />
@@ -197,13 +322,13 @@ claude mcp add papyrus -- papyrus-mcp
             <div className="section-head">
               <h2>Text extraction gets the words and loses the meaning.</h2>
               <p className="lede">
-                Below is one page of a financial report. On the left, what a text-extraction call
-                returns. On the right, what Papyrus returns. The words are nearly the same. Only one
-                of them can answer &ldquo;what was EBITDA in 2025?&rdquo;
+                Below is one page of a financial report. On the left, what a text-extraction call returns. On the right,
+                what Papyrus returns. The words are nearly the same. Only one of them can answer &ldquo;what was EBITDA
+                in 2025?&rdquo;
               </p>
             </div>
 
-            <div className="compare">
+            <div className="compare" id="why">
               <div className="compare-loss">
                 <h3>
                   <Ico name="flatText" />
@@ -247,238 +372,64 @@ conservative plan set at the start of the period.
                 </pre>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
 
-      <section id="pipeline" data-ground="sunk">
-        <div className="shell band sheet">
-          <p className="plate">
-            <Ico name="pipeline" />
-            How it works
-          </p>
-          <div className="sheet-body">
-            <div className="section-head">
-              <h2>One contract in the middle.</h2>
-              <p className="lede">
-                Parsers never emit Markdown. Renderers never parse files. Everything meets at the
-                Document IR — which is why adding a format is one self-contained file, and why the
-                same engine can target something other than Markdown tomorrow.
+            <div className="structure-formats" id="formats">
+              <h3 className="structure-title">
+                <Ico name="coverage" />
+                What each format keeps
+              </h3>
+              <table className="ledger">
+                <thead>
+                  <tr>
+                    <th className="ledger-key">Format</th>
+                    <th>Kept</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {FAMILIES.map((family) => (
+                    <tr key={family.family}>
+                      <td>
+                        <span className="with-ico">
+                          <Ico name={familyIcon(family)} />
+                          {family.family}
+                        </span>
+                      </td>
+                      <td>
+                        {family.status === "local_only" ? `${STATUS_LABEL.local_only}. ` : ""}
+                        {family.notes}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="ledger-note">
+                <ClaimLink c={claim("formats")} icon="next" className="text-link with-ico" />
               </p>
             </div>
+          </div>
+        </div>
+      </section>
 
-            <ol className="pipeline">
-              {STAGES.map((stage) => (
-                <li key={stage.key} className={`stage${stage.accent ? " stage--ir" : ""}`}>
-                  <StageObject stage={stage.key} />
-                  <h3>{stage.title}</h3>
-                  <p>{stage.body}</p>
+      <section id="local">
+        <div className="shell band sheet">
+          <p className="plate">
+            <Ico name="privacy" />
+            Your files
+          </p>
+          <div className="sheet-body close-grid">
+            <div>
+              <h2>Your documents stay yours.</h2>
+              <p className="lede local-lede">
+                Each statement here links to the page that proves it, and that page names the code behind it.
+              </p>
+            </div>
+            <ul className="claim-list">
+              {PRIVACY.map(([id, icon]) => (
+                <li key={id}>
+                  <ClaimLink c={claim(id)} icon={icon} />
                 </li>
               ))}
-            </ol>
-          </div>
-        </div>
-      </section>
-
-      <section id="formats">
-        <div className="shell band sheet">
-          <p className="plate">
-            <Ico name="coverage" />
-            Coverage
-          </p>
-          <div className="sheet-body">
-            <div className="section-head">
-              <h2>What each format actually keeps.</h2>
-            </div>
-
-            <table className="ledger">
-              <thead>
-                <tr>
-                  <th className="ledger-key">Format</th>
-                  <th>Recovered</th>
-                </tr>
-              </thead>
-              <tbody>
-                {FORMATS.map(([name, icon, kept]) => (
-                  <tr key={name}>
-                    <td>
-                      <span className="with-ico">
-                        <Ico name={icon} />
-                        {name}
-                      </span>
-                    </td>
-                    <td>{kept}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section id="use" data-ground="sunk">
-        <div className="shell band sheet">
-          <p className="plate">
-            <Ico name="cli" />
-            Four ways in
-          </p>
-          <div className="sheet-body">
-            <div className="section-head">
-              <h2>A command, an import, an endpoint, or a tool call.</h2>
-            </div>
-
-            <div className="ways">
-              <div className="slab-card">
-                <div className="slab-bar">
-                  <span className="slab-label">
-                  <Ico name="cli" />
-                  Command line
-                </span>
-                </div>
-                <pre tabIndex={0}>
-<span className="cm"># one file, or a whole tree</span>{`
-`}<span className="kw">papyrus</span>{` convert report.pdf
-`}<span className="kw">papyrus</span>{` convert docs/ -o out/ -r
-
-`}<span className="cm"># + chunks.jsonl for your index</span>{`
-`}<span className="kw">papyrus</span>{` convert report.pdf --chunk
-
-`}<span className="cm"># what is this file, and why</span>{`
-`}<span className="kw">papyrus</span>{` inspect weird.bin`}
-                </pre>
-              </div>
-
-              <div className="slab-card">
-                <div className="slab-bar">
-                  <span className="slab-label">
-                  <Ico name="python" />
-                  Python
-                </span>
-                </div>
-                <pre tabIndex={0}>
-<span className="kw">from</span>{` papyrus `}<span className="kw">import</span>{` convert, ConvertOptions
-
-result = convert(
-    `}<span className="st">&quot;report.pdf&quot;</span>{`,
-    ConvertOptions(chunk=`}<span className="kw">True</span>{`),
-)
-
-result.markdown          `}<span className="cm"># str</span>{`
-result.document.blocks   `}<span className="cm"># the IR</span>{`
-result.chunks            `}<span className="cm"># with citations</span>{`
-result.write(`}<span className="st">&quot;out/&quot;</span>{`)      `}<span className="cm"># bundle</span>
-                </pre>
-              </div>
-
-              <div className="slab-card">
-                <div className="slab-bar">
-                  <span className="slab-label">
-                  <Ico name="http" />
-                  HTTP
-                </span>
-                </div>
-                <pre tabIndex={0}>
-<span className="kw">papyrus</span>{` serve --port 8787
-
-curl -F file=@report.pdf \\
-  localhost:8787/v1/convert
-
-`}<span className="cm"># POST /v1/convert   markdown | bundle</span>{`
-`}<span className="cm"># POST /v1/chunk     embedding-ready</span>{`
-`}<span className="cm"># POST /v1/compare   before and after</span>{`
-`}<span className="cm"># POST /v1/detect    identify only</span>{`
-`}<span className="cm"># GET  /v1/formats   what is supported</span>
-                </pre>
-              </div>
-
-              <div className="slab-card">
-                <div className="slab-bar">
-                  <span className="slab-label">
-                  <Ico name="mcp" />
-                  MCP
-                </span>
-                </div>
-                <pre tabIndex={0}>
-<span className="kw">claude</span>{` mcp add papyrus -- papyrus-mcp
-
-`}<span className="cm"># then, in the conversation:</span>{`
-`}<span className="st">&quot;Read Q3-board-deck.pptx and pull
- out the revenue table.&quot;</span>{`
-
-`}<span className="cm"># the model calls inspect_document,</span>{`
-`}<span className="cm"># then convert_document, and answers</span>
-                </pre>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="who">
-        <div className="shell band sheet">
-          <p className="plate">
-            <Ico name="agents" />
-            What it is for
-          </p>
-          <div className="sheet-body">
-            <div className="section-head">
-              <h2>Four jobs, one unglamorous step.</h2>
-            </div>
-
-            <div className="jobs">
-              <div>
-                <div className="job-head">
-                  <h3>
-                    <Ico name="retrieval" />
-                    Filling an index
-                  </h3>
-                  <span className="job-key">retrieval</span>
-                </div>
-                <p>
-                  Chunks arrive with heading paths and page numbers, so a retrieved fragment can
-                  still cite where it came from. Retrieval quality is capped by ingestion quality.
-                </p>
-              </div>
-              <div>
-                <div className="job-head">
-                  <h3>
-                    <Ico name="agents" />
-                    Handing files to a model
-                  </h3>
-                  <span className="job-key">agents</span>
-                </div>
-                <p>
-                  One MCP install and the agent reads decks, contracts and workbooks the same way it
-                  reads source code.
-                </p>
-              </div>
-              <div>
-                <div className="job-head">
-                  <h3>
-                    <Ico name="evals" />
-                    Building a test set
-                  </h3>
-                  <span className="job-key">evals</span>
-                </div>
-                <p>
-                  Conversion is deterministic — the same bytes always produce the same Markdown — so
-                  a fixture stays a fixture and a diff means something.
-                </p>
-              </div>
-              <div>
-                <div className="job-head">
-                  <h3>
-                    <Ico name="archives" />
-                    Moving a decade of files
-                  </h3>
-                  <span className="job-key">archives</span>
-                </div>
-                <p>
-                  Point it at a directory or a zip. It converts every member, reports what it could
-                  not read, and never stops on the first bad file.
-                </p>
-              </div>
-            </div>
+            </ul>
           </div>
         </div>
       </section>
@@ -497,67 +448,66 @@ curl -F file=@report.pdf \\
             <div className="faq">
               <div>
                 <h3>
+                  <Ico name="free" />
+                  Is it really free?
+                </h3>
+                <p>
+                  Yes. The converter on this page needs no account: files up to 4 MB, and the first 40 pages of a
+                  document. Papyrus Core is open source under Apache-2.0, and on your own machine the limits are yours.
+                  See <Link href="/pricing">pricing</Link>.
+                </p>
+              </div>
+              <div>
+                <h3>
                   <Ico name="noLlm" />
                   Does it use an LLM?
                 </h3>
                 <p>
-                  No. There is no LLM call in the conversion path, which is what makes cost
-                  predictable and output reproducible. An AI cleanup pass belongs after the
-                  intermediate representation, never inside a parser.
+                  No. No LLM runs during conversion, so your document is never sent to one, and the same file always
+                  gives the same Markdown. PDF tables are found with a small layout model that runs locally.
                 </p>
               </div>
               <div>
                 <h3>
                   <Ico name="privacy" />
-                  What happens to my documents?
+                  What happens to my files?
                 </h3>
                 <p>
-                  Uploads are never stored. The hosted demo converts in memory and discards; run the container and the file never leaves your network at
-                  all. Even share links carry their excerpt inside the URL rather than a database.
-                </p>
-              </div>
-              <div>
-                <h3>
-                  <Ico name="compare" />
-                  How is this different from pdftotext or MarkItDown?
-                </h3>
-                <p>
-                  Those give you the words. Papyrus keeps the structure the words were arranged in —
-                  heading levels, table headers, reading order, page provenance — because that is the
-                  part a model needs and the part flat text throws away.
+                  Uploads are never stored: the file is converted in memory and let go. A public link you convert is
+                  cached for {LINK_CACHE_HOURS} hours so a popular link converts once. The details are on the{" "}
+                  <Link href="/privacy">privacy page</Link>.
                 </p>
               </div>
               <div>
                 <h3>
                   <Ico name="scan" />
-                  What about scanned PDFs?
+                  What about scanned PDFs and photos?
                 </h3>
                 <p>
-                  It detects them and says so rather than returning a confident blank. Install the
-                  OCR extra and pass <code>--ocr</code> to transcribe them; that path needs Tesseract
-                  on the host and is approximate rather than deterministic.
+                  Papyrus reads digital documents. Scanned pages and images need OCR, which runs only on your own
+                  machine; the converter here says so rather than handing back a confident blank.
                 </p>
               </div>
               <div>
                 <h3>
-                  <Ico name="zip" />
-                  Will it choke on a 400 MB zip of mixed junk?
+                  <Ico name="compare" />
+                  How is this different from copying the text out?
                 </h3>
                 <p>
-                  It will refuse it, on purpose, and tell you which ceiling it hit. Every limit —
-                  size, pages, cells, archive members, compression ratio, nesting depth — is an
-                  environment variable.
+                  Copying gives you the words. Papyrus keeps how they were arranged: heading levels, table rows and
+                  columns, reading order and page numbers. That is what lets a model answer a question about the
+                  document instead of guessing.
                 </p>
               </div>
               <div>
                 <h3>
-                  <Ico name="addFormat" />
-                  Can I add a format?
+                  <Ico name="formats" />
+                  What won&apos;t it convert?
                 </h3>
                 <p>
-                  A parser is one file of about 150 lines that returns the intermediate
-                  representation. It inherits the whole invariant suite the moment its fixture lands,
-                  so you find out immediately if it produces Markdown nobody can parse.
+                  Old Office files (.doc, .xls, .ppt) are recognised and refused with a note to save them in the newer
+                  format first. Audio and video are not in 1.0. The <Link href="/formats">formats page</Link> lists
+                  every limit.
                 </p>
               </div>
             </div>
@@ -565,55 +515,32 @@ curl -F file=@report.pdf \\
         </div>
       </section>
 
-      <section id="local">
+      <section id="start">
         <div className="shell band sheet">
           <p className="plate">
-            <Ico name="local" />
-            Where it runs
+            <Ico name="upload" />
+            Start
           </p>
-          <div className="sheet-body close-grid">
-            <div>
-              <h2 className="close-title">Your documents never leave the building.</h2>
-              <p className="lede">
-                There is no LLM call in the conversion path. That makes cost predictable, output
-                reproducible — the same bytes always produce the same Markdown — and deployment a
-                matter of running a container next to the files it reads.
-              </p>
-              <div className="actions">
-                <a className="btn" href="https://github.com/abhichat85/papyrus">
-                  <GithubMark />
-                  Get the source
-                </a>
-                <a className="btn btn--ghost" href="#top">
-                  <Ico name="up" />
-                  Try it above
-                </a>
-              </div>
+          <div className="sheet-body">
+            <h2 className="close-title">Try it on a file you have.</h2>
+            <p className="lede start-lede">
+              Drop a PDF, a deck or a spreadsheet into the converter at the top of this page and read what comes back.
+            </p>
+            <div className="actions">
+              <a className="btn btn--large" href="#convert">
+                <Ico name="upload" />
+                Convert a file
+              </a>
+              <a className="btn btn--ghost btn--large" href={GITHUB}>
+                <GithubMark />
+                Explore on GitHub
+              </a>
             </div>
-
-            <div>
-              <table className="ledger">
-                <thead>
-                  <tr>
-                    <th className="ledger-key">Guard</th>
-                    <th>Default</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr><td>file size</td><td>50 MB</td></tr>
-                  <tr><td>pdf pages</td><td>2,000</td></tr>
-                  <tr><td>sheet cells</td><td>1,000,000</td></tr>
-                  <tr><td>csv rows</td><td>50,000</td></tr>
-                  <tr><td>archive members</td><td>500</td></tr>
-                  <tr><td>compression ratio</td><td>200:1, then refused</td></tr>
-                  <tr><td>archive nesting</td><td>3 deep</td></tr>
-                  <tr><td>uploaded names</td><td>sanitised, no traversal</td></tr>
-                </tbody>
-              </table>
-              <p className="ledger-note">
-                Nothing uploaded is ever executed. Every limit is an environment variable.
-              </p>
-            </div>
+            <p className="start-more">
+              <Link className="text-link" href={CONVERT_HREF}>
+                Or open the full-page converter for a whole batch
+              </Link>
+            </p>
           </div>
         </div>
       </section>

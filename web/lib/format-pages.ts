@@ -188,7 +188,10 @@ export function exampleSampleFor(page: FormatPage): string | undefined {
  * A docs page: on the docs site once NEXT_PUBLIC_DOCS_URL is set, and the
  * same page's Markdown on GitHub until then (as lib/llms.ts does).
  */
-export function docsPage(page: "formats" | "quickstart" | "cli" | "output", docsUrl: string | undefined): string {
+export function docsPage(
+  page: "formats" | "quickstart" | "cli" | "output" | "mcp" | "security",
+  docsUrl: string | undefined,
+): string {
   const docs = docsSiteUrl(docsUrl);
   return docs ? `${docs}/${page}` : `${GITHUB}/blob/main/docs/${page}.md`;
 }
