@@ -3,14 +3,18 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import formats from "../content/formats.json";
 import examples from "../content/format-examples.json";
+import { HOSTED_FILE_LABEL, HOSTED_PDF_PAGES } from "./limits";
 import {
   FORMAT_PAGES,
   docsPage,
   exampleFor,
+  exampleTitleFor,
   familyOf,
   findFormatPage,
   headingFor,
+  hostedLimitsFor,
   limitFamiliesFor,
+  localLimitsOf,
   presetFor,
   runStepsFor,
 } from "./format-pages";
@@ -111,7 +115,9 @@ describe("runStepsFor", () => {
 
   it("gives the website page the link trick's plain-Markdown mode and a local download-then-convert", () => {
     const commands = runStepsFor(findFormatPage("website")!, SITE).map((step) => step.command);
-    expect(commands).toContain(`curl "${SITE}/https://example.com/article?format=md"`);
+    expect(commands).toContain(`curl -L "${SITE}/https://example.com/article?format=md"`);
+    // The double slash is normalised by a redirect, so every curl here must follow it.
+    for (const command of commands.filter((c) => c.startsWith("curl"))) expect(command).toMatch(/^curl -L /);
     expect(commands).toContain("curl -L -o page.html https://example.com/article");
     expect(commands).toContain("papyrus convert page.html -o out/");
   });
@@ -182,5 +188,59 @@ describe("exampleFor", () => {
       expect(example.before.split("\n").length, slug).toBeLessThanOrEqual(30);
       expect(example.after.split("\n").length, slug).toBeLessThanOrEqual(30);
     }
+  });
+});
+
+describe("exampleTitleFor", () => {
+  it.each([
+    ["word", "A Word document in, Markdown out."],
+    ["excel", "An Excel workbook in, Markdown out."],
+    ["powerpoint", "A PowerPoint deck in, Markdown out."],
+    ["html", "An HTML page in, Markdown out."],
+    ["csv", "A CSV file in, Markdown out."],
+    ["json", "A JSON file in, Markdown out."],
+  ])("names the %s example with a proper noun", (slug, title) => {
+    expect(exampleTitleFor(findFormatPage(slug)!)).toBe(title);
+  });
+
+  it("keeps the borrowed examples honest", () => {
+    expect(exampleTitleFor(findFormatPage("pdf")!)).toBe("A PDF in, Markdown out.");
+    expect(exampleTitleFor(findFormatPage("website")!)).toBe("A web page in, Markdown out.");
+    expect(exampleTitleFor(findFormatPage("chatgpt-claude")!)).toBe("A PDF in, Markdown out.");
+    expect(exampleTitleFor(findFormatPage("epub")!)).toBe("An EPUB in, Markdown out.");
+  });
+});
+
+describe("hostedLimitsFor", () => {
+  it("states the hosted file ceiling on every file-mode page", () => {
+    for (const page of FORMAT_PAGES.filter((p) => p.mode === "file")) {
+      expect(hostedLimitsFor(page), page.slug).toContain(`${HOSTED_FILE_LABEL} per file`);
+    }
+  });
+
+  it("states the PDF page cap where PDFs come in", () => {
+    expect(hostedLimitsFor(findFormatPage("pdf")!)).toContain(`first ${HOSTED_PDF_PAGES} pages`);
+    expect(hostedLimitsFor(findFormatPage("chatgpt-claude")!)).toContain(`first ${HOSTED_PDF_PAGES} pages of a PDF`);
+    expect(hostedLimitsFor(findFormatPage("word")!)).not.toMatch(/pages/);
+  });
+
+  it("gives the website page the link limits, not the HTML upload limit", () => {
+    const text = hostedLimitsFor(findFormatPage("website")!);
+    expect(text).toContain("public addresses only");
+    expect(text).toContain("15 seconds");
+    expect(text).toContain("3 redirects");
+    expect(text).toContain(`up to ${HOSTED_FILE_LABEL}`);
+    expect(text).not.toContain("per file");
+  });
+
+  it("never shows the 50 MB local ceiling as the site's", () => {
+    for (const page of FORMAT_PAGES) expect(hostedLimitsFor(page), page.slug).not.toMatch(/50 MB/);
+  });
+});
+
+describe("localLimitsOf", () => {
+  it("keeps the matrix text, or its local part when it states both", () => {
+    expect(localLimitsOf(familyOf(findFormatPage("word")!))).toBe("50 MB per file.");
+    expect(localLimitsOf(familyOf(findFormatPage("pdf")!))).toBe("2,000 pages (PAPYRUS_MAX_PDF_PAGES).");
   });
 });

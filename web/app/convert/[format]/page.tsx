@@ -16,12 +16,15 @@ import {
   docsPage,
   exampleFor,
   exampleSampleFor,
+  exampleTitleFor,
   familyNamed,
   familyOf,
   findFormatPage,
   formats,
   headingFor,
+  hostedLimitsFor,
   limitFamiliesFor,
+  localLimitsOf,
   presetFor,
   runStepsFor,
   type FormatPage,
@@ -29,7 +32,6 @@ import {
 import { INSTALL_OCR } from "@/lib/install";
 import { tokenize } from "@/lib/markdown";
 import { SITE_URL } from "@/lib/site";
-import { withArticle } from "@/lib/words";
 
 type Params = { format: string };
 
@@ -91,13 +93,6 @@ function Heading({ page }: { page: FormatPage }) {
       {page.name} <span className="answer">to Markdown</span>
     </h1>
   );
-}
-
-/** "A PDF in, Markdown out." The borrowed examples say what they really are. */
-function exampleTitle(page: FormatPage): string {
-  if (page.mode === "link") return "A web page in, Markdown out.";
-  const thing = page.slug === "chatgpt-claude" ? "a PDF" : withArticle(page.name);
-  return `${thing[0].toUpperCase()}${thing.slice(1)} in, Markdown out.`;
 }
 
 function MarkdownExcerpt({ text, label }: { text: string; label: string }) {
@@ -181,7 +176,7 @@ export default async function FormatPageRoute({ params }: { params: Promise<Para
           <Frame
             rail="Example"
             icon="compare"
-            title={exampleTitle(page)}
+            title={exampleTitleFor(page)}
             lede={
               <>
                 The demo sample <code>{sampleName}</code>, converted by the same engine that runs above. On the left,
@@ -223,26 +218,32 @@ export default async function FormatPageRoute({ params }: { params: Promise<Para
           }
         >
           {page.slug === "chatgpt-claude" ? (
-            <div className="matrix-scroll" role="region" aria-label="Limits by format" tabIndex={0}>
-              <table className="ledger format-ledger">
-                <thead>
-                  <tr>
-                    <th scope="col">Format</th>
-                    <th scope="col">Keeps</th>
-                    <th scope="col">Known limits</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {limitFamilies.map((f) => (
-                    <tr key={f.family}>
-                      <th scope="row">{f.family}</th>
-                      <td>{f.notes}</td>
-                      <td>{f.limits}</td>
+            <>
+              <p className="format-hosted">
+                <strong>On this site:</strong> {hostedLimitsFor(page)} The limits below are Papyrus Core&rsquo;s, on
+                your own machine.
+              </p>
+              <div className="matrix-scroll" role="region" aria-label="Limits by format" tabIndex={0}>
+                <table className="ledger format-ledger">
+                  <thead>
+                    <tr>
+                      <th scope="col">Format</th>
+                      <th scope="col">Keeps</th>
+                      <th scope="col">Papyrus Core limits</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {limitFamilies.map((f) => (
+                      <tr key={f.family}>
+                        <th scope="row">{f.family}</th>
+                        <td>{f.notes}</td>
+                        <td>{localLimitsOf(f)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           ) : (
             <table className="ledger format-facts">
               <tbody>
@@ -262,7 +263,14 @@ export default async function FormatPageRoute({ params }: { params: Promise<Para
                       Known limits
                     </span>
                   </th>
-                  <td>{family.limits}</td>
+                  <td>
+                    <span className="format-limit">
+                      <strong>On this site:</strong> {hostedLimitsFor(page)}
+                    </span>
+                    <span className="format-limit">
+                      <strong>Papyrus Core, on your machine:</strong> {localLimitsOf(family)}
+                    </span>
+                  </td>
                 </tr>
                 <tr>
                   <th scope="row">

@@ -2438,6 +2438,11 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
   .format-facts th { border-bottom: 0; padding-bottom: 0.15rem; }
   .format-facts td { padding-top: 0; padding-right: 0; }
 }
+.format-limit { display: block; }
+.format-limit + .format-limit { margin-top: 0.3rem; }
+.format-limit strong,
+.format-hosted strong { color: var(--ink); font-weight: 600; }
+.format-hosted { margin: 0 0 1rem; max-width: 52rem; color: var(--ink-soft); }
 .format-exts { font-family: var(--mono); font-size: 0.8rem; overflow-wrap: anywhere; }
 .format-ledger { min-width: 40rem; }
 .format-ledger tbody th { white-space: normal; width: 13rem; }

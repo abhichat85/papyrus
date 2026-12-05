@@ -11,6 +11,7 @@ import { claim, type Claim } from "@/lib/claims";
 import { STATUS_LABEL, formats } from "@/lib/format-pages";
 import { AGENT_PROMPT, INSTALL_API, INSTALL_SHORT, MCP_ADD } from "@/lib/install";
 import { LINK_CACHE_HOURS } from "@/lib/server/convert-link";
+import { HOSTED_FILE_LABEL, HOSTED_PDF_PAGES } from "@/lib/limits";
 import { BENCHMARK_URL, CONVERT_HREF, GITHUB } from "@/lib/site";
 
 /** The hero's chips: each a claim, each a link to its evidence. */
@@ -452,8 +453,8 @@ conservative plan set at the start of the period.
                   Is it really free?
                 </h3>
                 <p>
-                  Yes. The converter on this page needs no account: files up to 4 MB, and the first 40 pages of a
-                  document. Papyrus Core is open source under Apache-2.0, and on your own machine the limits are yours.
+                  Yes. The converter on this page needs no account: files up to {HOSTED_FILE_LABEL}, and the first{" "}
+                  {HOSTED_PDF_PAGES} pages of a PDF. Papyrus Core is open source under Apache-2.0, and on your own machine the limits are yours.
                   See <Link href="/pricing">pricing</Link>.
                 </p>
               </div>

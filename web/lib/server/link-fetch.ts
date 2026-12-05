@@ -22,6 +22,7 @@ import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import http from "node:http";
 import https from "node:https";
 import { isIP } from "node:net";
+import { LINK_MAX_REDIRECTS, LINK_TIMEOUT_SECONDS } from "../limits";
 
 export class LinkError extends Error {
   constructor(
@@ -314,10 +315,10 @@ function getOnce(
 export async function fetchPublicDocument(start: URL, options: FetchOptions): Promise<Fetched> {
   const settings = {
     maxBytes: options.maxBytes,
-    timeoutMs: options.timeoutMs ?? 15_000,
-    maxRedirects: options.maxRedirects ?? 3,
+    timeoutMs: options.timeoutMs ?? LINK_TIMEOUT_SECONDS * 1000,
+    maxRedirects: options.maxRedirects ?? LINK_MAX_REDIRECTS,
     allowLoopback: Boolean(options.allowLoopbackForTests),
-    deadline: Date.now() + (options.timeoutMs ?? 15_000),
+    deadline: Date.now() + (options.timeoutMs ?? LINK_TIMEOUT_SECONDS * 1000),
   };
   let url = start;
   for (let hop = 0; ; hop += 1) {

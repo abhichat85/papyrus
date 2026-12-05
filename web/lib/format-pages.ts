@@ -1,5 +1,6 @@
 import formats from "../content/formats.json";
 import { INSTALL_SHORT } from "./install";
+import { HOSTED_FILE_LABEL, HOSTED_PDF_PAGES, LINK_MAX_REDIRECTS, LINK_TIMEOUT_SECONDS } from "./limits";
 import { GITHUB, docsSiteUrl } from "./site";
 
 /**
@@ -158,6 +159,49 @@ export function limitFamiliesFor(page: FormatPage): Family[] {
   return formats.families.filter((f) => f.status === "supported" && f.limits);
 }
 
+/**
+ * The "On this site" limit a format page states beside the engine's own:
+ * the hosted converter's file ceiling, its PDF page cap where PDFs come in,
+ * and for the link page the fetch limits that apply to a link.
+ */
+export function hostedLimitsFor(page: FormatPage): string {
+  const pdfPages = `the first ${HOSTED_PDF_PAGES} pages of a PDF`;
+  if (page.mode === "link") {
+    return `public addresses only, fetched within ${LINK_TIMEOUT_SECONDS} seconds through at most ${LINK_MAX_REDIRECTS} redirects; the document can be up to ${HOSTED_FILE_LABEL}, and a linked PDF converts ${pdfPages}.`;
+  }
+  if (page.slug === "pdf") return `${HOSTED_FILE_LABEL} per file and the first ${HOSTED_PDF_PAGES} pages.`;
+  if (page.slug === "chatgpt-claude") return `${HOSTED_FILE_LABEL} per file, and ${pdfPages}.`;
+  return `${HOSTED_FILE_LABEL} per file.`;
+}
+
+/**
+ * A family's limit in Papyrus Core on your own machine: the matrix text, or
+ * its "Locally:" part when the matrix states hosted and local limits together.
+ */
+export function localLimitsOf(family: Family): string {
+  const local = /Locally:\s*(.+)$/.exec(family.limits);
+  return local ? local[1] : family.limits;
+}
+
+/** What each page's example is, as a noun: "A Word document in, Markdown out." */
+const EXAMPLE_NOUN: Record<string, string> = {
+  pdf: "A PDF",
+  word: "A Word document",
+  excel: "An Excel workbook",
+  powerpoint: "A PowerPoint deck",
+  html: "An HTML page",
+  website: "A web page",
+  csv: "A CSV file",
+  json: "A JSON file",
+  epub: "An EPUB",
+  "chatgpt-claude": "A PDF",
+};
+
+/** The example's title. The borrowed examples say what they really are (a web page, a PDF). */
+export function exampleTitleFor(page: FormatPage): string {
+  return `${EXAMPLE_NOUN[page.slug] ?? "A file"} in, Markdown out.`;
+}
+
 /** The page's one h1. */
 export function headingFor(page: FormatPage): string {
   return page.slug === "chatgpt-claude" ? "Markdown for ChatGPT and Claude" : `${page.name} to Markdown`;
@@ -220,7 +264,7 @@ export function runStepsFor(page: FormatPage, siteUrl: string): RunStep[] {
   if (page.mode === "link") {
     const link = "https://example.com/article";
     return [
-      { label: "Plain Markdown from this site, no install", command: `curl "${siteUrl}/${link}?format=md"` },
+      { label: "Plain Markdown from this site, no install", command: `curl -L "${siteUrl}/${link}?format=md"` },
       { label: "Or on your own machine: install Papyrus Core", command: INSTALL_SHORT },
       { label: "Download the page", command: `curl -L -o page.html ${link}` },
       { label: "Convert the file", command: "papyrus convert page.html -o out/" },

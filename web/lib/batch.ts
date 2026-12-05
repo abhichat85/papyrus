@@ -4,6 +4,8 @@
  * can be tested without a browser.
  */
 
+import { HOSTED_FILE_BYTES } from "./limits";
+
 export type Chunk = {
   id: string;
   index: number;
@@ -66,7 +68,7 @@ function newId(): string {
  * site's 4 MB, which is also under Vercel's request-body cap, so an oversized
  * file still gets our message instead of a bare 413.
  */
-export const FALLBACK_UPLOAD_LIMIT_BYTES = 4 * 1024 * 1024;
+export const FALLBACK_UPLOAD_LIMIT_BYTES = HOSTED_FILE_BYTES;
 
 /** The ceiling the server reported, or the fallback when it did not send a usable number. */
 export function uploadLimitFrom(body: unknown): number {
