@@ -86,6 +86,9 @@ def test_xlsx_keeps_separators_and_unknown_formats_unchanged(convert_bytes):
         (float("inf"), "0.00"),
         (float("-inf"), "#,##0;(#,##0)"),
         (float("nan"), "0"),
+        (10**400, "0.00"),
+        (-(10**400), "0.00"),
+        (10**400, "General"),
     ],
 )
 def test_extreme_values_never_raise(value, fmt):
@@ -103,4 +106,27 @@ def test_xlsx_cell_of_1e30_converts(convert_bytes):
     ws.cell(2, 1).number_format = "#,##0.00"
     buffer = io.BytesIO()
     wb.save(buffer)
-    assert "1,000,000" in convert_bytes(buffer.getvalue(), "g.xlsx", ConvertOptions()).markdown
+    assert (
+        "1,000,000,000,000,000,000,000,000,000,000.00"
+        in convert_bytes(buffer.getvalue(), "g.xlsx", ConvertOptions()).markdown
+    )
+
+
+def test_xlsx_cell_of_a_400_digit_integer_converts(convert_bytes):
+    import zipfile
+
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["huge"])
+    ws.append([12345])
+    source = io.BytesIO()
+    wb.save(source)
+    # openpyxl cannot write such a number, but a crafted file can contain one.
+    patched = io.BytesIO()
+    with zipfile.ZipFile(source) as zin, zipfile.ZipFile(patched, "w") as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "xl/worksheets/sheet1.xml":
+                data = data.replace(b"<v>12345</v>", b"<v>" + b"1" + b"0" * 399 + b"</v>")
+            zout.writestr(item, data)
+    assert "1" + "0" * 399 in convert_bytes(patched.getvalue(), "h.xlsx", ConvertOptions()).markdown

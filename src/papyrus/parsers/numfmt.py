@@ -83,7 +83,7 @@ def _parse(section: str) -> tuple[str, str, str] | None:
 
 def format_number(value: float, fmt: str) -> str | None:
     """Return the displayed text for `value` under `fmt`, or None if unsure."""
-    if not fmt or fmt.lower() in {"general", "@"} or not math.isfinite(value):
+    if not fmt or fmt.lower() in {"general", "@"} or (isinstance(value, float) and not math.isfinite(value)):
         return None
     sections = _sections(fmt)
     if len(sections) > 3:
@@ -108,7 +108,7 @@ def format_number(value: float, fmt: str) -> str | None:
                 Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP
             )
             text = f"{magnitude:,.{decimals}f}" if "," in integer else f"{magnitude:.{decimals}f}"
-    except (InvalidOperation, ValueError):
+    except (InvalidOperation, ValueError, OverflowError):
         return None
     whole, dot, frac = text.partition(".")
     minimum = integer.count("0")

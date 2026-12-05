@@ -865,7 +865,11 @@ def _cell(cell: Any, stored: bool = False) -> str:
             return shown
         symbol = _currency_symbol(fmt)
         magnitude = abs(value)
-        number = str(int(magnitude)) if float(magnitude).is_integer() else f"{magnitude:g}"
+        number = (
+            str(int(magnitude))
+            if isinstance(magnitude, int) or float(magnitude).is_integer()
+            else f"{magnitude:g}"
+        )
         sign = "-" if value < 0 else ""
         # The minus belongs outside the symbol: -$22,000, never $-22,000.
         return f"{sign}{symbol}{number}" if symbol else f"{sign}{number}"
