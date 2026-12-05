@@ -429,7 +429,12 @@ class PostgresStore:
         from psycopg.conninfo import conninfo_to_dict
 
         self._psycopg = psycopg
-        params = conninfo_to_dict(dsn)
+        try:
+            params = conninfo_to_dict(dsn)
+        except Exception:
+            # psycopg's message quotes the bad token, which can be part of
+            # the password: say nothing more, and drop the cause.
+            raise StoreError("invalid DATABASE_URL") from None
         params.setdefault("connect_timeout", connect_timeout)
         for name, value in CLIENT_KEEPALIVES.items():
             params.setdefault(name, value)

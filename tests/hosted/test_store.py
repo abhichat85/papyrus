@@ -494,6 +494,22 @@ def test_connection_failure_names_no_host_or_user():
         assert secret not in text
 
 
+@pytest.mark.parametrize(
+    "dsn",
+    [
+        "postgresql://papyrus:hunter2secret%zz@127.0.0.1/db",  # a malformed percent-encoding
+        "host=127.0.0.1 password=hunter2secret 'unterminated",
+    ],
+)
+def test_a_malformed_database_url_names_none_of_it(dsn):
+    pytest.importorskip("psycopg")
+    with pytest.raises(StoreError) as caught:
+        PostgresStore(dsn)
+    assert str(caught.value) == "invalid DATABASE_URL"
+    assert caught.value.__cause__ is None and caught.value.__suppress_context__
+    assert "hunter2" not in repr(caught.value)
+
+
 def test_closed_pool_opens_no_connections():
     pytest.importorskip("psycopg")
     from papyrus.hosted.store import _Pool
