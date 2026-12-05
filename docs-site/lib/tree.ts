@@ -1,6 +1,5 @@
 import { loader, type MetaData, type PageData, type VirtualFile } from "fumadocs-core/source";
 import rootMeta from "@/content/meta.json";
-import guidesMeta from "@/content/guides/meta.json";
 import { slugsOf } from "./slugs";
 
 /**
@@ -10,7 +9,6 @@ import { slugsOf } from "./slugs";
  */
 export const META_FILES: VirtualFile<{ pageData: PageData; metaData: MetaData }>[] = [
   { type: "meta", path: "meta.json", data: rootMeta },
-  { type: "meta", path: "guides/meta.json", data: guidesMeta },
 ];
 
 /** The docs loader: pages at `/<lowercase slug>`, with the sections above. */
