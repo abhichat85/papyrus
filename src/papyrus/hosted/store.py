@@ -40,6 +40,10 @@ from .plans import PLANS, Plan
 SLOT_LOCK_NAMESPACE = 0x50415059
 #: The Free conversion slots, service-wide.
 SLOTS = (1, 2, 3)
+#: libpq TCP keepalives on every connection, so a half-open connection (and
+#: the slot lock its session holds) is noticed by the server within about
+#: 60 + 3 × 10 seconds instead of the OS default of hours.
+KEEPALIVES = {"keepalives": 1, "keepalives_idle": 60, "keepalives_interval": 10, "keepalives_count": 3}
 
 T = TypeVar("T")
 
@@ -249,7 +253,8 @@ class _Pool:
 
     Idle connections unused for ``max_idle`` seconds are closed rather than
     reused (Neon closes them when the compute suspends). Broken connections,
-    or ones left inside a transaction, are closed when returned.
+    or ones left inside a transaction, are closed when returned. A closed
+    pool opens no more connections.
     """
 
     def __init__(
@@ -266,14 +271,25 @@ class _Pool:
         self._lock = threading.Lock()
         self._closed = False
 
-    def get(self, *, blocking: bool = True) -> tuple[Any, bool] | None:
-        """``(connection, fresh)``, or ``None`` when non-blocking and all are out."""
+    def get(self, *, blocking: bool = True, fresh: bool = False) -> tuple[Any, bool] | None:
+        """``(connection, fresh)``, or ``None`` when non-blocking and all are out.
+
+        ``fresh=True`` closes every idle connection and opens a new one: after
+        one idle connection turned out dead (server restart, failover), the
+        rest are suspect too.
+        """
+        if self._closed:
+            raise StoreError("store is closed")
+        if fresh:
+            self._drop_idle()
         acquired = self._sem.acquire(timeout=self._timeout) if blocking else self._sem.acquire(blocking=False)
         if not acquired:
             if blocking:
                 raise StoreError("no database connection free")
             return None
         try:
+            if self._closed:
+                raise StoreError("store is closed")
             now = time.monotonic()
             while True:
                 with self._lock:
@@ -305,12 +321,15 @@ class _Pool:
         finally:
             self._sem.release()
 
-    def close(self) -> None:
+    def _drop_idle(self) -> None:
         with self._lock:
-            self._closed = True
             idle, self._idle = self._idle, []
         for _, conn in idle:
             _close(conn)
+
+    def close(self) -> None:
+        self._closed = True
+        self._drop_idle()
 
 
 def _close(conn: Any) -> None:
@@ -318,8 +337,17 @@ def _close(conn: Any) -> None:
         conn.close()
 
 
+#: The text of every connection-level failure. psycopg's own message names
+#: the host and user, so it is never passed on.
+UNAVAILABLE = "database unavailable"
+
+
 def _store_error(exc: BaseException) -> StoreError:
-    # The class name and the first line say enough; never the connection string.
+    """A StoreError that never carries the host, user or connection string."""
+    import psycopg
+
+    if isinstance(exc, psycopg.OperationalError):
+        return StoreError(f"{type(exc).__name__}: {UNAVAILABLE}")
     first = str(exc).splitlines()[0] if str(exc) else ""
     return StoreError(f"{type(exc).__name__}: {first}")
 
@@ -376,6 +404,8 @@ class PostgresStore:
         self._psycopg = psycopg
         params = conninfo_to_dict(dsn)
         params.setdefault("connect_timeout", connect_timeout)
+        for name, value in KEEPALIVES.items():
+            params.setdefault(name, value)
         self._params = params
         self._pool = _Pool(self._connect, pool_size)
         self._slot_pool = _Pool(self._connect, len(SLOTS))
@@ -388,9 +418,9 @@ class PostgresStore:
 
     def _run(self, fn: Callable[[Any], T], *, retry: bool) -> T:
         """Run ``fn`` on a pooled connection. With ``retry``, a connection that
-        died while idle is replaced once."""
+        died while idle is replaced once, by a new one (all idle ones dropped)."""
         for attempt in range(2):
-            got = self._pool.get()
+            got = self._pool.get(fresh=attempt > 0)
             assert got is not None
             conn, fresh = got
             try:
@@ -462,7 +492,7 @@ class PostgresStore:
 
     def try_slot(self) -> SlotLease | None:
         for attempt in range(2):
-            got = self._slot_pool.get(blocking=False)
+            got = self._slot_pool.get(blocking=False, fresh=attempt > 0)
             if got is None:
                 return None  # this process already holds every slot
             conn, fresh = got

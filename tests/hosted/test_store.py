@@ -303,7 +303,7 @@ def test_dropped_connection_mid_lease_does_not_leak_a_slot(pg):
     store, seed, _ = pg
     leases = [store.try_slot() for _ in range(3)]
     victim = leases[0]
-    seed.conn.execute("select pg_terminate_backend(%s)", (victim.backend_pid,))
+    seed.conn.execute("select pg_terminate_backend(%s, 5000)", (victim.backend_pid,))
     victim.release()  # must not raise
     victim.release()
     replacement = store.try_slot()
@@ -349,11 +349,114 @@ def test_reads_survive_a_connection_dropped_while_idle(pg):
     assert store.lookup(keys.hash_key(key)) is not None
     # Kill every other session on this database, as a suspending server would.
     seed.conn.execute(
-        "select pg_terminate_backend(pid) from pg_stat_activity"
+        "select pg_terminate_backend(pid, 5000) from pg_stat_activity"
         " where datname = current_database() and pid <> pg_backend_pid()"
     )
     assert store.lookup(keys.hash_key(key)) is not None
     assert store.pages_used(user, DEC[0]) == 0
+
+
+def _terminate_others(conn):
+    conn.execute(
+        "select pg_terminate_backend(pid, 5000) from pg_stat_activity"
+        " where datname = current_database() and pid <> pg_backend_pid()"
+    )
+
+
+def test_reads_survive_every_idle_connection_dying(pg):
+    store, seed, _ = pg
+    user = seed.add_user()
+    key = keys.new_key()
+    seed.add_key(user, key)
+    # Four idle connections in the pool, then a server restart kills them all.
+    held = [store._pool.get() for _ in range(4)]
+    for conn, _ in held:
+        store._pool.put(conn)
+    assert len(store._pool._idle) == 4
+    _terminate_others(seed.conn)
+    assert store.lookup(keys.hash_key(key)) is not None
+    _terminate_others(seed.conn)
+    assert store.pages_used(user, DEC[0]) == 0
+    _terminate_others(seed.conn)
+    assert store.prune(datetime.now(UTC)) == 0
+
+
+def test_try_slot_survives_every_idle_connection_dying(pg):
+    store, seed, _ = pg
+    leases = [store.try_slot() for _ in range(3)]
+    for lease in leases:
+        lease.release()
+    assert len(store._slot_pool._idle) == 3
+    _terminate_others(seed.conn)
+    lease = store.try_slot()
+    assert lease is not None
+    lease.release()
+
+
+def test_connections_use_tcp_keepalives(pg):
+    store, _, _ = pg
+    conn, _ = store._pool.get()
+    try:
+        params = conn.info.get_parameters()
+    finally:
+        store._pool.put(conn)
+    assert params.get("keepalives") == "1"
+    assert params.get("keepalives_idle") == "60"
+    assert params.get("keepalives_interval") == "10"
+    assert params.get("keepalives_count") == "3"
+
+
+def test_keepalives_are_in_the_connect_params():
+    pytest.importorskip("psycopg")
+    store = PostgresStore("postgresql://papyrus@127.0.0.1:1/none")
+    try:
+        for name, value in {
+            "keepalives": 1,
+            "keepalives_idle": 60,
+            "keepalives_interval": 10,
+            "keepalives_count": 3,
+        }.items():
+            assert store._params[name] == value
+    finally:
+        store.close()
+
+
+def test_connection_failure_names_no_host_or_user():
+    pytest.importorskip("psycopg")
+    store = PostgresStore("postgresql://papyrus_probe_user@127.0.0.1:1/papyrus_probe_db?connect_timeout=2")
+    try:
+        with pytest.raises(StoreError) as caught:
+            store.lookup(keys.hash_key(keys.new_key()))
+    finally:
+        store.close()
+    text = str(caught.value)
+    assert "database unavailable" in text
+    for secret in ("127.0.0.1", "papyrus_probe_user", "papyrus_probe_db", "port 1"):
+        assert secret not in text
+
+
+def test_closed_pool_opens_no_connections():
+    pytest.importorskip("psycopg")
+    from papyrus.hosted.store import _Pool
+
+    opened = []
+    pool = _Pool(lambda: opened.append(1), 2)
+    pool.close()
+    with pytest.raises(StoreError):
+        pool.get()
+    with pytest.raises(StoreError):
+        pool.get(blocking=False)
+    assert opened == []
+
+
+def test_closed_store_raises():
+    pytest.importorskip("psycopg")
+    store = PostgresStore("postgresql://papyrus@127.0.0.1:1/none?connect_timeout=2")
+    store.close()
+    with pytest.raises(StoreError, match="closed"):
+        store.lookup(keys.hash_key(keys.new_key()))
+    with pytest.raises(StoreError, match="closed"):
+        store.try_slot()
 
 
 def test_database_down_raises_store_error():
