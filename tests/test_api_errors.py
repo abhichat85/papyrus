@@ -34,6 +34,13 @@ def client() -> TestClient:
     main._rate_window.clear()
 
 
+@pytest.fixture(autouse=True)
+def _let_caplog_see_api_logs(monkeypatch):
+    # The API logger does not propagate (it owns a stderr handler), so
+    # caplog's root handler would never see it; attach caplog's handler directly.
+    monkeypatch.setattr(logging.getLogger("papyrus.api"), "propagate", True)
+
+
 def _shape(response, status: int, code: str) -> dict:
     assert response.status_code == status, response.text
     body = response.json()
@@ -116,6 +123,10 @@ def test_a_bug_is_internal_and_never_leaks_its_message(client, monkeypatch, capl
     assert body["detail"] is None
     # The traceback is logged for the operator, tagged with the request ID.
     assert any(body["request_id"] in rec.getMessage() for rec in caplog.records)
+    # ...with the exception type and frames, never the exception text.
+    logged = "\n".join(rec.getMessage() + (rec.exc_text or "") for rec in caplog.records)
+    assert "RuntimeError" in logged and "secret" not in logged
+    assert all(rec.exc_info is None for rec in caplog.records)
 
 
 def test_success_responses_carry_a_request_id_too(client):
@@ -198,3 +209,81 @@ def test_errors_doc_lists_exactly_the_published_codes():
     doc = pathlib.Path(__file__).resolve().parents[1] / "docs" / "errors.md"
     listed = re.findall(r"^\| `([a-z_]+)` \|", doc.read_text(), flags=re.M)
     assert len(listed) == len(set(listed)) and set(listed) == ERROR_CODES
+
+
+# ── logging reaches stderr in a real deployment ──────────────────────
+
+
+def test_api_logger_has_its_own_info_handler():
+    # No caplog here: this is what a bare uvicorn process sees.
+    logger = logging.getLogger("papyrus.api")
+    assert logger.handlers and logger.isEnabledFor(logging.INFO)
+    assert any(getattr(h, "_papyrus", False) for h in logger.handlers)
+
+
+def test_logger_setup_is_idempotent():
+    import importlib
+
+    before = len(logging.getLogger("papyrus.api").handlers)
+    importlib.reload(main)
+    assert len(logging.getLogger("papyrus.api").handlers) == before
+
+
+def test_a_request_writes_one_line_to_stderr(client, capsys):
+    client.get("/health", headers={"X-Request-Id": "stderr-check-1"})
+    err = capsys.readouterr().err
+    lines = [line for line in err.splitlines() if "stderr-check-1" in line]
+    assert len(lines) == 1 and "GET /health 200" in lines[0]
+
+
+def test_control_characters_in_the_path_cannot_forge_log_lines(client, capsys):
+    client.get("/v1/%0Afake%0D%1B[31m", headers={"X-Request-Id": "inject-1"})
+    err = capsys.readouterr().err
+    assert len([line for line in err.splitlines() if "inject-1" in line]) == 1
+    assert "\x1b" not in err and "\r" not in err
+    assert not any(line.startswith("fake") for line in err.splitlines())
+
+
+# ── OpenAPI declares the error contract ──────────────────────────────
+
+
+def test_openapi_documents_the_error_shape(client):
+    spec = client.get("/openapi.json").json()
+    assert "ErrorResponse" in spec["components"]["schemas"]
+    assert "HTTPValidationError" not in spec["components"]["schemas"]
+    convert = spec["paths"]["/v1/convert"]["post"]["responses"]
+    for status in ("400", "401", "413", "415", "422", "429", "500"):
+        ref = convert[status]["content"]["application/json"]["schema"]["$ref"]
+        assert ref.endswith("/ErrorResponse"), status
+
+
+# ── CORS wraps everything, including guard and 500 responses ─────────
+
+ORIGIN = {"Origin": "https://example.com"}
+
+
+def test_cors_headers_on_a_guard_rejection(client, monkeypatch):
+    monkeypatch.setenv("PAPYRUS_API_KEY", "s3cret")
+    r = client.post("/v1/detect", files=_txt(), headers=ORIGIN)
+    _shape(r, 401, "unauthorized")
+    assert r.headers["access-control-allow-origin"] == "*"
+    assert "x-request-id" in {k.lower() for k in r.headers}
+
+
+def test_cors_headers_on_a_500(client, monkeypatch):
+    def boom(*args, **kwargs):
+        raise RuntimeError("x")
+
+    monkeypatch.setattr(main._converter, "convert_bytes", boom)
+    r = client.post("/v1/convert", files=_txt(), headers=ORIGIN)
+    _shape(r, 500, "internal")
+    assert r.headers["access-control-allow-origin"] == "*"
+
+
+def test_cors_headers_on_a_rate_limit(client, monkeypatch):
+    monkeypatch.delenv("PAPYRUS_API_KEY", raising=False)
+    monkeypatch.setenv("PAPYRUS_RATE_LIMIT_PER_MINUTE", "1")
+    client.post("/v1/detect", files=_txt(), headers=ORIGIN)
+    r = client.post("/v1/detect", files=_txt(), headers=ORIGIN)
+    _shape(r, 429, "rate_limited")
+    assert r.headers["access-control-allow-origin"] == "*"

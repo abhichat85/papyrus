@@ -14,7 +14,7 @@ when reporting a problem. The server logs one line per request
 
 | Code | HTTP | Meaning | Example `error` |
 | --- | --- | --- | --- |
-| `bad_request` | 400 | The request is malformed: a missing or invalid field, an empty upload, an unknown route. `detail` carries the field-level message. | `Invalid request.` |
+| `bad_request` | 400 | The request is malformed: a missing or invalid field, an empty upload. `detail` carries the field-level message. An unknown route returns 404 (a wrong method 405) with the same code. | `Invalid request.` |
 | `unsupported_format` | 415 | No parser handles this file type. | `No parser for format 'doc'.` |
 | `parse_error` | 422 | The file matched a parser but could not be read (corrupt or malformed). | `Could not read PDF: ...` |
 | `file_too_large` | 413 | The upload exceeds the size limit. | `File exceeds the 10,000,000-byte limit.` |
@@ -26,4 +26,9 @@ when reporting a problem. The server logs one line per request
 | `quota_exceeded` | 429 | The plan's page quota is used up. Hosted API only (stage 3). | `Monthly page quota exceeded.` |
 | `busy` | 503 | The service is at capacity; retry shortly. Hosted API only (stage 3). | `All workers are busy.` |
 | `timeout` | 504 | The conversion ran past the time budget. Hosted API only (stage 3). | `Conversion timed out.` |
-| `internal` | 500 | A bug on our side. The message is generic; the details are in the server log under the `request_id`. | `Internal error.` |
+| `internal` | 500 | A bug on our side. The message is generic; the details are in the server log under the `request_id`. The exception: a missing optional dependency returns 501 with this code and its own install hint. | `Internal error.` |
+
+The server logs one line per request to stderr. One response is not in the
+error shape: a CORS preflight from a disallowed origin is answered by the CORS
+layer with a plain-text `400 Disallowed CORS origin` (the API allows every
+origin, so this only arises if the policy is narrowed).

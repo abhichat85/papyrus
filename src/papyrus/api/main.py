@@ -14,7 +14,9 @@ import json
 import logging
 import os
 import re
+import sys
 import time
+import traceback
 import uuid
 import zipfile
 from collections import deque
@@ -48,24 +50,80 @@ from papyrus.utils.files import safe_name
 
 logger = logging.getLogger("papyrus.api")
 
+
+class _StderrHandler(logging.StreamHandler):  # type: ignore[type-arg]
+    """Writes to whatever sys.stderr is at emit time."""
+
+    def __init__(self) -> None:
+        logging.Handler.__init__(self)
+
+    @property
+    def stream(self):  # type: ignore[override]
+        return sys.stderr
+
+
+def _configure_logging() -> None:
+    """Make the per-request line visible under a bare uvicorn.
+
+    Nothing in a real deployment configures logging, so INFO would fall to
+    Python's last-resort handler and vanish. Idempotent.
+    """
+    if logger.handlers:
+        return
+    handler = _StderrHandler()
+    handler._papyrus = True  # type: ignore[attr-defined]
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+
+
+_configure_logging()
+
+_ERROR_STATUSES = {
+    400: "Bad request: a malformed or invalid request.",
+    401: "Missing or wrong API key.",
+    413: "File or document too large.",
+    415: "Unsupported file format.",
+    422: "The file could not be parsed, or a resource guard tripped.",
+    429: "Rate limited; see Retry-After.",
+    500: "Internal error.",
+}
+
 app = FastAPI(
     title="Papyrus",
     version=__version__,
     summary="Universal document ingestion — any file in, agent-ready Markdown out.",
     docs_url="/docs",
+    responses={
+        status: {"model": ErrorResponse, "description": text} for status, text in _ERROR_STATUSES.items()
+    },
 )
 
-# The API holds no secrets and no session state, so an open CORS policy is
-# safe here and lets the demo UI call it from anywhere. Narrow this if you
-# put it behind auth.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["POST", "GET", "OPTIONS"],
-    allow_headers=["*"],
-    expose_headers=["X-Request-Id", "X-Papyrus-Pages"],
-)
+
+def _openapi() -> dict[str, Any]:
+    if app.openapi_schema:
+        return app.openapi_schema
+    from fastapi.openapi.utils import get_openapi
+
+    schema = get_openapi(title=app.title, version=app.version, summary=app.summary, routes=app.routes)
+    # Validation failures are 400 in the one error shape, so FastAPI's own
+    # 422 HTTPValidationError is replaced by the declared ErrorResponse.
+    components = schema.get("components", {}).get("schemas", {})
+    components.pop("HTTPValidationError", None)
+    components.pop("ValidationError", None)
+    ref = {"$ref": "#/components/schemas/ErrorResponse"}
+    for path in schema["paths"].values():
+        for operation in path.values():
+            operation["responses"]["422"] = {
+                "description": _ERROR_STATUSES[422],
+                "content": {"application/json": {"schema": ref}},
+            }
+    app.openapi_schema = schema
+    return schema
+
+
+app.openapi = _openapi  # type: ignore[method-assign]
 
 _registry = default_registry()
 _converter = Converter(registry=_registry)
@@ -134,8 +192,8 @@ async def deployment_guards(request: Request, call_next: Any) -> Response:
 #
 # Every response carries X-Request-Id, and every non-2xx body is
 # {"error", "code", "detail", "request_id"}. The request-ID middleware is
-# added after the guards and CORS, which makes it the outermost layer:
-# guard rejections and unhandled exceptions get the ID too.
+# added after the guards, so it wraps them: guard rejections and unhandled
+# exceptions get the ID too. CORS is added last (see below) and wraps all.
 
 _REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
 
@@ -179,14 +237,42 @@ async def request_id_middleware(request: Request, call_next: Any) -> Response:
         # Starlette's outermost handler would answer without our header, so
         # an unhandled bug is turned into the error shape here. The
         # traceback goes to the log; the exception text never reaches the client.
-        logger.exception("unhandled error request_id=%s", request_id)
+        # The exception text can embed document content, so only its type and
+        # the stack frames (file, line, function; no source text) are logged.
+        _, exc, tb = sys.exc_info()
+        frames = "\n".join(f"  {f.filename}:{f.lineno} in {f.name}" for f in traceback.extract_tb(tb))
+        logger.error("unhandled %s request_id=%s\n%s", type(exc).__name__, request_id, frames)
         response = _error_response(500, "internal", "Internal error.", request)
     response.headers["X-Request-Id"] = request_id
     duration_ms = int((time.perf_counter() - started) * 1000)
+    # The decoded path can carry newlines or escapes; repr() neutralises them.
     logger.info(
-        "%s %s %d %d %s", request.method, request.url.path, response.status_code, duration_ms, request_id
+        "%s %s %d %d %s",
+        request.method,
+        _printable(request.url.path),
+        response.status_code,
+        duration_ms,
+        request_id,
     )
     return response
+
+
+def _printable(text: str) -> str:
+    return "".join(ch if ch.isprintable() else f"\\x{ord(ch):02x}" for ch in text)
+
+
+# The API holds no secrets and no session state, so an open CORS policy is
+# safe here and lets the demo UI call it from anywhere. Narrow this if you
+# put it behind auth. Added last so it is the outermost layer and its
+# headers reach guard rejections and 500s too.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["POST", "GET", "OPTIONS"],
+    allow_headers=["*"],
+    expose_headers=["X-Request-Id", "X-Papyrus-Pages"],
+)
 
 
 @app.exception_handler(PapyrusError)
