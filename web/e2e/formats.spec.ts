@@ -1,13 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import formats from "../content/formats.json";
-import { FORMAT_PAGES } from "../lib/format-pages";
+import { FORMAT_PAGES, familyNamed, hostedLimitsFor, localLimitsOf } from "../lib/format-pages";
 
 const ROUTES = ["/formats", ...FORMAT_PAGES.map((page) => `/convert/${page.slug}`)];
 
-/** The page's known limits, as formats.json writes them. */
+/** The page's local limit: formats.json's text, or its "Locally:" part where it states both. */
 function limitsOf(family: string): string {
-  return formats.families.find((f) => f.family === family)!.limits;
+  return localLimitsOf(familyNamed(family));
 }
 
 test.describe("format pages", () => {
@@ -54,6 +54,8 @@ test.describe("before the converter hydrates", () => {
       await page.goto(`/convert/${format.slug}`);
       await expect(page.locator("h1")).toBeVisible();
       await expect(page.getByText(limitsOf(format.family), { exact: false }).first()).toBeVisible();
+      // The site's own ceiling sits beside the engine's, never the 50 MB local one alone.
+      await expect(page.getByText(hostedLimitsFor(format), { exact: false }).first()).toBeVisible();
       await expect(page.locator(".format-example pre").first()).toBeVisible();
       await expect(page.locator('a[href="/privacy"]').first()).toBeVisible();
       // `papyrus convert` takes paths; a URL there would be a command that fails.

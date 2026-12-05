@@ -230,6 +230,7 @@ describe("hostedLimitsFor", () => {
     expect(text).toContain("15 seconds");
     expect(text).toContain("3 redirects");
     expect(text).toContain(`up to ${HOSTED_FILE_LABEL}`);
+    expect(text).toContain(`a linked PDF converts its first ${HOSTED_PDF_PAGES} pages.`);
     expect(text).not.toContain("per file");
   });
 

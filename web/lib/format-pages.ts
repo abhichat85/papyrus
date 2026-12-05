@@ -167,7 +167,7 @@ export function limitFamiliesFor(page: FormatPage): Family[] {
 export function hostedLimitsFor(page: FormatPage): string {
   const pdfPages = `the first ${HOSTED_PDF_PAGES} pages of a PDF`;
   if (page.mode === "link") {
-    return `public addresses only, fetched within ${LINK_TIMEOUT_SECONDS} seconds through at most ${LINK_MAX_REDIRECTS} redirects; the document can be up to ${HOSTED_FILE_LABEL}, and a linked PDF converts ${pdfPages}.`;
+    return `public addresses only, fetched within ${LINK_TIMEOUT_SECONDS} seconds through at most ${LINK_MAX_REDIRECTS} redirects; the document can be up to ${HOSTED_FILE_LABEL}, and a linked PDF converts its first ${HOSTED_PDF_PAGES} pages.`;
   }
   if (page.slug === "pdf") return `${HOSTED_FILE_LABEL} per file and the first ${HOSTED_PDF_PAGES} pages.`;
   if (page.slug === "chatgpt-claude") return `${HOSTED_FILE_LABEL} per file, and ${pdfPages}.`;
