@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import zipfile
 
 import pytest
@@ -401,7 +402,14 @@ def test_ir_and_manifest_leave_markdown_responses_alone(client, fixtures):
         data={"response_format": "markdown", "include": "ir,manifest"},
     )
     assert extra.status_code == 200
-    assert extra.text == plain.text
+
+    # Each request stamps its own `converted_at`; two requests can straddle
+    # a second boundary, so compare everything except that line.
+    def without_timestamp(text: str) -> str:
+        return re.sub(r"(?m)^converted_at: .*$", "converted_at: <t>", text)
+
+    assert "converted_at: " in plain.text
+    assert without_timestamp(extra.text) == without_timestamp(plain.text)
 
 
 def test_pages_header_on_convert_and_chunk(client, fixtures):
