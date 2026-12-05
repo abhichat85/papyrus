@@ -21,6 +21,7 @@ from papyrus.config import ConvertOptions, Limits
 from papyrus.converter import ConversionResult, Converter
 from papyrus.detect import detect
 from papyrus.errors import PapyrusError
+from papyrus.naming import sanitize_stem
 from papyrus.utils.files import human_bytes
 
 app = typer.Typer(
@@ -270,6 +271,7 @@ def _stem(path: Path, roots: list[Path], used: set[str]) -> str:
             except ValueError:
                 continue
 
+    base = sanitize_stem(base)
     candidate = base
     if candidate in used:
         candidate = f"{base}-{path.suffix.lstrip('.')}" if path.suffix else base
