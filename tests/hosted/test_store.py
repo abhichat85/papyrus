@@ -6,6 +6,7 @@ without it; the memory half always runs.
 
 from __future__ import annotations
 
+import sys
 import threading
 from datetime import UTC, date, datetime, timedelta
 
@@ -404,6 +405,64 @@ def test_connections_use_tcp_keepalives(pg):
     assert params.get("keepalives_idle") == "60"
     assert params.get("keepalives_interval") == "10"
     assert params.get("keepalives_count") == "3"
+
+
+SERVER_SIDE = {
+    "tcp_keepalives_idle": "60",
+    "tcp_keepalives_interval": "10",
+    "tcp_keepalives_count": "3",
+    "tcp_user_timeout": "90000",
+}
+
+
+def _server_settings(conn):
+    rows = conn.execute(
+        "select name, setting, source from pg_settings where name = any(%s)", (list(SERVER_SIDE),)
+    ).fetchall()
+    return {name: (setting, source) for name, setting, source in rows}
+
+
+def test_connections_set_server_side_keepalives(pg):
+    store, _, _ = pg
+    for pool in (store._pool, store._slot_pool):
+        conn, _ = pool.get()
+        try:
+            settings = _server_settings(conn)
+            shown = conn.execute("show tcp_keepalives_idle").fetchone()[0]
+        finally:
+            pool.put(conn)
+        assert shown == "60"
+        for name, value in SERVER_SIDE.items():
+            setting, source = settings[name]
+            assert source == "session", name
+            if name == "tcp_user_timeout" and sys.platform != "linux":
+                # Without TCP_USER_TIMEOUT (macOS) the server reports 0 even when set.
+                assert setting in (value, "0")
+            else:
+                assert setting == value, name
+
+
+def test_an_unknown_server_setting_is_skipped(pg, monkeypatch, caplog):
+    from papyrus.hosted import store as store_module
+
+    monkeypatch.setattr(
+        store_module,
+        "SERVER_KEEPALIVES",
+        (("papyrus_no_such_setting", "1"), *store_module.SERVER_KEEPALIVES),
+    )
+    _, _, url = pg
+    other = PostgresStore(url)
+    try:
+        conn, _ = other._pool.get()
+        try:
+            assert conn.execute("select 1").fetchone() == (1,)
+            assert _server_settings(conn)["tcp_keepalives_idle"] == ("60", "session")
+        finally:
+            other._pool.put(conn)
+    finally:
+        other.close()
+    assert "papyrus_no_such_setting" in caplog.text
+    assert "127.0.0.1" not in caplog.text and "postgres@" not in caplog.text
 
 
 def test_keepalives_are_in_the_connect_params():

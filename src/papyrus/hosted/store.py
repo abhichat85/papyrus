@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import contextlib
 import itertools
+import logging
 import threading
 import time
 import uuid
@@ -40,10 +41,25 @@ from .plans import PLANS, Plan
 SLOT_LOCK_NAMESPACE = 0x50415059
 #: The Free conversion slots, service-wide.
 SLOTS = (1, 2, 3)
-#: libpq TCP keepalives on every connection, so a half-open connection (and
-#: the slot lock its session holds) is noticed by the server within about
-#: 60 + 3 × 10 seconds instead of the OS default of hours.
-KEEPALIVES = {"keepalives": 1, "keepalives_idle": 60, "keepalives_interval": 10, "keepalives_count": 3}
+#: Client side: libpq TCP keepalives, so *this process* notices a dead or
+#: unreachable server (and stops waiting on it) within about 60 + 3 × 10 s.
+#: They do nothing for the server's view of us.
+CLIENT_KEEPALIVES = {"keepalives": 1, "keepalives_idle": 60, "keepalives_interval": 10, "keepalives_count": 3}
+#: Server side: per-session settings applied with ``set_config`` right after
+#: each connection opens, so *the server* notices a dead client and ends its
+#: session — releasing any slot lock it holds — within about 60 + 3 × 10 s
+#: of silence (keepalives), or 90 s of unacknowledged data
+#: (``tcp_user_timeout``; Linux servers only, others report 0). Without them
+#: the server's defaults apply (often 2 hours). A setting the server rejects
+#: is skipped; the connection is kept.
+SERVER_KEEPALIVES = (
+    ("tcp_keepalives_idle", "60"),
+    ("tcp_keepalives_interval", "10"),
+    ("tcp_keepalives_count", "3"),
+    ("tcp_user_timeout", "90000"),
+)
+
+log = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
@@ -404,17 +420,29 @@ class PostgresStore:
         self._psycopg = psycopg
         params = conninfo_to_dict(dsn)
         params.setdefault("connect_timeout", connect_timeout)
-        for name, value in KEEPALIVES.items():
+        for name, value in CLIENT_KEEPALIVES.items():
             params.setdefault(name, value)
         self._params = params
         self._pool = _Pool(self._connect, pool_size)
         self._slot_pool = _Pool(self._connect, len(SLOTS))
 
     def _connect(self) -> Any:
+        psycopg = self._psycopg
         try:
-            return self._psycopg.connect(autocommit=True, **self._params)
-        except self._psycopg.Error as exc:
+            conn = psycopg.connect(autocommit=True, **self._params)
+        except psycopg.Error as exc:
             raise _store_error(exc) from None
+        for name, value in SERVER_KEEPALIVES:
+            try:
+                conn.execute("select set_config(%s, %s, false)", (name, value))
+            except psycopg.OperationalError as exc:
+                _close(conn)
+                raise _store_error(exc) from None
+            except psycopg.Error as exc:
+                # Unknown or not settable on this server. Autocommit, so nothing
+                # is left aborted; log the setting's name and error class only.
+                log.warning("papyrus.hosted: server setting %s skipped (%s)", name, type(exc).__name__)
+        return conn
 
     def _run(self, fn: Callable[[Any], T], *, retry: bool) -> T:
         """Run ``fn`` on a pooled connection. With ``retry``, a connection that
