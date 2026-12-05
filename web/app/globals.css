@@ -2710,3 +2710,9 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
 .matrix-legend dt { font-weight: 700; font-stretch: 108%; color: var(--ink); }
 .matrix-legend dd { margin: 0.3rem 0 0; color: var(--ink-soft); font-size: 0.95rem; }
 @media (max-width: 720px) { .matrix-legend { grid-template-columns: 1fr; } }
+
+/* ── /sponsor ─────────────────────────────────────────────────── */
+.sponsor-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; margin: 0; }
+.sponsor-stats dt { font-size: 0.86rem; color: var(--ink-soft); }
+.sponsor-stats dd { margin: 0.2rem 0 0; font-size: 1.6rem; font-weight: 700; }
+.sponsor-price { font-size: 1.3rem; }

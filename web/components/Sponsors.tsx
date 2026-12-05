@@ -1,7 +1,7 @@
 "use client";
 
 import { track } from "@/lib/analytics";
-import { SLOTS, SPONSOR_CONTACT, STRIP, sponsorHref, type Sponsor } from "@/lib/sponsors";
+import { FORMAT_SLOTS, LINK_SLOT, SLOTS, SPONSOR_CONTACT, STRIP, sponsorHref, type Sponsor } from "@/lib/sponsors";
 import type { ToolCategory } from "@/lib/tools";
 
 function SponsorLink({ sponsor, slot }: { sponsor: Sponsor; slot: string }) {
@@ -53,6 +53,29 @@ export function SponsorSlot({ category }: { category: ToolCategory }) {
     <aside className="sponsor-slot" aria-label="Sponsor">
       <span className="sponsor-label">Sponsored</span>
       <SponsorLink sponsor={sponsor} slot={`category-${category}`} />
+    </aside>
+  );
+}
+
+/** The slot under a shared link's converted text. Never inside the output itself. */
+export function LinkSponsorSlot() {
+  if (!LINK_SLOT) return null;
+  return (
+    <aside className="sponsor-slot" aria-label="Sponsor">
+      <span className="sponsor-label">Sponsored</span>
+      <SponsorLink sponsor={LINK_SLOT} slot="link-result" />
+    </aside>
+  );
+}
+
+/** The slot on a format page, below the converter. */
+export function FormatSponsorSlot({ slug }: { slug: string }) {
+  const sponsor = FORMAT_SLOTS[slug];
+  if (!sponsor) return null;
+  return (
+    <aside className="sponsor-slot shell" aria-label="Sponsor">
+      <span className="sponsor-label">Sponsored</span>
+      <SponsorLink sponsor={sponsor} slot={`format-${slug}`} />
     </aside>
   );
 }

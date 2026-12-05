@@ -44,6 +44,7 @@ export default function SiteFooter() {
               <li><a href={BENCHMARK_URL}>Benchmark</a></li>
               <li><Link href="/formats">Formats</Link></li>
               <li><Link href="/#faq">Questions</Link></li>
+              <li><Link href="/sponsor">Sponsor</Link></li>
             </ul>
           </nav>
           <nav aria-label="Legal">

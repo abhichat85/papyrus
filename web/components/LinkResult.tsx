@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
 import { tokenize } from "@/lib/markdown";
+import { LinkSponsorSlot } from "@/components/Sponsors";
 import { downloadText } from "@/components/tools/kit";
 
 type Props = {
@@ -72,6 +73,7 @@ export default function LinkResult({ markdown, baseline, filename, format, host,
       ) : (
         <pre tabIndex={0} className="out link-out loss">{baseline}</pre>
       )}
+      <LinkSponsorSlot />
     </div>
   );
 }
