@@ -12,13 +12,21 @@ import { track as vercelTrack } from "@vercel/analytics";
  *   tool_used        a free tool used, once per page view (slug)
  *   sponsor_clicked  a sponsor link followed (sponsor, slot)
  */
-export type EventName =
-  | "file_converted"
-  | "url_converted"
-  | "copied_for_ai"
-  | "share_created"
-  | "tool_used"
-  | "sponsor_clicked";
+/**
+ * Every event name with the property names it carries. /privacy builds its
+ * list from this, so a new event cannot ship without being disclosed there.
+ */
+export const EVENTS = {
+  file_converted: ["format", "size"],
+  url_converted: ["domain", "format", "view"],
+  copied_for_ai: ["source", "format"],
+  share_created: ["format"],
+  tool_used: ["slug"],
+  sponsor_clicked: ["sponsor", "slot"],
+} as const;
+
+export type EventName = keyof typeof EVENTS;
+export const EVENT_NAMES = Object.keys(EVENTS) as EventName[];
 
 export function track(name: EventName, properties: Record<string, string | number | boolean> = {}) {
   try {

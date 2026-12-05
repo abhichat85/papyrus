@@ -55,7 +55,7 @@ export default function CloudPage() {
             { label: "Document IR", note: "headings, tables, lists, pages", face: "grooves", wood: true },
             { label: "your Markdown", note: "copy it, download it, share it", face: "markdown" },
           ]}
-          caption="drop a file · nothing stored"
+          caption="drop a file · uploads never stored"
         />
 
         <Frame

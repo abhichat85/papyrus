@@ -43,6 +43,8 @@ export default function SiteFooter() {
               <li><a href={BENCHMARK_URL}>Benchmark</a></li>
               <li><Link href="/#formats">Formats</Link></li>
               <li><Link href="/#faq">Questions</Link></li>
+              <li><Link href="/privacy">Privacy</Link></li>
+              <li><Link href="/terms">Terms</Link></li>
             </ul>
           </nav>
           <nav aria-label="Free tools">

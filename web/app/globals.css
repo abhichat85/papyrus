@@ -2522,3 +2522,11 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
   color: var(--ink-soft);
 }
 .convert-privacy .ico { margin-top: 0.22em; color: var(--ink-soft); }
+
+/* /privacy and /terms: prose at a readable measure. */
+.legal { max-width: 68ch; }
+.legal p { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.98rem; line-height: 1.65; }
+.legal ul { margin: 0 0 0.9rem; padding-left: 1.2rem; color: var(--ink-soft); font-size: 0.95rem; line-height: 1.6; }
+.legal li { margin-bottom: 0.5rem; }
+.legal strong { color: var(--ink); font-weight: 600; }
+.legal-date { margin-top: 0.8rem; font-size: 0.88rem; color: var(--ink-soft); }

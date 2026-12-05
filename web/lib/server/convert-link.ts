@@ -11,7 +11,9 @@ const API = process.env.PAPYRUS_API_URL ?? "http://127.0.0.1:8787";
 // The same ceiling as uploads, so a link cannot be used to send the
 // engine something an upload could not.
 const MAX_BYTES = Number(process.env.PAPYRUS_MAX_UPLOAD_BYTES ?? 25 * 1024 * 1024);
-const DAY = 24 * 60 * 60;
+/** How long a converted public link is cached. /privacy states this value. */
+export const LINK_CACHE_HOURS = 24;
+const LINK_CACHE_SECONDS = LINK_CACHE_HOURS * 60 * 60;
 
 export type LinkConversion = {
   link: string;
@@ -69,7 +71,7 @@ async function convertUncached(link: string, client: string | null): Promise<Lin
 export async function convertLink(link: string, client: string | null): Promise<LinkOutcome> {
   try {
     const cached = unstable_cache(() => convertUncached(link, client), ["link-conversion-v1", link], {
-      revalidate: DAY,
+      revalidate: LINK_CACHE_SECONDS,
     });
     return { ok: true, result: await cached() };
   } catch (error) {

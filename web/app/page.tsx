@@ -501,8 +501,7 @@ curl -F file=@report.pdf \\
                   What happens to my documents?
                 </h3>
                 <p>
-                  Nothing is written to disk and nothing is retained. The hosted demo converts in
-                  memory and discards; run the container and the file never leaves your network at
+                  Uploads are never stored. The hosted demo converts in memory and discards; run the container and the file never leaves your network at
                   all. Even share links carry their excerpt inside the URL rather than a database.
                 </p>
               </div>
