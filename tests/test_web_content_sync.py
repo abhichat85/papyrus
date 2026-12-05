@@ -15,4 +15,4 @@ SYNCED = _module.SYNCED
 
 @pytest.mark.parametrize("src,copy", SYNCED)
 def test_web_copy_matches_its_source(src, copy):
-    assert (ROOT / copy).read_text() == (ROOT / src).read_text(), "run scripts/sync_web_content.py"
+    assert (ROOT / copy).read_bytes() == (ROOT / src).read_bytes(), "run scripts/sync_web_content.py"

@@ -21,6 +21,20 @@ const escapeHtml = (text: string) =>
 // that survive are http(s), mailto, and relative or fragment links.
 const SAFE_URL = /^(https?:|mailto:|#|\/|\.{0,2}\/|[^:]*$)/i;
 
+/**
+ * Whether a link or image URL may be emitted. Control characters and
+ * whitespace can hide a scheme ("java\tscript:"), and an HTML entity can
+ * spell the colon ("javascript&colon;", "&#58;", "&#x3a;") because the
+ * browser decodes entities in attributes. So an "&" anywhere before the
+ * first "/", "?" or "#" is refused outright: a real scheme or host never
+ * needs one, while query strings still may.
+ */
+export function isSafeUrl(href: string): boolean {
+  const compact = href.replace(/[\u0000-\u0020\u007f-\u009f]/g, "");
+  if (/^[^/?#]*&/.test(compact)) return false;
+  return SAFE_URL.test(compact);
+}
+
 const parser = new Marked({
   gfm: true,
   breaks: false,
@@ -29,9 +43,7 @@ const parser = new Marked({
   },
   walkTokens(token) {
     if (token.type === "link" || token.type === "image") {
-      // Control characters and whitespace can hide a scheme ("java\tscript:").
-      const href = token.href.replace(/[\u0000- \u007f-\u009f]/g, "");
-      if (!SAFE_URL.test(href)) token.href = "#";
+      if (!isSafeUrl(token.href)) token.href = "#";
     }
   },
 });

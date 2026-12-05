@@ -30,6 +30,41 @@ describe("renderMarkdown", () => {
   });
 });
 
+describe("unsafe URLs", () => {
+  const bad = [
+    "javascript&colon;alert(1)",
+    "javascript&#58;alert(1)",
+    "javascript&#x3a;alert(1)",
+    "javascript&Tab;:alert(1)",
+    "java&NewLine;script:alert(1)",
+    " JaVaScRiPt:alert(1)",
+    "data:text/html,<b>x</b>",
+    "vbscript:msgbox(1)",
+  ];
+  for (const url of bad) {
+    it(`neutralises ${JSON.stringify(url)} as a link and an image`, () => {
+      const html = renderMarkdown(`[a](<${url}>) ![b](<${url}>)`);
+      expect(html).toContain('href="#"');
+      expect(html).toContain('src="#"');
+      expect(html).not.toMatch(/(?:href|src)="[^"#]*(?:script|data:|&colon;|&#)/i);
+    });
+  }
+
+  it("neutralises a reference-style definition", () => {
+    const html = renderMarkdown("[a][r] ![b][r]\n\n[r]: javascript:alert(1)");
+    expect(html).toContain('href="#"');
+    expect(html).toContain('src="#"');
+    expect(html).not.toMatch(/javascript/i);
+  });
+
+  it("keeps query strings with & and relative links", () => {
+    const html = renderMarkdown("[a](https://x.test/?a=1&b=2) [b](/pricing) [c](#top)");
+    expect(html).toContain("a=1&b=2");
+    expect(html).toContain('href="/pricing"');
+    expect(html).toContain('href="#top"');
+  });
+});
+
 describe("splitTitle", () => {
   it("separates the first heading from the body", () => {
     expect(splitTitle("# Hello\n\nbody")).toEqual({ title: "Hello", body: "body" });
