@@ -25,6 +25,7 @@
     "errors",
     "[IR schema](/ir.schema.json)",
     "formats",
+    "claims",
     "security",
     "ARCHITECTURE",
     "[Changelog](https://github.com/abhichat85/papyrus/blob/main/CHANGELOG.md)"

@@ -59,7 +59,7 @@ export function buildClaims(docsUrl: string | undefined): Claim[] {
       href: "/privacy#links",
     },
     { id: "local", text: "Run it on your own machine, and no document leaves it.", href: "/privacy#local" },
-    { id: "limits", text: "Every limit is yours to set, with an environment variable.", href: docsPage("security", docsUrl) },
+    { id: "limits", text: "File size, page, row, archive and time limits are yours to set, with an environment variable.", href: docsPage("security", docsUrl) },
     // The developer section.
     { id: "mcp-tools", text: "Your agent gets five tools, and long documents come back in pages.", href: docsPage("mcp", docsUrl) },
   ];

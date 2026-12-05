@@ -251,7 +251,7 @@ host works the same way: point it at the `uvx` command.
 Five tools: `inspect_document` (what is this, and what would reading it
 cost?), `convert_document`, `convert_to_file`, `convert_to_chunks`,
 `list_supported_formats`. Long documents paginate with the exact next call in
-the footer, so a 300-page report never blows the context window. See
+the footer, so a long report never blows the context window. See
 [`examples/mcp_claude_code.md`](examples/mcp_claude_code.md).
 
 ### Integrations and docs
