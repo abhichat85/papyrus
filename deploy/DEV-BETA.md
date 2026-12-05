@@ -1,0 +1,197 @@
+# Papyrus Dev private beta: the founder's checklist
+
+Everything here is prepared and **not run**. Each step needs your go: it
+creates an account, a secret, a database, a deploy, an alert or a budget.
+Do them in order. Project `papyrus-engine`, region `us-central1`, web project
+`papyrus-web`.
+
+## 1. Create the database
+
+In the Vercel dashboard, open `papyrus-web`, then Storage, Create Database,
+Neon (Marketplace). Connect it to Production. This gives the site a
+`DATABASE_URL`. Copy the same connection string for step 2 without pasting it
+anywhere shared.
+
+## 2. Store the connection string for the API
+
+```bash
+read -rs DATABASE_URL && export DATABASE_URL   # paste the Neon string; nothing is echoed or kept in history
+gcloud config set project papyrus-engine
+printf '%s' "$DATABASE_URL" | gcloud secrets create papyrus-database-url --data-file=-
+NUMBER="$(gcloud projects describe papyrus-engine --format='value(projectNumber)')"
+gcloud secrets add-iam-policy-binding papyrus-database-url \
+  --member="serviceAccount:${NUMBER}-compute@developer.gserviceaccount.com" \
+  --role=roles/secretmanager.secretAccessor
+```
+
+`DATABASE_URL` stays exported in this shell for steps 3, 6 and 7's helpers;
+never echo it, and close the shell when done. To rotate later, `gcloud secrets versions add papyrus-database-url
+--data-file=-` and redeploy.
+
+## 3. Create the tables
+
+```bash
+python scripts/migrate.py
+```
+
+It reads the `DATABASE_URL` exported in step 2 (run `read -rs DATABASE_URL && export DATABASE_URL` again in a new shell). Run it once from a checkout with `pip install -e ".[hosted]"`. It is safe to
+run again.
+
+## 4. Create the GitHub OAuth app
+
+GitHub, Settings, Developer settings, OAuth Apps, New:
+
+- Homepage URL: `https://papyrus-web.vercel.app`
+- Authorization callback URL: `https://papyrus-web.vercel.app/api/auth/callback/github`
+
+Then on `papyrus-web` (Production) set `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`
+and a generated `AUTH_SECRET`:
+
+```bash
+cd web
+vercel env add AUTH_GITHUB_ID production
+vercel env add AUTH_GITHUB_SECRET production
+openssl rand -base64 32 | tr -d '\n' | vercel env add AUTH_SECRET production
+```
+
+## 5. Deploy the API and the site
+
+```bash
+PROJECT=papyrus-engine ./deploy/cloudrun-api.sh
+```
+
+Set the printed address as `PAPYRUS_API_URL` for the dashboard on
+`papyrus-web` only if the site needs it, then redeploy the site with
+`scripts/deploy_site.sh` (stage 3a), or `make samples && vercel deploy --prod`.
+
+## 6. Invite yourself and test
+
+```bash
+python scripts/invite.py <your email>
+```
+
+Sign in on the site with GitHub, create a key on the dashboard, then:
+
+```bash
+export PAPYRUS_API_URL=<the run.app address>
+read -rs PAPYRUS_TEST_KEY && export PAPYRUS_TEST_KEY   # paste the new key; not stored in history
+scripts/smoke_api.sh
+```
+
+`python scripts/dev_stats.py` (with `DATABASE_URL` exported) shows sign-ups, keys and pages
+used so far.
+
+## 7. Alerts and a budget
+
+Save each policy below to a file and create it. Add
+`--notification-channels=CHANNEL_ID` (from `gcloud alpha monitoring channels
+list`) so the alert reaches you.
+
+`papyrus-engine`, 5xx ratio above 1% over 15 minutes:
+
+```json
+{
+  "displayName": "papyrus-engine: 5xx ratio > 1% over 15 min",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "papyrus-engine 5xx ratio > 1%",
+      "conditionThreshold": {
+        "filter": "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"papyrus-engine\" AND metric.labels.response_code_class=\"5xx\"",
+        "denominatorFilter": "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"papyrus-engine\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_RATE",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "denominatorAggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_RATE",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 0.01,
+        "duration": "900s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ],
+  "documentation": {
+    "content": "More than 1% of papyrus-engine requests returned 5xx for 15 minutes. Check Cloud Run logs for the service.",
+    "mimeType": "text/markdown"
+  }
+}
+```
+
+`papyrus-api`:
+
+```json
+{
+  "displayName": "papyrus-api: 5xx ratio > 1% over 15 min",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "papyrus-api 5xx ratio > 1%",
+      "conditionThreshold": {
+        "filter": "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"papyrus-api\" AND metric.labels.response_code_class=\"5xx\"",
+        "denominatorFilter": "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"papyrus-api\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_RATE",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "denominatorAggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_RATE",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 0.01,
+        "duration": "900s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ],
+  "documentation": {
+    "content": "More than 1% of papyrus-api requests returned 5xx for 15 minutes. Check Cloud Run logs for the service.",
+    "mimeType": "text/markdown"
+  }
+}
+```
+
+```bash
+gcloud alpha monitoring policies create --policy-from-file=alert-engine.json
+gcloud alpha monitoring policies create --policy-from-file=alert-api.json
+```
+
+Budget alert on the project. Replace `AMOUNT` with your monthly figure in US
+dollars, and find the billing account with `gcloud billing accounts list`:
+
+```bash
+gcloud billing budgets create \
+  --billing-account=BILLING_ACCOUNT_ID \
+  --display-name="papyrus-engine monthly" \
+  --filter-projects=projects/papyrus-engine \
+  --budget-amount=AMOUNTUSD \
+  --threshold-rule=percent=0.5 \
+  --threshold-rule=percent=0.9 \
+  --threshold-rule=percent=1.0
+```
+
+## 8. Invite the first developers
+
+Run `scripts/invite.py <email>` for each. Send the run.app address to them
+privately. It never goes into public copy: the site says "private beta,
+request access" and shows no base URL.
