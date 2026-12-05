@@ -605,7 +605,7 @@ def test_the_readme_speed_line_matches_results():
 def test_the_ledger_is_in_the_docs_nav():
     meta = json.loads((ROOT / "docs-site" / "content" / "meta.json").read_text())
     pages = meta["pages"]
-    assert "claims" in pages and pages.index("claims") > pages.index("---Reference---")
+    assert "claims" in pages and pages.index("claims") > pages.index("---How it works---")
     assert (ROOT / "docs" / "claims.md").is_file()
 
 
