@@ -118,12 +118,13 @@ context window.
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /v1/convert` | one file → Markdown (JSON, raw Markdown, or a zip bundle); `include=chunks,compare` adds both from the same parse |
+| `POST /v1/convert` | one file → Markdown (JSON, raw Markdown, or a zip bundle); `include=chunks,compare,ir,manifest` adds them from the same parse; every response carries `X-Papyrus-Pages` |
 | `POST /v1/chunk` | one file → chunks ready for an embedding job |
 | `POST /v1/compare` | naive extraction and Papyrus, side by side |
 | `POST /v1/detect` | identify a file without converting it |
+| `POST /v1/inspect` | detect plus a page count (`pages`, `billable_pages_estimate`); null when not paged |
 | `GET /v1/formats` | supported formats |
-| `GET /health` | liveness (`/healthz` too, except on Cloud Run) |
+| `GET /health` | liveness (`/v1/health` too, and `/healthz` except on Cloud Run) |
 
 **The demo site**
 

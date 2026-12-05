@@ -22,6 +22,10 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 _deadline: ContextVar[float | None] = ContextVar("papyrus_deadline", default=None)
+# Whether a loop stopped early inside the current conversion, and how many
+# budget() blocks are open (the flag belongs to the outermost one).
+_stopped: ContextVar[bool] = ContextVar("papyrus_stopped", default=False)
+_open: ContextVar[int] = ContextVar("papyrus_budget_depth", default=0)
 
 
 @contextmanager
@@ -30,17 +34,35 @@ def budget(seconds: float) -> Iterator[None]:
 
     Nested calls keep the outer deadline, so a file converted from inside an
     archive spends the archive's budget rather than starting a fresh one.
+    The outermost block also starts and ends with `stopped()` False, so one
+    conversion's flag never leaks into the next.
     """
-    if seconds <= 0 or _deadline.get() is not None:
-        yield
-        return
-    token = _deadline.set(time.monotonic() + seconds)
+    outermost = _open.get() == 0
+    open_token = _open.set(_open.get() + 1)
+    stopped_token = _stopped.set(False) if outermost else None
+    deadline_token = (
+        _deadline.set(time.monotonic() + seconds) if seconds > 0 and _deadline.get() is None else None
+    )
     try:
         yield
     finally:
-        _deadline.reset(token)
+        if deadline_token is not None:
+            _deadline.reset(deadline_token)
+        if stopped_token is not None:
+            _stopped.reset(stopped_token)
+        _open.reset(open_token)
 
 
 def expired() -> bool:
     deadline = _deadline.get()
     return deadline is not None and time.monotonic() >= deadline
+
+
+def mark_stopped() -> None:
+    """Record that a loop stopped early because the budget ran out."""
+    _stopped.set(True)
+
+
+def stopped() -> bool:
+    """True once `mark_stopped()` has been called inside the current budget() block."""
+    return _stopped.get()

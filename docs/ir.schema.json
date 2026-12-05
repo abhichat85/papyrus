@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/abhichat85/papyrus/blob/main/docs/ir.schema.json",
+  "title": "Papyrus Document IR",
+  "description": "The JSON form of papyrus.ir.Document (Document.to_dict(), the .json output, include=ir). Additive changes keep 1.x; removing or renaming anything means 2.0. Unknown keys are allowed everywhere so a 1.x reader keeps working when a later 1.x adds one.",
+  "type": "object",
+  "required": ["schema_version", "source", "blocks"],
+  "properties": {
+    "schema_version": {
+      "description": "The IR version this document follows.",
+      "const": "1.0"
+    },
+    "title": {
+      "description": "The document title, from the format's own metadata or the first heading. Null when there is none.",
+      "type": ["string", "null"]
+    },
+    "source": { "$ref": "#/$defs/SourceInfo" },
+    "metadata": {
+      "description": "Format-specific facts (pages, slides, sheets, author, ...). Keys vary by format and new keys may appear in any 1.x.",
+      "type": "object"
+    },
+    "blocks": {
+      "description": "The document's content, in reading order.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/Block" }
+    },
+    "assets": {
+      "description": "Binaries extracted from the source (usually images). The bytes themselves are not in the JSON.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/Asset" }
+    },
+    "warnings": {
+      "description": "Plain-language notes about anything that was degraded, skipped or truncated.",
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "SourceInfo": {
+      "description": "Where the document came from.",
+      "type": "object",
+      "required": ["filename", "media_type", "format", "size_bytes", "sha256"],
+      "properties": {
+        "filename": { "type": "string" },
+        "media_type": { "type": "string" },
+        "format": { "description": "Papyrus format id, for example pdf, docx, xlsx.", "type": "string" },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "sha256": {
+          "description": "Hex SHA-256 of the input bytes. Empty only for documents built by hand.",
+          "type": "string",
+          "pattern": "^([0-9a-f]{64})?$"
+        }
+      }
+    },
+    "Asset": {
+      "description": "A binary extracted from the source document.",
+      "type": "object",
+      "required": ["asset_id", "filename", "media_type", "bytes"],
+      "properties": {
+        "asset_id": { "type": "string" },
+        "filename": { "type": "string" },
+        "media_type": { "type": "string" },
+        "bytes": { "description": "Size of the binary in bytes.", "type": "integer", "minimum": 0 },
+        "width": { "type": ["integer", "null"] },
+        "height": { "type": ["integer", "null"] }
+      }
+    },
+    "Table": {
+      "description": "A rectangular table. Rows may be ragged in the IR; renderers pad them.",
+      "type": "object",
+      "required": ["rows", "header", "caption"],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": { "type": "array", "items": { "type": "string" } }
+        },
+        "header": {
+          "description": "Header cells, or null for headerless data.",
+          "type": ["array", "null"],
+          "items": { "type": "string" }
+        },
+        "caption": { "type": ["string", "null"] }
+      }
+    },
+    "ListItem": {
+      "description": "One bullet. children nest to any depth.",
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string" },
+        "checked": { "description": "Present only on task items.", "type": "boolean" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/ListItem" } }
+      }
+    },
+    "Block": {
+      "description": "One structural unit of a document. The shape of content depends on type.",
+      "type": "object",
+      "required": ["type", "content"],
+      "properties": {
+        "type": {
+          "enum": [
+            "heading",
+            "paragraph",
+            "list",
+            "table",
+            "code",
+            "quote",
+            "image",
+            "rule",
+            "page_break",
+            "key_values",
+            "raw"
+          ]
+        },
+        "content": {},
+        "level": { "description": "Heading level, 1 to 6. Only on headings.", "type": "integer", "minimum": 1, "maximum": 6 },
+        "metadata": {
+          "description": "Per-block facts: page, slide, sheet, anchor, lang, src, asset_id, ... New keys may appear in any 1.x.",
+          "type": "object",
+          "properties": {
+            "page": { "type": "integer", "minimum": 1 }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "heading" } } },
+          "then": { "required": ["level"], "properties": { "content": { "type": "string" } } }
+        },
+        {
+          "if": { "properties": { "type": { "enum": ["paragraph", "quote", "raw"] } } },
+          "then": { "properties": { "content": { "type": "string" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "code" } } },
+          "then": {
+            "required": ["metadata"],
+            "properties": {
+              "content": { "type": "string" },
+              "metadata": { "required": ["lang"], "properties": { "lang": { "type": "string" } } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "list" } } },
+          "then": {
+            "required": ["metadata"],
+            "properties": {
+              "content": { "type": "array", "items": { "$ref": "#/$defs/ListItem" } },
+              "metadata": { "required": ["ordered"], "properties": { "ordered": { "type": "boolean" } } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "table" } } },
+          "then": { "properties": { "content": { "$ref": "#/$defs/Table" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "image" } } },
+          "then": {
+            "required": ["metadata"],
+            "properties": {
+              "content": { "description": "Alt text.", "type": "string" },
+              "metadata": {
+                "required": ["src"],
+                "properties": { "src": { "type": "string" }, "asset_id": { "type": "string" } }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "rule" } } },
+          "then": { "properties": { "content": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "page_break" } } },
+          "then": {
+            "required": ["metadata"],
+            "properties": {
+              "content": { "type": "null" },
+              "metadata": { "required": ["page"], "properties": { "label": { "type": "string" } } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "key_values" } } },
+          "then": {
+            "properties": { "content": { "type": "object", "additionalProperties": { "type": "string" } } }
+          }
+        }
+      ]
+    }
+  }
+}

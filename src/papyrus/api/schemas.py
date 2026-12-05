@@ -67,6 +67,15 @@ class DetectResponse(BaseModel):
     handled_by: str | None = None
 
 
+class InspectResponse(DetectResponse):
+    pages: int | None = Field(
+        default=None, description="Page or slide count; null when not paged or unreadable."
+    )
+    billable_pages_estimate: int | None = Field(
+        default=None, description="Pages a conversion would be billed for; null when not paged."
+    )
+
+
 class FormatsResponse(BaseModel):
     count: int
     formats: dict[str, str]
@@ -74,10 +83,31 @@ class FormatsResponse(BaseModel):
     version: str
 
 
+# Every `code` an error response may carry (spec E6; docs/errors.md).
+ERROR_CODES = frozenset(
+    {
+        "bad_request",
+        "unsupported_format",
+        "parse_error",
+        "file_too_large",
+        "too_many_pages",
+        "limit_exceeded",
+        "unauthorized",
+        "key_revoked",
+        "rate_limited",
+        "quota_exceeded",
+        "busy",
+        "timeout",
+        "internal",
+    }
+)
+
+
 class ErrorResponse(BaseModel):
     error: str
     code: str
     detail: str | None = None
+    request_id: str
 
 
 ResponseFormat = Literal["json", "markdown", "bundle"]

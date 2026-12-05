@@ -13,51 +13,117 @@ import io
 import json
 import logging
 import os
+import re
+import sys
 import time
+import traceback
+import uuid
 import zipfile
 from collections import deque
 from typing import Annotated, Any
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from papyrus import __version__
 from papyrus.api.schemas import (
+    ERROR_CODES,
     ChunkResponse,
     CompareResponse,
     ConvertResponse,
     DetectResponse,
     ErrorResponse,
     FormatsResponse,
+    InspectResponse,
 )
 from papyrus.chunking import to_jsonl
 from papyrus.config import ConvertOptions, Limits
 from papyrus.converter import ConversionResult, Converter
 from papyrus.detect import detect
 from papyrus.errors import PapyrusError, UnsupportedFormatError
+from papyrus.pages import billable_pages, count_pages
 from papyrus.registry import default_registry
 from papyrus.utils.files import safe_name
 
 logger = logging.getLogger("papyrus.api")
+
+
+class _StderrHandler(logging.StreamHandler):  # type: ignore[type-arg]
+    """Writes to whatever sys.stderr is at emit time."""
+
+    def __init__(self) -> None:
+        logging.Handler.__init__(self)
+
+    @property
+    def stream(self):  # type: ignore[override]
+        return sys.stderr
+
+
+def _configure_logging() -> None:
+    """Make the per-request line visible under a bare uvicorn.
+
+    Nothing in a real deployment configures logging, so INFO would fall to
+    Python's last-resort handler and vanish. Idempotent.
+    """
+    if logger.handlers:
+        return
+    handler = _StderrHandler()
+    handler._papyrus = True  # type: ignore[attr-defined]
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+
+
+_configure_logging()
+
+_ERROR_STATUSES = {
+    400: "Bad request: a malformed or invalid request.",
+    401: "Missing or wrong API key.",
+    413: "File or document too large.",
+    415: "Unsupported file format.",
+    422: "The file could not be parsed, or a resource guard tripped.",
+    429: "Rate limited; see Retry-After.",
+    500: "Internal error.",
+}
 
 app = FastAPI(
     title="Papyrus",
     version=__version__,
     summary="Universal document ingestion — any file in, agent-ready Markdown out.",
     docs_url="/docs",
+    responses={
+        status: {"model": ErrorResponse, "description": text} for status, text in _ERROR_STATUSES.items()
+    },
 )
 
-# The API holds no secrets and no session state, so an open CORS policy is
-# safe here and lets the demo UI call it from anywhere. Narrow this if you
-# put it behind auth.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["POST", "GET", "OPTIONS"],
-    allow_headers=["*"],
-)
+
+def _openapi() -> dict[str, Any]:
+    if app.openapi_schema:
+        return app.openapi_schema
+    from fastapi.openapi.utils import get_openapi
+
+    schema = get_openapi(title=app.title, version=app.version, summary=app.summary, routes=app.routes)
+    # Validation failures are 400 in the one error shape, so FastAPI's own
+    # 422 HTTPValidationError is replaced by the declared ErrorResponse.
+    components = schema.get("components", {}).get("schemas", {})
+    components.pop("HTTPValidationError", None)
+    components.pop("ValidationError", None)
+    ref = {"$ref": "#/components/schemas/ErrorResponse"}
+    for path in schema["paths"].values():
+        for operation in path.values():
+            operation["responses"]["422"] = {
+                "description": _ERROR_STATUSES[422],
+                "content": {"application/json": {"schema": ref}},
+            }
+    app.openapi_schema = schema
+    return schema
+
+
+app.openapi = _openapi  # type: ignore[method-assign]
 
 _registry = default_registry()
 _converter = Converter(registry=_registry)
@@ -92,10 +158,7 @@ async def deployment_guards(request: Request, call_next: Any) -> Response:
     if key:
         offered = request.headers.get("x-papyrus-key", "")
         if not hmac.compare_digest(offered.encode(), key.encode()):
-            return JSONResponse(
-                status_code=401,
-                content=ErrorResponse(error="Missing or wrong API key.", code="unauthorized").model_dump(),
-            )
+            return _error_response(401, "unauthorized", "Missing or wrong API key.", request)
         keyed = True
 
     per_minute = int(os.environ.get("PAPYRUS_RATE_LIMIT_PER_MINUTE", "0") or 0)
@@ -109,12 +172,12 @@ async def deployment_guards(request: Request, call_next: Any) -> Response:
             window.popleft()
         if len(window) >= per_minute:
             retry = max(1, int(60 - (now - window[0])) + 1)
-            return JSONResponse(
-                status_code=429,
+            return _error_response(
+                429,
+                "rate_limited",
+                f"Too many conversions — try again in {retry} seconds.",
+                request,
                 headers={"retry-after": str(retry)},
-                content=ErrorResponse(
-                    error=f"Too many conversions — try again in {retry} seconds.", code="rate_limited"
-                ).model_dump(),
             )
         window.append(now)
         if len(_rate_window) > 50_000:
@@ -125,12 +188,113 @@ async def deployment_guards(request: Request, call_next: Any) -> Response:
     return await call_next(request)
 
 
+# ── request IDs and the one error shape ──────────────────────────────
+#
+# Every response carries X-Request-Id, and every non-2xx body is
+# {"error", "code", "detail", "request_id"}. The request-ID middleware is
+# added after the guards, so it wraps them: guard rejections and unhandled
+# exceptions get the ID too. CORS is added last (see below) and wraps all.
+
+_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
+
+_HTTP_CODES = {
+    400: "bad_request",
+    401: "unauthorized",
+    404: "bad_request",
+    413: "file_too_large",
+    429: "rate_limited",
+}
+
+
+def _error_response(
+    status: int,
+    code: str,
+    error: str,
+    request: Request,
+    detail: str | None = None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", "")
+    body = ErrorResponse(error=error, code=code, detail=detail, request_id=request_id)
+    return JSONResponse(status_code=status, content=body.model_dump(), headers=headers)
+
+
+def _safe_request_id(offered: str | None) -> str:
+    """Keep a client's ID if it is short and plain; otherwise make one."""
+    if offered and _REQUEST_ID.fullmatch(offered):
+        return offered
+    return uuid.uuid4().hex
+
+
+@app.middleware("http")
+async def request_id_middleware(request: Request, call_next: Any) -> Response:
+    request_id = _safe_request_id(request.headers.get("x-request-id"))
+    request.state.request_id = request_id
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        # Starlette's outermost handler would answer without our header, so
+        # an unhandled bug is turned into the error shape here. The
+        # traceback goes to the log; the exception text never reaches the client.
+        # The exception text can embed document content, so only its type and
+        # the stack frames (file, line, function; no source text) are logged.
+        _, exc, tb = sys.exc_info()
+        frames = "\n".join(f"  {f.filename}:{f.lineno} in {f.name}" for f in traceback.extract_tb(tb))
+        logger.error("unhandled %s request_id=%s\n%s", type(exc).__name__, request_id, frames)
+        response = _error_response(500, "internal", "Internal error.", request)
+    response.headers["X-Request-Id"] = request_id
+    duration_ms = int((time.perf_counter() - started) * 1000)
+    # The decoded path can carry newlines or escapes; repr() neutralises them.
+    logger.info(
+        "%s %s %d %d %s",
+        request.method,
+        _printable(request.url.path),
+        response.status_code,
+        duration_ms,
+        request_id,
+    )
+    return response
+
+
+def _printable(text: str) -> str:
+    return "".join(ch if ch.isprintable() else f"\\x{ord(ch):02x}" for ch in text)
+
+
+# The API holds no secrets and no session state, so an open CORS policy is
+# safe here and lets the demo UI call it from anywhere. Narrow this if you
+# put it behind auth. Added last so it is the outermost layer and its
+# headers reach guard rejections and 500s too.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["POST", "GET", "OPTIONS"],
+    allow_headers=["*"],
+    expose_headers=["X-Request-Id", "X-Papyrus-Pages"],
+)
+
+
 @app.exception_handler(PapyrusError)
 async def papyrus_error_handler(request: Request, exc: PapyrusError) -> JSONResponse:
-    return JSONResponse(
-        status_code=exc.http_status,
-        content=ErrorResponse(error=str(exc), code=exc.code).model_dump(),
+    # Codes outside the published set (the base class, a missing optional
+    # dependency) are reported as internal; the library keeps its own codes.
+    code = exc.code if exc.code in ERROR_CODES else "internal"
+    return _error_response(exc.http_status, code, str(exc), request)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    code = _HTTP_CODES.get(exc.status_code, "internal" if exc.status_code >= 500 else "bad_request")
+    return _error_response(exc.status_code, code, str(exc.detail), request, headers=exc.headers)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    problems = "; ".join(
+        f"{'.'.join(str(part) for part in err['loc'][1:]) or 'request'}: {err['msg']}" for err in exc.errors()
     )
+    return _error_response(400, "bad_request", "Invalid request.", request, detail=problems)
 
 
 # ── endpoints ────────────────────────────────────────────────────────
@@ -153,8 +317,9 @@ async def index() -> dict[str, Any]:
             "POST /v1/chunk": "Convert and split into embedding-ready chunks",
             "POST /v1/compare": "Convert naively and properly, side by side",
             "POST /v1/detect": "Identify a file without converting it",
+            "POST /v1/inspect": "Identify a file and count its pages, without converting it",
             "GET /v1/formats": "Every supported format",
-            "GET /health": "Liveness (also /healthz, except on Cloud Run)",
+            "GET /health": "Liveness (also /v1/health, and /healthz except on Cloud Run)",
         },
         "formats": len(_registry.supported_formats()),
         "example": "curl -F file=@report.pdf http://localhost:8787/v1/convert",
@@ -164,6 +329,7 @@ async def index() -> dict[str, Any]:
 # Cloud Run's front end answers any path ending in "z" itself, so
 # /healthz never reaches the app there; /health does.
 @app.get("/health", tags=["meta"])
+@app.get("/v1/health", tags=["meta"])
 @app.get("/healthz", tags=["meta"], include_in_schema=False)
 async def healthz() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
@@ -184,7 +350,27 @@ async def formats() -> FormatsResponse:
 async def detect_endpoint(file: Annotated[UploadFile, File()]) -> DetectResponse:
     """Identify a file without converting it."""
     data = await _read(file)
+    return _detect_response(data, safe_name(file.filename or "upload"))
+
+
+@app.post("/v1/inspect", response_model=InspectResponse, tags=["convert"])
+async def inspect_endpoint(file: Annotated[UploadFile, File()]) -> InspectResponse:
+    """Identify a file and count its pages, without converting it.
+
+    `pages` is null when the format has no pages or the file cannot be read;
+    inspecting never fails because of what is inside the upload.
+    """
+    data = await _read(file)
     filename = safe_name(file.filename or "upload")
+    pages = count_pages(data, filename)
+    return InspectResponse(
+        **_detect_response(data, filename).model_dump(),
+        pages=pages,
+        billable_pages_estimate=pages,
+    )
+
+
+def _detect_response(data: bytes, filename: str) -> DetectResponse:
     detection = detect(filename, data)
     try:
         parser = _registry.get(detection)
@@ -216,7 +402,7 @@ async def convert_endpoint(
     chunk_size: Annotated[int, Form()] = 1200,
     ocr: Annotated[bool, Form()] = False,
     include: Annotated[
-        str, Form(description="Extras from the same parse, comma-separated: chunks, compare")
+        str, Form(description="Extras from the same parse, comma-separated: chunks, compare, ir, manifest")
     ] = "",
     spreadsheet_values: Annotated[str, Form(description="displayed (5%) | stored (0.05)")] = "displayed",
 ) -> Response:
@@ -225,14 +411,17 @@ async def convert_endpoint(
     `response_format=bundle` returns a zip containing the Markdown, the IR,
     any extracted assets and — when requested — `chunks.jsonl`.
 
-    `include=chunks,compare` adds the retrieval chunks and the naive-extraction
-    comparison to the JSON response, computed from this one conversion. A
-    client that wants all three no longer pays for three conversions.
+    `include=chunks,compare,ir,manifest` adds the retrieval chunks, the
+    naive-extraction comparison, the Document IR and the run manifest to the
+    JSON response, computed from this one conversion. A client that wants
+    several no longer pays for several conversions.
     """
     extras = {part.strip() for part in include.split(",") if part.strip()}
-    unknown = extras - {"chunks", "compare"}
+    unknown = extras - {"chunks", "compare", "ir", "manifest"}
     if unknown:
-        raise HTTPException(400, f"include accepts chunks and compare, not {', '.join(sorted(unknown))}")
+        raise HTTPException(
+            400, f"include accepts chunks, compare, ir and manifest, not {', '.join(sorted(unknown))}"
+        )
     wants_chunks = chunk or "chunks" in extras
     if spreadsheet_values not in ("displayed", "stored"):
         raise HTTPException(400, "spreadsheet_values must be displayed or stored")
@@ -242,10 +431,15 @@ async def convert_endpoint(
     filename = safe_name(file.filename or "upload")
     result = _converter.convert_bytes(data, filename, options)
 
+    pages_header = {"X-Papyrus-Pages": str(billable_pages(result))}
     if response_format == "markdown":
-        return PlainTextResponse(result.markdown, media_type="text/markdown; charset=utf-8")
+        return PlainTextResponse(
+            result.markdown, media_type="text/markdown; charset=utf-8", headers=pages_header
+        )
     if response_format == "bundle":
-        return _bundle(result, filename)
+        bundle = _bundle(result, filename)
+        bundle.headers.update(pages_header)
+        return bundle
     if response_format != "json":
         raise HTTPException(400, "response_format must be json, markdown or bundle")
 
@@ -274,7 +468,11 @@ async def convert_endpoint(
             recovered=comparison["recovered"],
             headline=comparison["headline"],
         )
-    return JSONResponse(body)
+    if "ir" in extras:
+        body["ir"] = result.document.to_dict()
+    if "manifest" in extras:
+        body["manifest"] = result.summary()
+    return JSONResponse(body, headers=pages_header)
 
 
 @app.post("/v1/compare", response_model=CompareResponse, tags=["convert"])
@@ -301,6 +499,7 @@ async def compare_endpoint(file: Annotated[UploadFile, File()]) -> CompareRespon
 
 @app.post("/v1/chunk", response_model=ChunkResponse, tags=["convert"])
 async def chunk_endpoint(
+    response: Response,
     file: Annotated[UploadFile, File()],
     chunk_size: Annotated[int, Form()] = 1200,
     chunk_overlap: Annotated[int, Form()] = 120,
@@ -317,6 +516,7 @@ async def chunk_endpoint(
     data = await _read(file)
     filename = safe_name(file.filename or "upload")
     result = _converter.convert_bytes(data, filename, options)
+    response.headers["X-Papyrus-Pages"] = str(billable_pages(result))
 
     return ChunkResponse(
         filename=filename,
@@ -389,9 +589,10 @@ def _bundle(result: ConversionResult, filename: str) -> Response:
         for asset in result.document.assets:
             if asset.data:
                 archive.writestr(f"assets/{safe_name(asset.filename, asset.asset_id)}", asset.data)
+        outputs = archive.namelist()
         archive.writestr(
             "manifest.json",
-            json.dumps(result.summary(), indent=2, ensure_ascii=False),
+            json.dumps(result.summary(outputs=outputs), indent=2, ensure_ascii=False),
         )
     return Response(
         buffer.getvalue(),
