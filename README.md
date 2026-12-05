@@ -12,38 +12,23 @@ Any file in — clean, structured, agent-ready Markdown out.
 
 ---
 
+## What Papyrus is
+
 Every AI agent, RAG index and eval harness starts with the same unglamorous
 problem: the knowledge is locked in files, and models read text. Papyrus is
 the layer that turns *anything* into Markdown a model can actually use —
-deterministically, locally, and without an LLM call in the hot path.
+deterministically, locally, and with no LLM in the conversion path.
 
-```bash
-papyrus convert report.pdf
-```
+It comes in three parts:
 
-```markdown
----
-title: Annual Report 2025
-source: {filename: report.pdf, format: pdf, sha256: 9f2a...}
-converted_at: '2026-08-21T10:04:11+00:00'
-document: {pages: 48, author: Finance}
-word_count: 11482
----
+- **Papyrus Core** is this repository: the open-source (Apache-2.0) engine, a
+  CLI, a Python library, an HTTP API and an MCP server.
+- **Papyrus Cloud** is the hosted web app, a live converter built on the same
+  engine, at <https://papyrus-web.vercel.app>.
+- **Papyrus Dev** is a hosted API, planned. Until it ships, run the HTTP API
+  yourself (see [REST API](#rest-api)).
 
-# Annual Report 2025
-
-<!-- papyrus:page 1 -->
-
-## Executive Summary
-
-Revenue grew 41% year over year...
-
-| Metric | 2024 | 2025 |
-| --- | ---: | ---: |
-| Revenue | $10.0M | $14.1M |
-```
-
-## Why not just extract text?
+## Why Papyrus
 
 Text extraction throws away the structure a model needs to reason.
 
@@ -56,31 +41,129 @@ Text extraction throws away the structure a model needs to reason.
 | Provenance | none | sha256, source format, page anchors in the output |
 | Retrieval | your problem | heading-aware `chunks.jsonl`, ready to embed |
 
-## Install
+There is no LLM call in the conversion path, so cost is deterministic and
+output is reproducible: the same bytes in produce the same Markdown out.
 
-```bash
-pip install papyrus-engine            # CLI, Python library, MCP server
-uvx --from papyrus-engine papyrus convert report.pdf   # or try it without installing
+## Quick demo
+
+The same page of a PDF, first with one-line text extraction, then with
+Papyrus. Both are real output for `tests/fixtures/sample.pdf`.
+
+Naive extraction:
+
+```text
+Papyrus Test Report | Confidential
+Annual Report
+Executive Summary
+Revenue grew forty one percent year over year, ahead of the
+conservative plan set at the start of the period.
+- Enterprise pipeline doubled
+- Churn fell to 1.2 percent
+- Two new regions opened
+1
 ```
 
-Optional extras: `[api]` for the HTTP service, `[ocr]` for scanned PDFs and
-images (needs Tesseract on the host). From source: `git clone` this repo and
-`uv pip install -e ".[api,dev]"`.
+Papyrus (frontmatter trimmed):
 
-## Use it
+```markdown
+---
+title: Papyrus Test Report
+source: {filename: sample.pdf, format: pdf, sha256: e50f7176...}
+document: {pages: 3, author: Einstein Labs}
+---
 
-**CLI**
+<!-- papyrus:page 1 -->
 
-```bash
-papyrus convert deck.pptx -o out/            # markdown + assets
-papyrus convert report.pdf --chunk           # + chunks.jsonl for RAG
-papyrus convert docs/ -o out/ --recursive    # whole directory
-papyrus inspect contract.docx                # what did it detect, and why
-papyrus convert model.xlsx --stored-values    # 0.05 rather than the displayed 5%
-papyrus formats                              # everything supported
+# Annual Report
+
+## Executive Summary
+
+Revenue grew forty one percent year over year, ahead of the conservative plan set at the start of the period.
+
+- Enterprise pipeline doubled
+- Churn fell to 1.2 percent
+- Two new regions opened
 ```
 
-**Python**
+The running header and the page number are gone, the headings are headings,
+and the list is a list. Every conversion in the Papyrus Cloud demo also has a
+**share** button that builds this before/after card from your own file. The
+excerpt travels *inside the link*, gzipped, so nothing is persisted and there
+is no database of other people's documents. `POST /v1/compare` returns the
+same data if you want to build your own.
+
+## Supported formats
+
+Generated from `papyrus.formats.support_matrix()`, which the tests check
+against the parser registry and the fixtures. Regenerate with
+`python scripts/render_formats_table.py`.
+
+<!-- formats:start -->
+| Format | Extensions | Status | Notes |
+| --- | --- | --- | --- |
+| PDF (digital) | `.pdf` | Supported | Headings, tables, columns, page anchors. Running headers and footers are removed. |
+| PDF (scanned) | `.pdf` | Local only, with OCR | Hosted conversion shows a clear "scanned: run locally with OCR" warning. |
+| Word (DOCX) | `.docx`, `.docm` | Supported | Headings, lists, tables (merged cells), charts as tables, and tracked changes (as accepted). |
+| PowerPoint (PPTX) | `.pptx`, `.pptm` | Supported | Slides in reading order, tables and speaker notes. |
+| Spreadsheets (XLSX, CSV, TSV) | `.xlsx`, `.xlsm`, `.csv`, `.tsv`, `.tab` | Supported | Displayed or stored values, merged cells, comments. Hidden sheets are skipped unless asked for. |
+| HTML and web pages | `.html`, `.htm`, `.xhtml` | Supported | Through upload or the link trick. Navigation, page headers and footers, scripts and forms are dropped. |
+| Text, Markdown and code | `.txt`, `.text`, `.log`, `.rst`, `.srt`, `.vtt`, and more | Supported | Markdown passes through (frontmatter kept); code becomes a fenced block with its language. |
+| Data (JSON, JSONL, XML) | `.json`, `.jsonl`, `.ndjson`, `.xml`, `.rss`, `.atom` | Supported | Records become tables where they are uniform, and headings and key/value lists where they are not. |
+| EPUB | `.epub` | Supported | Chapters in spine (reading) order, with headings, tables and images. |
+| Email (EML) | `.eml` | Supported | Headers as key/values and the body; attachment names go in metadata. |
+| Jupyter notebooks (IPYNB) | `.ipynb` | Supported | Markdown cells, code cells with their language, and text outputs. |
+| Rich Text (RTF) | `.rtf` | Supported | Text, paragraphs, bold and italic. |
+| ZIP archives | `.zip` | Supported | Converted file by file; each member keeps its own heading. |
+| Images | `.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.tif`, and more | Local only, with OCR | Hosted returns the image's facts without OCR, with a warning that text extraction needs local OCR. |
+| Legacy Office (.doc, .xls, .ppt) | `.doc`, `.xls`, `.ppt` | Detected, not converted | Recognised and refused; the error says to save it as .docx, .xlsx or .pptx first. |
+| Audio and video | `.mp3`, `.wav`, `.m4a`, `.mp4`, `.mov`, `.webm` | Not in 1.0 | Not in 1.0. |
+<!-- formats:end -->
+
+Scanned PDFs and images convert fully only when you run Papyrus locally with
+OCR (the `[ocr]` extra and Tesseract on the host). Legacy `.doc`, `.xls` and
+`.ppt` files are detected and refused with a message that says to save them
+as `.docx`, `.xlsx` or `.pptx` first. Audio and video are not in 1.0.
+
+## Installation
+
+PyPI is not live yet, so install from source. This gets the CLI, the Python
+library and the MCP server:
+
+```sh
+pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"
+```
+
+Once `papyrus-engine` is published, `pip install papyrus-engine` will do the
+same, and `uvx --from papyrus-engine papyrus convert report.pdf` will try it
+without installing.
+
+Optional extras: `[api]` for the HTTP service and `[ocr]` for scanned PDFs
+and images (needs Tesseract on the host). To work on Papyrus itself, clone
+the repo and run `uv pip install -e ".[api,dev]"`; see
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+Check the install:
+
+```bash
+papyrus --version
+```
+
+## CLI quickstart
+
+```bash
+papyrus convert report.pdf                       # Markdown on stdout
+papyrus convert deck.pptx -o out/                # Markdown + assets
+papyrus convert report.pdf --chunk -o out/       # + chunks.jsonl for RAG
+papyrus convert docs/ -o out/ --recursive        # a whole directory
+papyrus inspect contract.docx                    # what did it detect, and why
+papyrus convert model.xlsx --stored-values       # 0.05 rather than the displayed 5%
+papyrus formats                                  # everything supported
+```
+
+Run `papyrus convert --help` for every flag. More runnable examples are in
+[`examples/`](examples/README.md); CI runs each of them.
+
+## Python quickstart
 
 ```python
 from papyrus import convert, ConvertOptions
@@ -93,28 +176,21 @@ result.chunks            # heading-aware chunks with page citations
 result.write("out/")     # .md + .chunks.jsonl + assets/
 ```
 
-**HTTP**
+## REST API
+
+Start the server (it needs the `[api]` extra), then call it:
+
+```sh
+papyrus serve --port 8787
+```
 
 ```bash
-uvicorn papyrus.api.main:app --port 8787
 curl -F file=@report.pdf http://localhost:8787/v1/convert
+curl -F file=@report.pdf http://localhost:8787/v1/chunk
+curl -F file=@report.pdf http://localhost:8787/v1/inspect
+curl http://localhost:8787/v1/formats
+curl http://localhost:8787/health
 ```
-
-**MCP — give your agent eyes on any file**
-
-```bash
-claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp
-```
-
-Nothing to install first: `uvx` fetches it on the agent's first call. Any
-MCP host works the same way: point it at `uvx --from papyrus-engine papyrus-mcp`.
-
-Your agent can already read `.txt` and `.md`. This lets it read the PDF, the
-deck and the spreadsheet too. Five tools: `inspect_document` (what is this,
-and what would reading it cost?), `convert_document`, `convert_to_file`,
-`convert_to_chunks`, `list_supported_formats`. Long documents paginate with
-the exact next call in the footer, so a 300-page report never blows the
-context window.
 
 | Endpoint | Purpose |
 |---|---|
@@ -126,21 +202,14 @@ context window.
 | `GET /v1/formats` | supported formats |
 | `GET /health` | liveness (`/v1/health` too, and `/healthz` except on Cloud Run) |
 
-**The demo site**
+Errors share one shape, with request IDs; the codes are listed in
+[`docs/errors.md`](docs/errors.md). A Node example is in
+[`examples/http_api.ts`](examples/http_api.ts).
 
-The landing page at `web/` is a live converter, not a mockup — drop a file
-and it calls the same engine.
+**Convert a link.** Put the Papyrus Cloud address in front of any public
+document link:
 
-```bash
-papyrus serve --port 8787        # terminal one
-npm --prefix web run dev         # terminal two → http://localhost:3473
-```
-
-## Convert a link
-
-Put the site's address in front of any public document link:
-
-```
+```text
 https://papyrus-web.vercel.app/https://arxiv.org/pdf/1706.03762
 ```
 
@@ -148,98 +217,154 @@ Add `?format=md` (or send `Accept: text/markdown`) to get the bare Markdown,
 which is handy for scripts and agents. Use `curl -L`, since the double slash
 is normalised with a redirect:
 
-```bash
+```sh
 curl -L "https://papyrus-web.vercel.app/https://arxiv.org/pdf/1706.03762?format=md"
 ```
 
 The server fetches only public http(s) addresses on ports 80 and 443,
-re-checks every redirect, caps size and time, and caches each link's
-result for 24 hours. Uploaded files are never stored.
+re-checks every redirect, caps size and time, and caches each link's result
+for 24 hours. Uploaded files are never stored.
 
-## Show someone the difference
+**Hosted limits.** The Papyrus Cloud demo caps uploads at **4 MB** (that is
+the serverless request-body limit, not Papyrus's) and converts the first
+**40 pages** of a PDF, so every request answers inside its 60-second window.
+Run it locally and the ceilings are 50 MB and 2,000 pages. The engine API at
+`https://papyrus-engine-airhudpl3q-uc.a.run.app` (Google Cloud Run) needs the
+site's key to convert; `/docs` and `/v1/formats` are open.
 
-Every conversion in the demo has a **share** button. It builds a before/after
-card — what a one-line text extraction returns from the same bytes, next to
-what Papyrus returns — and a link preview image to go with it.
+## MCP setup
 
-The excerpt travels *inside the link*, gzipped, rather than pointing at a
-stored record. Nothing is persisted, links never expire, and there is no
-database of other people's documents. `POST /v1/compare` returns the same
-data if you want to build your own.
+Give your agent eyes on any file. Your agent can already read `.txt` and
+`.md`; this lets it read the PDF, the deck and the spreadsheet too.
 
-## Architecture
-
-```
-bytes ──▶ detect ──▶ parser ──▶ Document IR ──▶ renderer ──▶ markdown
-             │          │            │              └─────▶ chunks.jsonl
-          magic     one per      headings,          └─────▶ document.json
-          bytes,    format       tables, lists,
-          not the                code, images,
-          filename               page anchors
+```sh
+claude mcp add papyrus -- uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp
 ```
 
-The **Document IR** is the contract. Parsers never emit Markdown; renderers
-never parse files. That is what makes a new format a self-contained ~150-line
-file instead of a change to the whole pipeline — and it is why the same
-engine can emit Markdown today and a different target tomorrow.
+Nothing to install first: `uvx` fetches it on the agent's first call. Once
+`papyrus-engine` is on PyPI the line becomes
+`claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp`. Any MCP
+host works the same way: point it at the `uvx` command.
 
-See [`AGENTS.md`](AGENTS.md) for the rules, and
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the detail.
+Five tools: `inspect_document` (what is this, and what would reading it
+cost?), `convert_document`, `convert_to_file`, `convert_to_chunks`,
+`list_supported_formats`. Long documents paginate with the exact next call in
+the footer, so a 300-page report never blows the context window. See
+[`examples/mcp_claude_code.md`](examples/mcp_claude_code.md).
 
-## Safety
+## Docker and self-hosting
 
-Papyrus is built to eat untrusted files. It never executes input, never
-shells out, and holds everything in memory or a per-request temp dir that is
-deleted on the way out. Enforced ceilings cover file size, PDF pages,
-spreadsheet cells, CSV rows, archive members, compression ratio (zip bombs),
-recursion depth and extracted assets. Uploaded filenames are sanitised
-against path traversal before they touch disk.
+To run everything locally, with the engine on `:8787` and the web app on
+`:3473`:
 
-## Live
-
-| | |
-|---|---|
-| Demo | https://papyrus-web.vercel.app |
-| Engine API | https://papyrus-engine-airhudpl3q-uc.a.run.app (Google Cloud Run; converting needs the site's key, `/docs` and `/v1/formats` are open) |
-
-The hosted demo caps uploads at **4 MB** — that is the serverless request-body
-limit, not Papyrus's — and converts the first **40 pages** of a PDF, so every
-request answers inside its 60-second window. Run it locally and the ceilings
-are 50 MB and 2,000 pages.
-
-## Host the engine
-
-`deploy/cloudrun.sh` deploys the engine to Google Cloud Run from this
-Dockerfile: scale to zero, a hard cap on instances, and two optional
-guards for a public demo — `PAPYRUS_API_KEY` (only callers with the key
-can convert) and `PAPYRUS_RATE_LIMIT_PER_MINUTE` (per visitor). The script
-explains each setting. The image listens on `$PORT` and runs
-`$WEB_CONCURRENCY` worker processes.
-
-## Run it locally, entirely
-
-```bash
+```sh
 docker compose up
 ```
 
-Engine on `:8787`, web on `:3473`. No document leaves the machine. There is
-no LLM call in the conversion path, so cost is deterministic and output is
-reproducible: the same bytes in produce the same Markdown out.
+No document leaves the machine. To host the engine yourself,
+`deploy/cloudrun.sh` deploys it to Google Cloud Run from this repo's
+Dockerfile: scale to zero, a hard cap on instances, and two optional guards
+for a public demo — `PAPYRUS_API_KEY` (only callers with the key can convert)
+and `PAPYRUS_RATE_LIMIT_PER_MINUTE` (per visitor). The script explains each
+setting. The image listens on `$PORT` and runs `$WEB_CONCURRENCY` worker
+processes.
 
-## Develop
+The web app in `web/` is a live converter, not a mockup: drop a file and it
+calls the same engine. To run it against a local engine:
 
-```bash
-make install    # venv + dependencies
-make test       # 859 tests
-make lint
-make serve      # API on :8787
-make web        # landing page on :3473
+```sh
+papyrus serve --port 8787        # terminal one
+npm --prefix web run dev         # terminal two → http://localhost:3473
 ```
 
-Binary test fixtures and demo documents are **built, not committed** — a
-`.docx` in git is an opaque blob nobody can review. `make fixtures` and
-`make samples` regenerate them from `tests/make_fixtures.py` and
-`scripts/make_samples.py`.
+## Output structure
+
+`papyrus convert report.pdf -o out/` writes a package:
+
+```text
+out/
+  report.md             # Markdown with a YAML provenance header and page anchors
+  report.chunks.jsonl   # with --chunk: heading-aware chunks with page citations
+  report.json           # with --ir: the Document IR
+  assets/               # extracted images, when the file has any
+```
+
+Every file records where it came from: the frontmatter carries the source
+filename, format and sha256, and `<!-- papyrus:page N -->` anchors mark page
+boundaries. The Document IR is versioned (`schema_version`), with a JSON
+Schema in [`docs/ir.schema.json`](docs/ir.schema.json) and a reference in
+[`docs/IR.md`](docs/IR.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[bytes] --> B[detect]
+    B --> C[parser]
+    C --> D[(Document IR)]
+    D --> E[renderer]
+    E --> F[Markdown]
+    D --> G[chunks.jsonl]
+    D --> H[document.json]
+```
+
+Detection reads magic bytes, not the filename. There is one parser per
+format, and a parser never emits Markdown. The **Document IR** (headings,
+tables, lists, code, images, page anchors) is the contract: renderers never
+parse files. That is what makes a new format a self-contained ~150-line file
+instead of a change to the whole pipeline, and it is why the same engine can
+emit Markdown today and a different target tomorrow.
+
+See [`AGENTS.md`](AGENTS.md) for the rules and
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the detail.
+
+## Benchmarks
+
+35 real public documents, scored against ground truth taken from the source
+files themselves, never from any tool's output. Run 2026-12-05 on an
+Apple-silicon laptop (CPU only).
+
+| | Papyrus 0.1.0 | MarkItDown 0.1.5 | Docling 2.156.0 |
+|---|---:|---:|---:|
+| converted (of 35) | **35** | **35** | 31 |
+| text recall | 95% | **96%** | 94% |
+| heading recall | 94% | 62% | **100%** |
+| table cell recall | 87% | 94% | **96%** |
+| median seconds per document | **0.01** | 0.29 | 0.21 |
+| seconds for all 7 PDFs | **43** | 129 | 740 |
+
+Papyrus matches Docling on PDF headings and on Word, leads on PDF text, and
+is the fastest on every format. Its gaps are Excel and HTML, which the full
+write-up explains, along with the four bugs the benchmark found and the fixes
+that followed: [`bench/RESULTS.md`](bench/RESULTS.md).
+
+## Privacy and security
+
+Papyrus is built to eat untrusted files. It never executes input, never
+shells out, and holds everything in memory or a per-request temp dir that is
+deleted on the way out. Uploads are never stored. Enforced ceilings cover
+file size, PDF pages, spreadsheet cells, CSV rows, archive members,
+compression ratio (zip bombs), recursion depth and extracted assets. Uploaded
+filenames are sanitised against path traversal before they touch disk. There
+is no LLM call in the conversion path, and run locally, no document leaves
+the machine.
+
+To report a vulnerability, follow [`SECURITY.md`](SECURITY.md).
+
+## Roadmap
+
+Papyrus is at 0.1.0, heading for 1.0. Next up: publishing `papyrus-engine` to
+PyPI, and Papyrus Dev, a hosted API. Changes are recorded in
+[`CHANGELOG.md`](CHANGELOG.md).
+
+## Contributing
+
+Contributions are welcome, especially new parsers. The one rule: **parsers
+never emit Markdown**; everything meets at the Document IR. Setup, tests,
+how to add a parser, and how to ship one as its own package are in
+[`CONTRIBUTING.md`](CONTRIBUTING.md). Binary test fixtures and demo
+documents are built, not committed: `make fixtures` and `make samples`
+regenerate them. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

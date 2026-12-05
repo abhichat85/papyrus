@@ -26,12 +26,60 @@ jobs:
       - name: Install
         run: uv pip install --system -e ".[api,dev,mcp]"
       - name: Lint
-        run: ruff check src tests scripts api bench examples
+        run: ruff check src tests scripts bench examples
       - name: Format check
-        run: ruff format --check src tests scripts api bench examples
+        run: ruff format --check src tests scripts bench examples
       - name: Test
         # Fixtures are generated, not committed — conftest builds them.
         run: pytest -q
+      - name: README formats table is current
+        if: matrix.python == '3.12'
+        run: python scripts/render_formats_table.py --check
+      - name: README commands
+        # Every command the README shows, run against the fixtures.
+        if: matrix.python == '3.12'
+        run: bash scripts/readme_commands.sh
+
+  package:
+    name: Package (wheel smoke test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Build sdist and wheel
+        run: uv build
+      - name: Install the wheel into a fresh venv
+        run: |
+          uv venv "$RUNNER_TEMP/smoke"
+          uv pip install --python "$RUNNER_TEMP/smoke/bin/python" dist/*.whl
+      - name: Generate the fixture
+        # The fixture is generated, not committed. make_fixtures.py needs
+        # python-docx and friends, which the venv already has.
+        run: $RUNNER_TEMP/smoke/bin/python tests/make_fixtures.py
+      - name: Smoke test from outside the source tree
+        # cwd is a scratch dir, so src/ cannot be imported by accident.
+        run: |
+          set -euo pipefail
+          SMOKE="$RUNNER_TEMP/smoke/bin"
+          FIXTURE="$GITHUB_WORKSPACE/tests/fixtures/sample.docx"
+          EXPECTED=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          mkdir "$RUNNER_TEMP/run" && cd "$RUNNER_TEMP/run"
+          test "$("$SMOKE/papyrus" --version)" = "papyrus $EXPECTED"
+          "$SMOKE/papyrus" convert "$FIXTURE" -o out/
+          test -s out/sample.md
+          "$SMOKE/python" -c "import papyrus.formats as f; assert f.support_matrix()"
+          # papyrus-mcp has no --help: it serves stdio. With stdin closed it
+          # starts, finds EOF and exits 0, which proves the entry point.
+          timeout 30 "$SMOKE/papyrus-mcp" </dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
 
   examples:
     name: Examples

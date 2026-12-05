@@ -33,8 +33,8 @@ you are changing the site (`npm --prefix web ci`).
 These are the commands CI runs. Run them before you open a pull request.
 
 ```bash
-ruff check src tests scripts api bench
-ruff format --check src tests scripts api bench
+ruff check src tests scripts bench
+ruff format --check src tests scripts bench
 pytest -q
 ```
 
