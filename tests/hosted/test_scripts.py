@@ -44,6 +44,7 @@ def test_invite_requires_database_url_and_never_prints_it():
 
 
 def test_invite_failure_never_prints_the_url():
+    pytest.importorskip("psycopg")
     secret = "postgresql://user:hunter2secret@127.0.0.1:1/nope"
     r = _run("invite.py", secret, "a@b.co")
     assert r.returncode == 1
