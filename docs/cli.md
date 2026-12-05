@@ -72,7 +72,7 @@ No arguments or options.
 Identify a file and report what conversion would produce.
 
 ```text
-papyrus inspect [OPTIONS] PATHS...
+papyrus inspect [OPTIONS] PATH
 ```
 
 | Argument or option | Type | Default | What it does |

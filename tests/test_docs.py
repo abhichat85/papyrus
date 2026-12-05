@@ -162,3 +162,11 @@ def test_python_fences_in_guides_are_valid_python():
     for page in PAGES:
         for body in fenced(page.read_text(), "python"):
             compile(body, page.name, "exec")
+
+
+def test_cli_usage_lines_come_from_each_commands_own_arguments():
+    text = (DOCS / "cli.md").read_text()
+    assert "papyrus convert [OPTIONS] PATHS...\n" in text
+    assert "papyrus inspect [OPTIONS] PATH\n" in text
+    assert "papyrus formats [OPTIONS]\n" in text
+    assert "papyrus serve [OPTIONS]\n" in text

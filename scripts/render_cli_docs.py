@@ -71,6 +71,18 @@ def _flags(param: Any) -> str:
     return ", ".join(f"`{f}`" for f in flags)
 
 
+def _usage(name: str, command: Any) -> str:
+    """`papyrus NAME [OPTIONS] ARG...`, built from the command's own arguments."""
+    parts = [f"papyrus {name}", "[OPTIONS]"]
+    for param in command.params:
+        if param.param_type_name == "argument":
+            label = param.name.upper()
+            if param.nargs != 1:
+                label += "..."
+            parts.append(label if param.required else f"[{label}]")
+    return " ".join(parts)
+
+
 def _command(name: str, command: Any, callback: Any) -> str:
     hints = typing.get_type_hints(callback, include_extras=True) if callback else {}
     help_text = inspect.cleandoc(command.help or "")
@@ -87,9 +99,7 @@ def _command(name: str, command: Any, callback: Any) -> str:
     if not command.params:
         rows = ["No arguments or options."]
     body = f"## papyrus {name}\n\n{help_text}\n\n"
-    body += f"```text\npapyrus {name} [OPTIONS]" + (
-        " PATHS..." if any(p.param_type_name == "argument" for p in command.params) else ""
-    )
+    body += f"```text\n{_usage(name, command)}"
     body += "\n```\n\n" + "\n".join(rows) + "\n"
     return body
 
