@@ -121,7 +121,10 @@ class MarkdownRenderer:
         return escape_block_start(text)
 
     def _quote(self, block: Block) -> str:
-        lines = escape_block_start(str(block.content).strip()).split("\n")
+        text = str(block.content).strip()
+        if block.metadata.get("role") == "speaker_notes":
+            text = f"**Speaker notes:** {text}"
+        lines = escape_block_start(text).split("\n")
         return "\n".join(f"> {line}" if line else ">" for line in lines)
 
     def _code(self, block: Block) -> str:

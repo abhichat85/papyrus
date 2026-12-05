@@ -149,8 +149,11 @@ the renderer pads them.
 ### quote
 
 ```json
-{"type": "quote", "content": "**Speaker notes:** Open with the retrieval failure story.", "metadata": {"page": 2}}
+{"type": "quote", "content": "Open with the retrieval failure story.", "metadata": {"page": 2, "role": "speaker_notes"}}
 ```
+
+PPTX speaker notes are a `quote` with `metadata.role == "speaker_notes"` and plain
+text content; the Markdown renderer adds the `**Speaker notes:**` label.
 
 ### image
 
