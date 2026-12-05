@@ -1,9 +1,9 @@
 """Page refusal, timeouts, billing and usage recording through the real API.
 
 The app is main.py's routes on a fresh app with the gate over a MemoryStore
-(see test_gate.py). The TestClient returns once the whole ASGI call is done,
-background tasks included, so the store is up to date when a request returns;
-the one test that cares about ordering drives the app over raw ASGI.
+(see test_gate.py). The gate records usage before it returns the response,
+so the store is up to date when a request returns; the tests that care
+about ordering drive the app over raw ASGI.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ import io
 import logging
 import re
 import threading
+import time
 import zipfile
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
@@ -244,9 +245,7 @@ def test_an_unhandled_error_is_recorded_as_a_500(world, monkeypatch):
 
     monkeypatch.setattr(main._converter, "convert_bytes", boom)
     _shape(world.client.post("/v1/convert", files=_txt(), headers=world.auth()), 500, "internal")
-    deadline = datetime.now(UTC) + timedelta(seconds=5)
-    while not world.store.events and datetime.now(UTC) < deadline:
-        anyio.run(anyio.sleep, 0.01)
+    # Recorded before the 500 went out: no thread left running behind it.
     assert [(e["status"], e["pages"]) for e in world.store.events] == [(500, 0)]
 
 
@@ -332,19 +331,12 @@ def test_unusual_usage_is_logged_once_a_day(world, logs, monkeypatch):
     assert unusual()[1:] == [f"unusual_usage account={world.user} pages_today=4"]
 
 
-# ── recording happens after the response is sent ─────────────────────
+# ── recording happens before the response is sent, bounded ─────────
 
 
-def test_usage_is_recorded_only_after_the_response_is_sent(world):
-    order: list[str] = []
-    original = world.store.record
-
-    def record(*args, **kwargs):
-        order.append("record")
-        original(*args, **kwargs)
-
-    world.store.record = record
-    request = httpx.Request("POST", "http://testserver/v1/convert", files=_txt(), headers=world.auth())
+def _asgi(world: World, path: str = "/v1/convert") -> list[str]:
+    """Drive the app over raw ASGI; return what was sent, in order, with timings."""
+    request = httpx.Request("POST", f"http://testserver{path}", files=_txt(), headers=world.auth())
     body = request.read()
     scope = {
         "type": "http",
@@ -352,8 +344,8 @@ def test_usage_is_recorded_only_after_the_response_is_sent(world):
         "http_version": "1.1",
         "method": "POST",
         "scheme": "http",
-        "path": "/v1/convert",
-        "raw_path": b"/v1/convert",
+        "path": path,
+        "raw_path": path.encode(),
         "query_string": b"",
         "root_path": "",
         "headers": [(k.lower().encode(), v.encode()) for k, v in request.headers.items()],
@@ -361,6 +353,7 @@ def test_usage_is_recorded_only_after_the_response_is_sent(world):
         "server": ("testserver", 80),
     }
     sent = {"done": False}
+    order: list[str] = world.order
 
     async def receive():
         if not sent["done"]:
@@ -375,7 +368,68 @@ def test_usage_is_recorded_only_after_the_response_is_sent(world):
             order.append("response sent")
 
     anyio.run(world.app, scope, receive, send)
-    assert order == ["start 200", "response sent", "record"]
+    return order
+
+
+def test_usage_is_recorded_before_the_response_is_sent(world):
+    assert gate_module.RECORD_WAIT == 2.0
+    world.order = []
+    original = world.store.record
+
+    def record(*args, **kwargs):
+        original(*args, **kwargs)
+        world.order.append("recorded")
+
+    world.store.record = record
+    assert _asgi(world) == ["recorded", "start 200", "response sent"]
+    assert world.store.events[-1]["pages"] == 1
+
+
+def test_a_slow_usage_write_delays_the_response_at_most_the_bound(world, logs):
+    world.order = []
+    release = threading.Event()
+    original = world.store.record
+
+    def slow(*args, **kwargs):
+        release.wait(10)  # far past the 2 s bound
+        original(*args, **kwargs)
+        world.order.append("recorded")
+
+    world.store.record = slow
+    started = time.monotonic()
+    try:
+        order = _asgi(world)
+        elapsed = time.monotonic() - started
+        assert order == ["start 200", "response sent"]
+        assert gate_module.RECORD_WAIT <= elapsed < gate_module.RECORD_WAIT + 1.5
+        waited = [r.getMessage() for r in logs.records if "usage record still running" in r.getMessage()]
+        assert len(waited) == 1
+        assert world.key not in waited[0] and "a.txt" not in waited[0]
+        assert "endpoint=/v1/convert request_id=" in waited[0]
+    finally:
+        release.set()
+    # The write carries on in the background and lands.
+    deadline = time.monotonic() + 5
+    while "recorded" not in world.order and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert world.order[-1] == "recorded"
+    assert world.store.events[-1]["status"] == 200
+
+
+def test_an_unhandled_error_is_recorded_before_the_500_is_sent(world, monkeypatch):
+    world.order = []
+    original = world.store.record
+
+    def record(*args, **kwargs):
+        original(*args, **kwargs)
+        world.order.append("recorded")
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("bug")
+
+    world.store.record = record
+    monkeypatch.setattr(main._converter, "convert_bytes", boom)
+    assert _asgi(world) == ["recorded", "start 500", "response sent"]
 
 
 # ── two requests for the last pages at once ──────────────────────────

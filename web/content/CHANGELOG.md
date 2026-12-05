@@ -76,8 +76,8 @@ follows [Semantic Versioning](https://semver.org/).
     It adds `pap_live_` API keys and a gate on `/v1`: key, rate (10 requests a minute),
     monthly quota (1,000 billable pages), 10 MB file size, an upload deadline, and three Free
     conversions at once (a request finding none free gets `429 busy`).
-  - Billable-page billing, reported in `X-Papyrus-Pages`. Usage is recorded after the response
-    as numbers and codes only, and kept 90 days. Documents over 50 pages are refused with
+  - Billable-page billing, reported in `X-Papyrus-Pages`. Usage is recorded before the response
+    (waiting at most 2 s) as numbers and codes only, and kept 90 days. Documents over 50 pages are refused with
     `413 too_many_pages` before converting; a conversion cut short by the page limit (`413`) or
     the time budget (`504`) is billed 0. `/v1/formats` reports the plan's file limit when hosted.
   - A Postgres schema with `scripts/migrate.py`; founder scripts `scripts/invite.py`,

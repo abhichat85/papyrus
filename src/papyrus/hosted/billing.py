@@ -1,4 +1,4 @@
-"""What a request is billed, and recording it after the response.
+"""What a request is billed, and recording it.
 
 - :func:`billed` — ``min(pages, pages per document, pages left)``, never
   below zero.
@@ -31,8 +31,9 @@ log = logging.getLogger("papyrus.api.hosted")
 #: An account's pages in one period: ``(user_id, period_start)``.
 LedgerKey = tuple[int, date]
 #: Seconds after which a still-pending entry is taken as abandoned (its
-#: write never ran: the task was cancelled, say). A write runs within
-#: milliseconds of the response, so this is far past any real one.
+#: write never ran: the task was cancelled, say). A write runs before the
+#: response, or within moments of it when it outlasts the gate's wait, so
+#: this is far past any real one.
 PENDING_TTL = 600.0
 
 

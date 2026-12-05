@@ -16,6 +16,7 @@ import os
 import subprocess
 import sys
 import textwrap
+import threading
 import time
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
@@ -30,6 +31,7 @@ from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
 from papyrus.api import main
+from papyrus.hosted import gate as gate_module
 from papyrus.hosted import install, keys
 from papyrus.hosted.plans import PLANS, period_for
 from papyrus.hosted.store import CachedStore, MemoryStore, StoreError, UsageEvent
@@ -597,50 +599,83 @@ def test_install_after_the_app_started_is_refused(world):
         install(world.app, store=MemoryStore(), prune_every=None)
 
 
-def test_install_prunes_old_usage_at_start_and_on_a_timer():
-    store = MemoryStore()
+class CountingPrune(MemoryStore):
+    def __init__(self, fail: bool = False, block: threading.Event | None = None):
+        super().__init__()
+        self.prunes = 0
+        self.fail = fail
+        self.block = block
+
+    def prune(self, before):
+        self.prunes += 1
+        if self.block is not None:
+            self.block.wait(10)
+        if self.fail:
+            raise StoreError("OperationalError: database unavailable")
+        return super().prune(before)
+
+
+def _pruning_world(store: MemoryStore, now: list[float]) -> tuple[TestClient, dict[str, str]]:
+    app = hosted_app(store, prune_every=gate_module.PRUNE_EVERY)
+    app.state.hosted_gate.clock = lambda: now[0]
+    user = store.add_user()
+    key = keys.new_key()
+    store.add_key(user, key)
+    return TestClient(app), {"Authorization": f"Bearer {key}"}
+
+
+def test_requests_prune_old_usage_at_most_once_an_hour():
+    assert gate_module.PRUNE_EVERY == 3600
+    store = CountingPrune()
+    now = [1000.0]
+    client, auth = _pruning_world(store, now)
     user = store.add_user()
     period = period_for(FREE, datetime.now(UTC))
     old = datetime.now(UTC) - timedelta(days=91)
     recent = datetime.now(UTC) - timedelta(days=1)
     store.record(user, None, period, UsageEvent("/v1/convert", "json", 1, 1, 1, 200, at=old))
     store.record(user, None, period, UsageEvent("/v1/convert", "json", 1, 1, 1, 200, at=recent))
-    app = hosted_app(store, prune_every=0.05)
-    try:
-        deadline = time.monotonic() + 5
-        while len(store.events) != 1 and time.monotonic() < deadline:
-            time.sleep(0.01)
-        assert [e["at"] for e in store.events] == [recent]
-        # And again later: a new old event goes on the next round.
-        store.record(user, None, period, UsageEvent("/v1/convert", "json", 1, 1, 1, 200, at=old))
-        deadline = time.monotonic() + 5
-        while len(store.events) != 1 and time.monotonic() < deadline:
-            time.sleep(0.01)
-        assert len(store.events) == 1
-    finally:
-        app.state.hosted_prune_stop.set()
+    assert store.prunes == 0  # nothing at install: no thread, no timer
+    assert client.post("/v1/detect", files=_txt(), headers=auth).status_code == 200
+    assert store.prunes == 1  # the first request prunes, before its response
+    assert [e["at"] for e in store.events if e["at"] in (old, recent)] == [recent]
+    store.record(user, None, period, UsageEvent("/v1/convert", "json", 1, 1, 1, 200, at=old))
+    now[0] += 3599
+    client.post("/v1/detect", files=_txt(), headers=auth)
+    assert store.prunes == 1  # not again within the hour
+    now[0] += 2
+    client.post("/v1/detect", files=_txt(), headers=auth)
+    assert store.prunes == 2
+    assert old not in [e["at"] for e in store.events]
 
 
-def test_a_failing_prune_is_logged_and_survived(monkeypatch, caplog):
-    class NoPrune(MemoryStore):
-        calls = 0
-
-        def prune(self, before):
-            NoPrune.calls += 1
-            raise StoreError("OperationalError: database unavailable")
-
+def test_a_failing_prune_is_logged_and_never_fails_the_request(monkeypatch, caplog):
     monkeypatch.setattr(logging.getLogger("papyrus.api"), "propagate", True)
     caplog.set_level(logging.WARNING)
-    store = NoPrune()
-    app = hosted_app(store, prune_every=0.05)
+    store = CountingPrune(fail=True)
+    client, auth = _pruning_world(store, [0.0])
+    r = client.post("/v1/convert", files=_txt(), headers=auth)
+    assert r.status_code == 200
+    assert store.prunes == 1
+    assert "hosted prune failed (OperationalError: database unavailable)" in caplog.text
+
+
+def test_a_slow_prune_holds_a_request_at_most_its_bound(monkeypatch, caplog):
+    monkeypatch.setattr(logging.getLogger("papyrus.api"), "propagate", True)
+    caplog.set_level(logging.WARNING)
+    monkeypatch.setattr(gate_module, "PRUNE_WAIT", 0.2)
+    release = threading.Event()
+    store = CountingPrune(block=release)
+    client, auth = _pruning_world(store, [0.0])
     try:
-        deadline = time.monotonic() + 5
-        while NoPrune.calls < 2 and time.monotonic() < deadline:
-            time.sleep(0.01)
-        assert NoPrune.calls >= 2
-        assert "prune" in caplog.text
+        started = time.monotonic()
+        r = client.post("/v1/detect", files=_txt(), headers=auth)
+        elapsed = time.monotonic() - started
+        assert r.status_code == 200
+        assert elapsed < 2.0
+        assert "hosted prune still running" in caplog.text
     finally:
-        app.state.hosted_prune_stop.set()
+        release.set()
 
 
 # ── main.py's wiring, in a subprocess ────────────────────────────────
@@ -672,7 +707,6 @@ def test_main_installs_the_gate_when_hosted_and_fails_closed_without_a_database(
         c = TestClient(app)
         r = c.post("/v1/convert", files={"file": ("a.txt", b"hi", "text/plain")},
                    headers={"x-papyrus-key": "pap_live_" + "0" * 43, "Origin": "https://e.com"})
-        app.state.hosted_prune_stop.set()
         print(json.dumps({
             "hosted": app.state.hosted,
             "status": r.status_code,
@@ -712,7 +746,6 @@ def test_main_converts_with_a_real_key_against_postgres(conn, database_url):
         files = {"file": ("a.txt", b"hello hosted", "text/plain")}
         ok = c.post("/v1/convert", files=files, headers={"Authorization": "Bearer " + os.environ["K"]})
         busy_free = app.state.hosted_store.try_slot()
-        app.state.hosted_prune_stop.set()
         print(json.dumps({
             "status": ok.status_code,
             "markdown": ok.json().get("markdown"),

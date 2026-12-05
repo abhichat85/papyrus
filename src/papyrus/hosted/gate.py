@@ -34,10 +34,18 @@ After the endpoint (design §6.4 steps 5-6):
   rewritten to that number. Anything else bills 0.
 - Every request that passed the rate limit on a known endpoint is recorded
   (``usage_events`` row, ``usage_periods`` requests + 1 and pages + billed)
-  by a background task that runs only once the response has been sent, so
-  the response never waits on the database. One retry, then a log line.
-  Rate-limited and unauthenticated requests write nothing, so a flood of
-  them costs no database writes.
+  in the threadpool **before** the response is returned — on Cloud Run's
+  request-based billing nothing runs once the response is sent — waiting
+  at most :data:`RECORD_WAIT` seconds. A write still running then finishes
+  in the background and a log line says so; the response never waits
+  longer on the database. One retry, then a log line. Rate-limited and
+  unauthenticated requests write nothing, so a flood of them costs no
+  database writes.
+- At most once every :data:`PRUNE_EVERY` seconds per process, a request
+  also deletes ``usage_events`` older than :data:`USAGE_RETENTION` (in the
+  threadpool, waiting at most :data:`PRUNE_WAIT` seconds, never failing
+  the request). No background thread: nothing would run it between
+  requests on Cloud Run.
 - One log line per request: ``account= key= endpoint= status= pages= ms=
   request_id=`` (the key's display prefix only; never a file name), and
   ``unusual_usage account= pages_today=`` once a day per process when a Free
@@ -49,6 +57,7 @@ Every value comes from the account's :class:`~papyrus.hosted.plans.Plan`.
 from __future__ import annotations
 
 import dataclasses
+import inspect
 import logging
 import os
 import threading
@@ -59,7 +68,6 @@ from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import anyio
-from starlette.background import BackgroundTask, BackgroundTasks
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware import Middleware
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -95,9 +103,33 @@ MULTIPART_ALLOWANCE = 64 * 1024
 UPLOAD_DEADLINE = 60.0
 #: Seconds a client is told to wait when every Free slot is taken.
 BUSY_RETRY_AFTER = 10
-#: ``usage_events`` older than this are deleted at start-up and then hourly.
+#: ``usage_events`` older than this are deleted, from the request path, at
+#: most once every :data:`PRUNE_EVERY` seconds per process.
 USAGE_RETENTION = timedelta(days=90)
 PRUNE_EVERY = 3600.0
+#: Seconds a response waits for its usage write before returning anyway.
+RECORD_WAIT = 2.0
+#: Seconds a request waits for the hourly prune before carrying on.
+PRUNE_WAIT = 2.0
+
+# anyio 4.1 renamed ``cancellable`` to ``abandon_on_cancel``.
+_ABANDON = (
+    "abandon_on_cancel"
+    if "abandon_on_cancel" in inspect.signature(anyio.to_thread.run_sync).parameters
+    else "cancellable"
+)
+
+
+async def _bounded(work: Callable[[], object], seconds: float) -> bool:
+    """Run ``work`` in the threadpool, waiting at most ``seconds``.
+
+    ``True`` when it finished in time. Otherwise the thread is left to
+    finish in the background (its result is dropped) and ``False``.
+    """
+    with anyio.move_on_after(seconds):
+        await anyio.to_thread.run_sync(work, **{_ABANDON: True})
+        return True
+    return False
 
 
 def _error(status: int, code: str, message: str, request: Request, headers: dict[str, str] | None = None):
@@ -157,6 +189,9 @@ class Gate:
         self._day: date | None = None
         self._pages_today: dict[int, int] = {}
         self._flagged: set[int] = set()
+        #: Seconds between prunes from the request path; ``None``: never.
+        self.prune_every: float | None = PRUNE_EVERY
+        self._pruned_at: float | None = None
 
     # -- checks ---------------------------------------------------------------
 
@@ -196,10 +231,11 @@ class Gate:
                 response = await self._handle(request, call_next, call)
             except Exception:
                 # The request-ID middleware turns this into a 500; record it
-                # as one, off the request path.
+                # as one before that response goes out.
                 work = self._finish(request, call, 500, 0, None)
                 if work is not None:
-                    threading.Thread(target=work, name="papyrus-hosted-record", daemon=True).start()
+                    await self._record(work, request, call)
+                await self._maybe_prune()
                 raise
             status = response.status_code
             pages, entry = 0, None
@@ -209,21 +245,52 @@ class Gate:
                 response.headers["x-papyrus-pages"] = str(pages)
             work = self._finish(request, call, status, pages, entry)
             if work is not None:
-                # Runs after the last body message is sent: the response
-                # never waits on the database.
-                task = BackgroundTask(work)
-                response.background = (
-                    task if response.background is None else BackgroundTasks([response.background, task])
-                )
+                # Before the response is returned: on Cloud Run nothing runs
+                # after it is sent. Bounded, so the database never holds it long.
+                await self._record(work, request, call)
+            await self._maybe_prune()
             return response
         finally:
             if call.token is not None:
                 self.ledger.close(call.token)  # a no-op once billed
 
+    async def _record(self, work: Callable[[], None], request: Request, call: _Call) -> None:
+        """The usage write, waited for at most :data:`RECORD_WAIT` seconds."""
+        if await _bounded(work, RECORD_WAIT):
+            return
+        # The request's own log line (with the account) shares the request ID.
+        log.warning(
+            "usage record still running after %gs, finishing in the background endpoint=%s request_id=%s",
+            RECORD_WAIT,
+            _safe(call.path),
+            getattr(request.state, "request_id", ""),
+        )
+
+    async def _maybe_prune(self) -> None:
+        """Delete expired usage events, at most once every :attr:`prune_every` seconds."""
+        if self.prune_every is None:
+            return
+        now = self.clock()
+        with self._lock:
+            if self._pruned_at is not None and now - self._pruned_at < self.prune_every:
+                return
+            self._pruned_at = now
+        if not await _bounded(self._prune_once, PRUNE_WAIT):
+            log.warning("hosted prune still running after %gs, finishing in the background", PRUNE_WAIT)
+
+    def _prune_once(self) -> None:
+        try:
+            removed = self.store.prune(datetime.now(UTC) - USAGE_RETENTION)
+            if removed:
+                log.info("hosted prune removed %d usage events", removed)
+        except Exception as exc:
+            reason = str(exc) if isinstance(exc, StoreError) else type(exc).__name__
+            log.warning("hosted prune failed (%s)", reason)
+
     def _finish(
         self, request: Request, call: _Call, status: int, pages: int, entry: Billed | None
     ) -> Callable[[], None] | None:
-        """Log the request; return the usage write to run after the response, if any."""
+        """Log the request; return the usage write to run before the response, if any."""
         ms = int((time.perf_counter() - call.started) * 1000)
         request_id = getattr(request.state, "request_id", "")
         account = call.account
@@ -431,30 +498,6 @@ async def _release(lease: SlotLease) -> None:
         lease.release()
 
 
-# -- usage retention -----------------------------------------------------------
-
-
-def _prune_loop(store: HostedStore, every: float, stop: threading.Event) -> None:
-    while not stop.is_set():
-        try:
-            removed = store.prune(datetime.now(UTC) - USAGE_RETENTION)
-            if removed:
-                log.info("hosted prune removed %d usage events", removed)
-        except Exception as exc:
-            reason = str(exc) if isinstance(exc, StoreError) else type(exc).__name__
-            log.warning("hosted prune failed (%s)", reason)
-        stop.wait(every)
-
-
-def start_pruning(store: HostedStore, every: float = PRUNE_EVERY) -> threading.Event:
-    """Prune now and then every ``every`` seconds on a daemon thread; set the event to stop."""
-    stop = threading.Event()
-    threading.Thread(
-        target=_prune_loop, args=(store, every, stop), name="papyrus-hosted-prune", daemon=True
-    ).start()
-    return stop
-
-
 # -- install -------------------------------------------------------------------
 
 
@@ -465,12 +508,13 @@ def install(
     limits: Limits | None = None,
     prune_every: float | None = PRUNE_EVERY,
 ) -> None:
-    """Put the gate on ``app``'s ``POST /v1/*`` and start the usage prune.
+    """Put the gate on ``app``'s ``POST /v1/*``.
 
     ``store`` defaults to ``CachedStore(PostgresStore(DATABASE_URL))``.
     ``limits`` are the engine's base limits (``Limits()`` by default); each
     request gets a copy with the plan's file size and pages per document.
-    ``prune_every=None`` starts no prune thread.
+    ``prune_every`` is the least number of seconds between usage prunes run
+    from requests; ``None`` never prunes.
 
     The gate is added innermost, inside every middleware already added and
     any added later, so request IDs and CORS reach its refusals whatever
@@ -481,9 +525,8 @@ def install(
     if store is None:
         store = CachedStore(PostgresStore(os.environ["DATABASE_URL"]), ttl=60)
     gate = Gate(store, limits if limits is not None else Limits())
+    gate.prune_every = prune_every
     app.user_middleware.append(Middleware(BaseHTTPMiddleware, dispatch=gate))
     app.state.hosted = True
     app.state.hosted_store = store
     app.state.hosted_gate = gate
-    if prune_every is not None:
-        app.state.hosted_prune_stop = start_pruning(store, prune_every)
