@@ -262,7 +262,8 @@ def test_the_ledger_lists_each_claim_with_where_evidence_and_checked(tmp_path):
     page = (tree / "docs" / "claims.md").read_text()
     assert "| Claim | Where | Evidence | Checked |" in page
     assert re.search(
-        r"\| The fastest median time per document of every tool in the benchmark \| web/lib/claims\.ts, `speed` \|.*RESULTS\.md.*\| yes \|", page
+        r"\| The fastest median time per document of every tool in the benchmark \| web/lib/claims\.ts, `speed` \|.*RESULTS\.md.*\| yes \|",
+        page,
     )
     assert "```" not in page  # no fences: nothing for the docs command check to run
 

@@ -207,7 +207,9 @@ class Results:
             if re.fullmatch(pattern, label):
                 out: dict[str, str] = {}
                 for name, cell in zip(self.tools, cells, strict=False):
-                    out.setdefault(name.split()[0], cell)  # a tool run in two modes: the first column keeps the key
+                    out.setdefault(
+                        name.split()[0], cell
+                    )  # a tool run in two modes: the first column keeps the key
                 return out
         return None
 
@@ -342,10 +344,18 @@ def rule_fastest_median(res: Results) -> Check:
     if not row or "Papyrus" not in row:
         return False, "RESULTS.md has no median seconds per document row for Papyrus"
     mine = _numeric(row["Papyrus"])
-    slower = {t: c for t, c in row.items() if t != "Papyrus" and (v := _numeric(c)) is not None and mine is not None and v <= mine}
+    slower = {
+        t: c
+        for t, c in row.items()
+        if t != "Papyrus" and (v := _numeric(c)) is not None and mine is not None and v <= mine
+    }
     if mine is None or slower:
-        return False, "median seconds per document: Papyrus is not the lowest (" + ", ".join(f"{t} {c}" for t, c in slower.items()) + ")"
-    return True, "RESULTS.md 'median seconds per document' row: " + ", ".join(f"{t} {c}" for t, c in row.items())
+        return False, "median seconds per document: Papyrus is not the lowest (" + ", ".join(
+            f"{t} {c}" for t, c in slower.items()
+        ) + ")"
+    return True, "RESULTS.md 'median seconds per document' row: " + ", ".join(
+        f"{t} {c}" for t, c in row.items()
+    )
 
 
 def rule_best_text_recall(res: Results) -> Check:
@@ -383,8 +393,14 @@ def rule_docling_cells_and_slower(res: Results, claimed: int) -> Check:
         return False, "RESULTS.md has no PDF seconds for Docling and Papyrus"
     ratio = secs["Docling"] / secs["Papyrus"]
     if round(ratio) != claimed:
-        return False, f"RESULTS.md says {ratio:.1f}× ({secs['Docling']:g} s / {secs['Papyrus']:g} s), not about {claimed}×"
-    return True, f"RESULTS.md: Docling table cell recall {cells['Docling']}; PDF seconds Docling {secs['Docling']:g}, Papyrus {secs['Papyrus']:g}"
+        return (
+            False,
+            f"RESULTS.md says {ratio:.1f}× ({secs['Docling']:g} s / {secs['Papyrus']:g} s), not about {claimed}×",
+        )
+    return (
+        True,
+        f"RESULTS.md: Docling table cell recall {cells['Docling']}; PDF seconds Docling {secs['Docling']:g}, Papyrus {secs['Papyrus']:g}",
+    )
 
 
 def rule_scan_leaders(res: Results) -> Check:
@@ -407,7 +423,9 @@ def rule_more_words(res: Results) -> Check:
     not_below = [t for t in ("MarkItDown", "Docling") if (first_number(row[t]) or 0) >= mine]
     if not_below:
         return False, f"PDF text recall: {', '.join(not_below)} is not below Papyrus ({row['Papyrus']})"
-    return True, "RESULTS.md 'PDF text recall' row: " + ", ".join(f"{t} {row[t]}" for t in ("Papyrus", "MarkItDown", "Docling"))
+    return True, "RESULTS.md 'PDF text recall' row: " + ", ".join(
+        f"{t} {row[t]}" for t in ("Papyrus", "MarkItDown", "Docling")
+    )
 
 
 #: Where bench/score.py writes its JSON once the benchmark refresh lands, then the earlier committed name.
@@ -824,19 +842,29 @@ def check_text(
         ok, ev = rule_times_faster(ctx.res, m.group(2), int(m.group(1)))
         (claim.evidence if ok else claim.problems).append(ev)
         body = body.replace(m.group(0), "")
-    for m in list(re.finditer(r"Docling has the best table-cell recall and is about (\d+)× slower than Papyrus on PDFs", body)):
+    for m in list(
+        re.finditer(
+            r"Docling has the best table-cell recall and is about (\d+)× slower than Papyrus on PDFs", body
+        )
+    ):
         ok, ev = rule_docling_cells_and_slower(ctx.res, int(m.group(1)))
         (claim.evidence if ok else claim.problems).append(ev)
         body = body.replace(m.group(0), "")
     for pattern, rule in (
         (r"\bfastest on every format\b", lambda: fastest_every_format(ctx.res, ctx.scores, ctx.scores_path)),
-        (r"\bfastest median time per document of every tool in the benchmark\b", lambda: rule_fastest_median(ctx.res)),
+        (
+            r"\bfastest median time per document of every tool in the benchmark\b",
+            lambda: rule_fastest_median(ctx.res),
+        ),
         (r"\bthe best text recall overall\b", lambda: rule_best_text_recall(ctx.res)),
         (
             r"\bMarkItDown is faster on PDFs\b.*?\b0% of PDF headings\b",
             lambda: rule_markitdown_pdf_structure(ctx.res),
         ),
-        (r"\bMarker and MinerU are PDF-first and do best on the scanned PDF\b", lambda: rule_scan_leaders(ctx.res)),
+        (
+            r"\bMarker and MinerU are PDF-first and do best on the scanned PDF\b",
+            lambda: rule_scan_leaders(ctx.res),
+        ),
         (r"\bleads on PDF text\b", lambda: rule_pdf_text_leads(ctx.res)),
         (r"\bmatches Docling on PDF headings and on Word\b", lambda: rule_matches_docling(ctx.res)),
         (r"\bKeeps more of a PDF's words than MarkItDown or Docling\b", lambda: rule_more_words(ctx.res)),
@@ -1127,7 +1155,9 @@ def homepage_claims(ctx: Context) -> list[Claim]:
             (claim.evidence if ok else claim.problems).append(ev)
             if "Papyrus" in row:
                 if item.get("figure") != f"{row['Papyrus']} s":
-                    claim.problems.append(f"figure {item.get('figure')} but RESULTS.md gives {row['Papyrus']} s")
+                    claim.problems.append(
+                        f"figure {item.get('figure')} but RESULTS.md gives {row['Papyrus']} s"
+                    )
                 if f"{row['Papyrus']} s" not in full:
                     claim.problems.append(f"detail should say {row['Papyrus']} s for Papyrus")
             ok, ev = laptop_check(full, res)
