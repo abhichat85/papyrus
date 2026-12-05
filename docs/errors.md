@@ -18,15 +18,18 @@ when reporting a problem. The server logs one line per request
 | `unsupported_format` | 415 | No parser handles this file type. | `No parser for format 'doc'.` |
 | `parse_error` | 422 | The file matched a parser but could not be read (corrupt or malformed). | `Could not read PDF: ...` |
 | `file_too_large` | 413 | The upload exceeds the size limit. | `File exceeds the 10,000,000-byte limit.` |
-| `too_many_pages` | 413 | The document exceeds the page limit. Hosted API only (stage 3). | `Document has 900 pages; the limit is 500.` |
+| `too_many_pages` | 413 | The document has more pages than the plan allows per document. Papyrus Dev refuses it before converting (a ZIP counts its PDFs and decks together), or after, if the parser had to stop at the limit; either way it bills 0 pages. Papyrus Dev only. | `Document has 60 pages; the limit is 50.` |
 | `limit_exceeded` | 422 | A resource guard tripped (archive size or members, cells, nesting depth). | `Archive expands past the size limit.` |
-| `unauthorized` | 401 | A required API key is missing or wrong. | `Missing or wrong API key.` |
-| `key_revoked` | 401 | The API key was revoked. Hosted API only (stage 3). | `This API key has been revoked.` |
-| `rate_limited` | 429 | Too many requests; see the `Retry-After` header. | `Too many conversions — try again in 12 seconds.` |
-| `quota_exceeded` | 429 | The plan's page quota is used up. Hosted API only (stage 3). | `Monthly page quota exceeded.` |
-| `busy` | 503 | The service is at capacity; retry shortly. Hosted API only (stage 3). | `All workers are busy.` |
-| `timeout` | 504 | The conversion ran past the time budget. Hosted API only (stage 3). | `Conversion timed out.` |
+| `unauthorized` | 401 | A required API key is missing, malformed or unknown. | `Missing or wrong API key.` |
+| `key_revoked` | 401 | The API key was revoked. Papyrus Dev only. | `This API key has been revoked.` |
+| `rate_limited` | 429 | Too many requests; wait the seconds in the `Retry-After` header. | `Too many conversions — try again in 12 seconds.` |
+| `quota_exceeded` | 402 | This month's pages are used up; the allowance resets on the 1st (UTC). Papyrus Dev only. | `This account has used its 1,000 pages for this period; the allowance resets on 2027-01-01 (UTC).` |
+| `busy` | 429 | Every Free conversion slot is in use; retry after the `Retry-After` header (10 seconds). Papyrus Dev only. | `Every Free conversion slot is in use — try again in 10 seconds.` |
+| `timeout` | 504 | The conversion ran past the time budget and was stopped rather than returned cut short; it bills 0 pages. Papyrus Dev only: a self-hosted engine with `PAPYRUS_MAX_SECONDS` returns what it read, with a warning. | `Conversion timed out.` |
 | `internal` | 500 | A bug on our side. The message is generic; the details are in the server log under the `request_id`. The exception: a missing optional dependency returns 501 with this code and its own install hint. | `Internal error.` |
+
+Papyrus Dev's limits, and which of these codes it sends when, are in
+[Papyrus Dev limits](dev/limits.md).
 
 The server logs one line per request to stderr. One response is not in the
 error shape: a CORS preflight from a disallowed origin is answered by the CORS

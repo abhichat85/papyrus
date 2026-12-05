@@ -6,11 +6,12 @@ import HostingTable from "@/components/HostingTable";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
 import { HOSTED_LIMITS_SHORT } from "@/lib/limits";
+import { DEV_PLAN_POINTS } from "@/lib/plans";
 import { CONVERT_HREF, DEV_ACCESS_URL, GITHUB, TEAMS_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Pricing — Papyrus",
-  description: "Papyrus Core is free and open source. Papyrus Cloud is free. Papyrus Dev is free in its beta.",
+  description: "Papyrus Core is free and open source. Papyrus Cloud is free. Papyrus Dev is free in its private beta.",
 };
 
 const PLANS = [
@@ -39,9 +40,9 @@ const PLANS = [
     id: "plan-dev",
     icon: "dev" as IconName,
     price: "Free",
-    per: "in the beta",
-    line: "The engine as a hosted API.",
-    points: ["1,000 pages a month", "10 MB, 50 pages per document", "Paid plans after the beta"],
+    per: "private beta",
+    line: "The engine as a hosted API. Sign in with GitHub to request access.",
+    points: DEV_PLAN_POINTS,
     action: { label: "Request access", href: DEV_ACCESS_URL, primary: false },
   },
 ];
@@ -55,7 +56,7 @@ const QUESTIONS: [string, IconName, string][] = [
   [
     "What will Dev's paid plans cost?",
     "dev",
-    "We'll publish prices once the beta has shown us what people use. They'll be monthly plans with pages included, and the Free plan stays.",
+    "Paid plans are coming. We'll publish prices once the beta has shown us what people use: monthly plans with pages included, and the Free plan stays. To get on the list, sign in and tell us what you need in the \"Need more?\" form on your dashboard.",
   ],
   [
     "Do you keep my files?",
@@ -80,8 +81,8 @@ export default function PricingPage() {
             <span className="answer">Free to try.</span>
           </h1>
           <p className="lede">
-            Every part of Papyrus is free today. Dev gets paid plans after its beta; Core stays free
-            for good.
+            Every part of Papyrus is free today. Dev is in private beta on a Free plan, with paid plans
+            coming; Core stays free for good.
           </p>
         </header>
 

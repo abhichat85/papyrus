@@ -4,19 +4,45 @@ Papyrus Dev is the Papyrus engine as a hosted API: send a file, get Markdown,
 retrieval chunks and the document's structure back, from any language, with
 nothing to install or run.
 
-**Status: private beta, request access.** Papyrus Dev does not have a public
-address yet, so there is no base URL to call. To request access, open a "Papyrus Dev beta access" issue on
-[GitHub](https://github.com/abhichat85/papyrus/issues).
+**Status: private beta, request access.** To request access, open Papyrus Dev
+on the Papyrus website, choose **Request beta access** and sign in with
+GitHub; the dashboard's form sends us your request. Once you are invited, you
+create keys on the same dashboard. Papyrus Dev has no public address yet, so
+these docs show no base URL: the address comes with your invite.
 
-## What it will look like
+## Your first call
 
-Papyrus Dev is built on the same engine and the same contract as the
+Keep the address and a key in two variables. Every example in these docs
+reads them from there:
+
+```sh
+export PAPYRUS_API_URL="<the address in your invite>"
+read -rs PAPYRUS_API_KEY && export PAPYRUS_API_KEY   # paste a key from the dashboard; not echoed or kept in history
+```
+
+Then convert a file:
+
+```bash
+curl -H "Authorization: Bearer $PAPYRUS_API_KEY" -F file=@report.pdf "$PAPYRUS_API_URL/v1/convert"
+```
+
+The answer is JSON with the Markdown, the title, the format, the word count
+and any warnings, exactly as from a local `papyrus serve`.
+
+## The same contract as Papyrus Core
+
+Papyrus Dev runs the same engine and the same API as the
 [HTTP API](http-api.md) in Papyrus Core: the endpoints, the `include=` option,
 `X-Papyrus-Pages`, `X-Request-Id` and the [error shape](errors.md). Code you
-write against a local `papyrus serve` is meant to carry over, with a different
-address and a key.
+write against a local `papyrus serve` carries over with a different address
+and a key.
 
-## Until then
+- [Keys](dev/keys.md): getting access, creating and revoking keys, sending one.
+- [Limits](dev/limits.md): the Free plan, what counts as a page, and the errors
+  the limits produce.
+- [API reference](dev/api-reference.md): every endpoint, field and response.
+
+## Before your invite
 
 Use [Papyrus Core](quickstart.md) with the same API on your own machine:
 
@@ -24,5 +50,5 @@ Use [Papyrus Core](quickstart.md) with the same API on your own machine:
 papyrus serve --port 8787
 ```
 
-If you have to ship before access opens, develop against `http://localhost:8787`
-and keep the address in one configuration value.
+Develop against `http://localhost:8787` and keep the address in one
+configuration value; switching to Papyrus Dev is then a new address and a key.

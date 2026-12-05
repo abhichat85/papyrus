@@ -17,8 +17,10 @@ FIXTURES="$ROOT/tests/fixtures"
 
 WORK="$(mktemp -d)"
 SERVER_PID=""
+HOSTED_PID=""
 cleanup() {
   [ -z "$SERVER_PID" ] || kill "$SERVER_PID" 2>/dev/null || true
+  [ -z "$HOSTED_PID" ] || kill "$HOSTED_PID" 2>/dev/null || true
   rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -128,6 +130,41 @@ import json
 e = json.load(open('error.json'))
 assert set(e) == {'error', 'code', 'detail', 'request_id'}, e
 assert e['code'] == 'unsupported_format' and e['request_id'] == 'nightly-job-43', e
+"
+
+# ── dev.md, dev/keys.md, dev/limits.md (Papyrus Dev) ──────────────────
+# Fewer than 10 keyed POSTs: the Free plan's requests a minute.
+step "papyrus dev"
+if curl http://localhost:8788/health > /dev/null 2>&1; then
+  echo "port 8788 is already in use; stop that server and run this again"
+  exit 1
+fi
+PAPYRUS_API_KEY="$(python -c 'from papyrus.hosted.keys import new_key; print(new_key())')"
+export PAPYRUS_API_KEY
+export PAPYRUS_API_URL=http://localhost:8788
+python "$ROOT/scripts/serve_hosted_memory.py" --port 8788 > "$WORK/hosted.log" 2>&1 &
+HOSTED_PID=$!
+for _ in $(seq 1 30); do
+  curl "$PAPYRUS_API_URL/health" > /dev/null 2>&1 && break
+  sleep 1
+done
+curl "$PAPYRUS_API_URL/health" > /dev/null || { cat "$WORK/hosted.log"; echo "the hosted test server never came up"; exit 1; }
+curl -H "Authorization: Bearer $PAPYRUS_API_KEY" -F file=@report.pdf "$PAPYRUS_API_URL/v1/convert" > /dev/null
+curl -H "Authorization: Bearer $PAPYRUS_API_KEY" -F file=@report.pdf "$PAPYRUS_API_URL/v1/detect" > /dev/null
+curl -H "x-papyrus-key: $PAPYRUS_API_KEY" -F file=@report.pdf "$PAPYRUS_API_URL/v1/detect" > /dev/null
+curl -s -D - -o /dev/null -H "Authorization: Bearer $PAPYRUS_API_KEY" -F file=@report.pdf "$PAPYRUS_API_URL/v1/convert" | grep -i '^x-papyrus-pages'
+curl -H "Authorization: Bearer $PAPYRUS_API_KEY" -F file=@report.pdf "$PAPYRUS_API_URL/v1/inspect" > inspect.json
+python -c "import json; assert 'billable_pages_estimate' in json.load(open('inspect.json'))"
+curl "$PAPYRUS_API_URL/v1/formats" > /dev/null
+
+# keys.md's 401: no key at all, and something that is not a key.
+command curl -s -F file=@report.pdf "$PAPYRUS_API_URL/v1/detect" > nokey.json
+command curl -s -H "Authorization: Bearer not-a-key" -F file=@report.pdf "$PAPYRUS_API_URL/v1/detect" > badkey.json
+python -c "
+import json
+for name in ('nokey.json', 'badkey.json'):
+    e = json.load(open(name))
+    assert set(e) == {'error', 'code', 'detail', 'request_id'} and e['code'] == 'unauthorized', e
 "
 
 echo

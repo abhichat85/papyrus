@@ -67,6 +67,12 @@ follows [Semantic Versioning](https://semver.org/).
 - A restructured README in which every command shown is checked in CI.
 - A wheel and source distribution that are ready for PyPI; CI builds both and
   smoke-tests the wheel.
+- Papyrus Dev documentation: getting access and keys (`docs/dev/keys.md`), the
+  Free plan's limits and how pages are counted (`docs/dev/limits.md`), and an
+  API reference rendered from the API's OpenAPI document
+  (`docs/dev/api-reference.md`, checked in CI). The examples read the address
+  and key from `$PAPYRUS_API_URL` and `$PAPYRUS_API_KEY` and run in CI against
+  the hosted gate on an in-memory store.
 
 ### Changed
 

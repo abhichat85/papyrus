@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { EVENTS, EVENT_NAMES, analyticsUrl } from "./analytics";
 import { LINK_CACHE_HOURS } from "./server/convert-link";
-import { PRIVACY_TEXT, PROPERTY_NOTES, TERMS_TEXT } from "./privacy";
+import { PRIVACY_SECTIONS, PRIVACY_TEXT, PROPERTY_NOTES, TERMS_TEXT } from "./privacy";
+
+const repo = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
 
 describe("/privacy", () => {
   it("states the link cache duration the code actually uses", () => {
@@ -57,6 +59,53 @@ describe("/privacy", () => {
 
   it("names the local way to run everything", () => {
     expect(PRIVACY_TEXT).toContain("docker compose up");
+  });
+});
+
+describe("/privacy: Papyrus Dev accounts", () => {
+  const accounts = PRIVACY_SECTIONS.find((section) => section.id === "accounts")!;
+  const text = [accounts.title, ...accounts.paragraphs, ...(accounts.items ?? []).map((i) => `${i.lead} ${i.text}`), ...(accounts.after ?? [])].join("\n");
+  const schema = repo("deploy/sql/001_dev_beta.sql");
+  const dev = repo("web/lib/server/dev.ts");
+  const evidence = repo("docs/privacy-evidence.md");
+
+  it("describes accounts as they are now, in the present tense", () => {
+    expect(text).toContain("You can delete your account from the dashboard");
+    expect(text).not.toMatch(/will be able to|once Papyrus Dev opens|when accounts exist|GitHub issue/i);
+  });
+
+  it("names everything deletion removes, and the code deletes exactly that", () => {
+    const deletion = (accounts.after ?? []).find((line) => line.startsWith("You can delete your account"))!;
+    for (const thing of ["email", "GitHub link", "keys", "usage records", "access requests", "invite"]) {
+      expect(deletion, thing).toContain(thing);
+    }
+    // Deleted in deleteAccount's transaction...
+    for (const statement of ["delete from invites", "delete from access_requests", "delete from users"]) {
+      expect(dev).toContain(statement);
+    }
+    // ...and gone with the users row.
+    for (const table of ["accounts", "api_keys", "usage_periods", "usage_events"]) {
+      const body = new RegExp(`create table ${table} \\(([\\s\\S]*?)\\n\\);`).exec(schema)?.[1] ?? "";
+      expect(body, table).toMatch(/references users \(id\) on delete cascade/);
+    }
+  });
+
+  it("states the usage-record retention the engine enforces", () => {
+    expect(repo("src/papyrus/hosted/gate.py")).toContain("USAGE_RETENTION = timedelta(days=90)");
+    expect(text).toContain("90 days");
+  });
+
+  it("does not claim GitHub tokens are kept", () => {
+    expect(repo("web/lib/server/auth-setup.ts")).toMatch(/access_token: undefined, refresh_token: undefined, id_token: undefined/);
+    expect(text).toContain("We do not keep GitHub's sign-in tokens");
+  });
+
+  it("has an evidence row for each thing an account holds", () => {
+    for (const item of accounts.items ?? []) {
+      expect(evidence, item.lead).toContain(`| Papyrus Dev account: ${item.lead}.`);
+    }
+    expect(evidence).toContain("| Papyrus Dev account deletion.");
+    expect(evidence).not.toContain("Not built yet.");
   });
 });
 

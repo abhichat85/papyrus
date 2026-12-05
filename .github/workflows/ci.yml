@@ -180,6 +180,9 @@ jobs:
         run: python tests/make_fixtures.py
       - name: Python and MCP examples
         run: pytest tests/test_examples.py -q -rs
+      - name: API reference is current
+        # docs/dev/api-reference.md, rendered from the API's OpenAPI document.
+        run: python scripts/render_api_reference.py --check
       - name: HTTP example against papyrus serve
         run: |
           papyrus serve --port 8787 &

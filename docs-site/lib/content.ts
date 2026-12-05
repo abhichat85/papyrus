@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
-import { EXCLUDED_PAGES, isPublished } from "./slugs";
+import { EXCLUDED_PAGES, PUBLISHED_FOLDERS, isPublished } from "./slugs";
 
 /**
  * The docs site renders the canonical Markdown in the repo's `docs/`
@@ -17,7 +17,7 @@ export const EXCLUDED = EXCLUDED_PAGES;
 /** Paths relative to docs/, sorted: every published page and nothing else (never `superpowers/`). */
 export function listContentFiles(dir: string = DOCS_DIR): string[] {
   const files: string[] = [];
-  for (const folder of ["", "guides"]) {
+  for (const folder of ["", ...PUBLISHED_FOLDERS]) {
     for (const name of readdirSync(path.join(dir, folder))) {
       const rel = folder ? `${folder}/${name}` : name;
       if (isPublished(rel)) files.push(rel);
