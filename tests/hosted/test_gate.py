@@ -9,6 +9,7 @@ the last one a Postgres (``PAPYRUS_TEST_DATABASE_URL``).
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -20,6 +21,7 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+import httpx
 import pytest
 
 pytest.importorskip("fastapi")
@@ -140,6 +142,48 @@ def test_a_revoked_key_works_inside_the_cache_window_then_is_refused(no_convert)
     assert client.post("/v1/detect", files=_txt(), headers=headers).status_code == 200
     now[0] = 61
     _shape(client.post("/v1/detect", files=_txt(), headers=headers), 401, "key_revoked")
+
+
+class Counting(MemoryStore):
+    def __init__(self):
+        super().__init__()
+        self.lookups = 0
+
+    def lookup(self, key_hash):
+        self.lookups += 1
+        return super().lookup(key_hash)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "s3cret",
+        "pap_live_short",
+        "pap_test_" + "A" * 43,
+        "pap_live_" + "A" * 42,
+        "pap_live_" + "A" * 44,
+        "pap_live_" + "A" * 42 + "-",
+        "pap_live_" + "A" * 42 + "\u00e9",
+        "PAP_LIVE_" + "A" * 43,
+    ],
+)
+def test_a_malformed_key_is_refused_without_touching_the_store_or_cache(bad, no_convert):
+    inner = Counting()
+    cached = CachedStore(inner)
+    client = TestClient(hosted_app(cached))
+    r = client.post("/v1/convert", files=_txt(), headers={"x-papyrus-key": bad.encode("utf-8")})
+    _shape(r, 401, "unauthorized")
+    assert inner.lookups == 0 and len(cached) == 0
+
+
+def test_a_well_formed_unknown_key_is_looked_up_once_then_cached(no_convert):
+    inner = Counting()
+    cached = CachedStore(inner)
+    client = TestClient(hosted_app(cached))
+    key = keys.new_key()
+    for _ in range(2):
+        _shape(client.post("/v1/convert", files=_txt(), headers={"x-papyrus-key": key}), 401, "unauthorized")
+    assert inner.lookups == 1 and len(cached) == 1
 
 
 def test_bearer_and_x_papyrus_key_are_both_accepted(world):
@@ -427,6 +471,102 @@ def test_slots_only_bind_the_free_plan(world, monkeypatch):
     assert world.client.post("/v1/convert", files=_txt(), headers=world.auth(team_key)).status_code == 200
     for lease in held:
         lease.release()
+
+
+# ── the body arrives before a slot is taken ──────────────────────────
+
+BOUNDARY = "XXpapyrusbound"
+MULTIPART = {"content-type": f"multipart/form-data; boundary={BOUNDARY}"}
+HEAD = (
+    f'--{BOUNDARY}\r\nContent-Disposition: form-data; name="file"; filename="a.txt"\r\n'
+    "Content-Type: text/plain\r\n\r\n"
+).encode()
+TAIL = f"\r\n--{BOUNDARY}--\r\n".encode()
+
+
+def _post_stream(app, path, body, headers):
+    async def go():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://t", timeout=30) as c:
+            return await c.post(path, content=body, headers=headers)
+
+    return asyncio.run(go())
+
+
+def test_a_slow_upload_holds_no_slot_while_it_arrives(world, monkeypatch):
+    ticks, during = [], []
+    original = main._converter.convert_bytes
+
+    def spy(*args, **kwargs):
+        during.append(set(world.store._held))
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(main._converter, "convert_bytes", spy)
+
+    async def body():
+        yield HEAD
+        for _ in range(3):
+            await asyncio.sleep(0.05)
+            ticks.append(set(world.store._held))
+            yield b"hello world "
+        yield TAIL
+
+    r = _post_stream(world.app, "/v1/convert", body(), {**MULTIPART, "x-papyrus-key": world.key})
+    assert r.status_code == 200, r.text
+    assert "hello world" in r.json()["markdown"]
+    assert ticks == [set(), set(), set()]
+    assert during == [{1}]
+    assert world.store._held == set()
+
+
+def test_a_chunked_body_over_the_cap_is_refused_without_reading_it_all(world, no_convert, monkeypatch):
+    from papyrus.hosted.gate import MULTIPART_ALLOWANCE
+
+    monkeypatch.setitem(PLANS, "free", replace(FREE, max_file_bytes=1024))
+    sent = []
+
+    async def body():
+        # No Content-Length: httpx streams a generator chunked.
+        yield HEAD
+        for _ in range(200):
+            sent.append(1)
+            yield b"x" * 16384
+
+    r = _post_stream(world.app, "/v1/convert", body(), {**MULTIPART, "x-papyrus-key": world.key})
+    _shape(r, 413, "file_too_large")
+    assert len(sent) * 16384 <= 1024 + MULTIPART_ALLOWANCE + 2 * 16384
+    assert len(sent) < 200
+    assert world.store._held == set()
+
+
+def test_an_upload_past_the_deadline_is_refused_and_takes_no_slot(world, no_convert):
+    world.app.state.hosted_gate.upload_deadline = 0.2
+
+    async def body():
+        yield HEAD
+        await asyncio.sleep(1.0)
+        yield b"late" + TAIL
+
+    r = _post_stream(world.app, "/v1/convert", body(), {**MULTIPART, "x-papyrus-key": world.key})
+    body_json = _shape(r, 400, "bad_request")
+    assert "too slow" in body_json["error"]
+    assert world.store._held == set()
+
+
+def test_the_upload_deadline_defaults_to_a_minute(world):
+    from papyrus.hosted.gate import UPLOAD_DEADLINE
+
+    assert UPLOAD_DEADLINE == 60.0 and world.app.state.hosted_gate.upload_deadline == 60.0
+
+
+def test_a_buffered_body_reaches_every_slot_taking_endpoint(world):
+    for path in ("/v1/convert", "/v1/chunk", "/v1/compare"):
+        r = world.client.post(
+            path, files=_txt(b"buffered body text"), data={"chunk_size": "300"}, headers=world.auth()
+        )
+        assert r.status_code == 200, (path, r.text)
+        assert "buffered body text" in r.text
+    assert world.store._held == set()
 
 
 # ── install ──────────────────────────────────────────────────────────

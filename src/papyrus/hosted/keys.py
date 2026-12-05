@@ -10,6 +10,7 @@ and :func:`display_prefix` (the first 13 characters) are ever stored.
 from __future__ import annotations
 
 import hashlib
+import re
 import secrets
 from collections.abc import Mapping
 
@@ -19,6 +20,7 @@ RANDOM_BYTES = 32
 BODY_LENGTH = 43  # 62**43 > 2**256 > 62**42
 DISPLAY_PREFIX_LENGTH = 13
 HEADER = "x-papyrus-key"
+_WELL_FORMED = re.compile(rf"{PREFIX}[0-9A-Za-z]{{{BODY_LENGTH}}}")
 
 
 def key_from_bytes(raw: bytes) -> str:
@@ -46,6 +48,12 @@ def hash_key(key: str) -> str:
 def display_prefix(key: str) -> str:
     """The first 13 characters (``pap_live_`` + 4), safe to show and to log."""
     return key[:DISPLAY_PREFIX_LENGTH]
+
+
+def is_well_formed(key: str) -> bool:
+    """``pap_live_`` + exactly 43 base62 characters. Anything else cannot be a
+    key, so it is refused without a database lookup or a cache entry."""
+    return _WELL_FORMED.fullmatch(key) is not None
 
 
 def _header(headers: Mapping[str, str], name: str) -> str | None:

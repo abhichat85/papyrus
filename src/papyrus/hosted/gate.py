@@ -2,8 +2,9 @@
 
 In order, for every ``POST /v1/*``:
 
-1. The key (``Authorization: Bearer`` or ``x-papyrus-key``): missing or
-   unknown → ``401 unauthorized``; revoked → ``401 key_revoked``.
+1. The key (``Authorization: Bearer`` or ``x-papyrus-key``): missing,
+   malformed or unknown → ``401 unauthorized``; revoked → ``401 key_revoked``.
+   A malformed key never reaches the store or its cache.
 2. Requests per minute, per account, per process → ``429 rate_limited``
    with ``Retry-After``.
 3. Billable endpoints only: pages used this period ≥ the plan's allowance
@@ -11,8 +12,13 @@ In order, for every ``POST /v1/*``:
 4. ``Content-Length`` past the plan's file size (plus a multipart
    allowance) → ``413 file_too_large``. The body read in ``main._read``
    enforces the exact limit through ``request.state.limits``.
-5. Billable endpoints on the Free plan: a service-wide Free slot, or
-   ``429 busy`` with ``Retry-After: 10``. A slot taken is always released.
+5. Billable endpoints on the Free plan: the whole body is read and buffered
+   first, capped at the plan's file size plus the multipart allowance (also
+   for chunked bodies: ``413 file_too_large`` the moment it is passed) and
+   within :data:`UPLOAD_DEADLINE` seconds (else ``400 bad_request``), then
+   replayed to the endpoint. Only then is a service-wide Free slot taken, or
+   ``429 busy`` with ``Retry-After: 10``, so a slow upload never holds one.
+   A slot taken is always released.
 
 Then ``request.state.account``, ``.plan`` and ``.limits`` are set and the
 endpoint runs. Any store failure answers ``500 internal``: a request is
@@ -37,12 +43,12 @@ import anyio
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware import Middleware
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
+from starlette.requests import ClientDisconnect, Request
 from starlette.responses import Response
 
 from papyrus.config import Limits
 
-from .keys import hash_key, read_key
+from .keys import hash_key, is_well_formed, read_key
 from .plans import Plan, period_for
 from .store import Account, CachedStore, HostedStore, PostgresStore, SlotLease, StoreError
 
@@ -58,6 +64,8 @@ BILLABLE = frozenset({"/v1/convert", "/v1/chunk", "/v1/compare"})
 #: the early check allows this much on top of the plan's file size; the body
 #: read enforces the exact limit.
 MULTIPART_ALLOWANCE = 64 * 1024
+#: Seconds a slot-taking request has to send its whole body.
+UPLOAD_DEADLINE = 60.0
 #: Seconds a client is told to wait when every Free slot is taken.
 BUSY_RETRY_AFTER = 10
 #: ``usage_events`` older than this are deleted at start-up and then hourly.
@@ -87,6 +95,7 @@ class Gate:
         self.store = store
         self.limits = limits
         self.clock = clock
+        self.upload_deadline = UPLOAD_DEADLINE
         self._windows: dict[int, deque[float]] = {}
         self._lock = threading.Lock()
 
@@ -129,6 +138,8 @@ class Gate:
         key = read_key(request.headers)
         if key is None:
             return _error(401, "unauthorized", "Missing API key.", request)
+        if not is_well_formed(key):
+            return _error(401, "unauthorized", "Unknown API key.", request)
         try:
             account = await run_in_threadpool(self.store.lookup, hash_key(key))
         except Exception as exc:
@@ -177,9 +188,12 @@ class Gate:
         request.state.plan = plan
         request.state.limits = self.limits_for(plan)
 
-        # 5. A Free slot for conversions.
+        # 5. A Free slot for conversions, once the body is all here.
         lease: SlotLease | None = None
         if billable and plan.name == "free":
+            refused = await self._buffer_body(request, plan)
+            if refused is not None:
+                return refused
             try:
                 lease = await run_in_threadpool(self.store.try_slot)
             except Exception as exc:
@@ -197,6 +211,39 @@ class Gate:
         finally:
             if lease is not None:
                 await _release(lease)
+
+    async def _buffer_body(self, request: Request, plan: Plan) -> Response | None:
+        """Read the whole body, capped and against the deadline; ``None`` when it is in.
+
+        The buffered bytes are handed to the endpoint the way Starlette's own
+        ``Request.body()`` does it: ``BaseHTTPMiddleware`` replays a request's
+        ``_body`` to the app downstream (``_CachedRequest.wrapped_receive``).
+        ``body()`` itself has no cap or deadline, hence this loop.
+        """
+        cap = plan.max_file_bytes + MULTIPART_ALLOWANCE
+        buffer = bytearray()
+        try:
+            with anyio.fail_after(self.upload_deadline):
+                async for piece in request.stream():
+                    buffer.extend(piece)
+                    if len(buffer) > cap:
+                        return _error(
+                            413,
+                            "file_too_large",
+                            f"File exceeds the {plan.max_file_bytes:,}-byte limit.",
+                            request,
+                        )
+        except TimeoutError:
+            return _error(
+                400,
+                "bad_request",
+                f"Upload too slow: the request body must arrive within {self.upload_deadline:g} seconds.",
+                request,
+            )
+        except ClientDisconnect:
+            return _error(400, "bad_request", "The client disconnected during the upload.", request)
+        request._body = bytes(buffer)
+        return None
 
 
 async def _release(lease: SlotLease) -> None:
