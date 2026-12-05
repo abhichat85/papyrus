@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { HINT_MAX_AGE, accountLabel, hasAccountHint, hintSetCookie } from "./account-hint";
+import { HINT_MAX_AGE, accountLabel, clearHintIn, hasAccountHint, hintSetCookie } from "./account-hint";
 
 describe("the sign-in hint", () => {
   it("is recognised only as pd_hint=1 among other cookies", () => {
@@ -44,5 +44,16 @@ describe("the hint is cleared wherever a session ends", () => {
     const route = read("app/api/auth/[...nextauth]/route.ts");
     expect(route).toContain("hintSetCookie(false");
     expect(route).toContain("hintSetCookie(true");
+  });
+});
+
+describe("clearing a stale hint on /signin", () => {
+  it("writes the clear cookie when the hint is present, and does nothing otherwise", () => {
+    const stale = { cookie: "a=b; pd_hint=1" };
+    expect(clearHintIn(stale, true)).toBe(true);
+    expect(stale.cookie).toMatch(/^pd_hint=;.*Max-Age=0.*Secure/);
+    const none = { cookie: "a=b" };
+    expect(clearHintIn(none, false)).toBe(false);
+    expect(none.cookie).toBe("a=b");
   });
 });

@@ -26,3 +26,10 @@ export function hasAccountHint(cookie: string): boolean {
 export function accountLabel(signedIn: boolean): "Dashboard" | "Sign in" {
   return signedIn ? "Dashboard" : "Sign in";
 }
+
+/** Remove a leftover hint from a document, if it carries one. Returns whether it did. */
+export function clearHintIn(doc: { cookie: string }, secure: boolean): boolean {
+  if (!hasAccountHint(doc.cookie)) return false;
+  doc.cookie = hintSetCookie(false, secure);
+  return true;
+}

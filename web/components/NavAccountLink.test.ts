@@ -11,3 +11,10 @@ describe("the nav account link", () => {
     expect(html).not.toContain("Dashboard");
   });
 });
+
+import ClearStaleHint from "./ClearStaleHint";
+describe("the stale-hint cleaner", () => {
+  it("renders nothing", () => {
+    expect(renderToStaticMarkup(createElement(ClearStaleHint))).toBe("");
+  });
+});

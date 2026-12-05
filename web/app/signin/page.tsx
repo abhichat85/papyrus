@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { currentSession, signIn } from "@/auth";
+import ClearStaleHint from "@/components/ClearStaleHint";
 import GithubMark from "@/components/GithubMark";
 import Ico from "@/components/Ico";
 import SiteFooter from "@/components/SiteFooter";
@@ -31,6 +32,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <SiteNav />
+      <ClearStaleHint />
       <main>
         <header className="shell pricing-head">
           <h1 className="display">
