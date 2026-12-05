@@ -33,6 +33,7 @@ export default function SiteFooter() {
             <ul>
               <li><a href={DOCS_URL}>Docs</a></li>
               <li><Link href="/core#surfaces">MCP server</Link></li>
+              <li><Link href="/changelog">Changelog</Link></li>
               <li><a href={GITHUB}>GitHub</a></li>
               <li><a href={ISSUES_URL}>Report an issue</a></li>
             </ul>
@@ -43,8 +44,15 @@ export default function SiteFooter() {
               <li><a href={BENCHMARK_URL}>Benchmark</a></li>
               <li><Link href="/#formats">Formats</Link></li>
               <li><Link href="/#faq">Questions</Link></li>
+            </ul>
+          </nav>
+          <nav aria-label="Legal">
+            <h2>Legal</h2>
+            <ul>
               <li><Link href="/privacy">Privacy</Link></li>
               <li><Link href="/terms">Terms</Link></li>
+              <li><Link href="/security">Security</Link></li>
+              <li><a href={LICENSE_URL}>License</a></li>
             </ul>
           </nav>
           <nav aria-label="Free tools">

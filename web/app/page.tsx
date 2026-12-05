@@ -1,10 +1,12 @@
 import Link from "next/link";
 import CardModel from "@/components/CardModel";
+import CopyButton from "@/components/CopyButton";
 import Converter from "@/components/Converter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
 import StageObject from "@/components/StageObject";
 import GithubMark from "@/components/GithubMark";
+import { AGENT_PROMPT } from "@/lib/install";
 import Ico, { type IconName } from "@/components/Ico";
 
 const FORMATS: [string, IconName, string][] = [
@@ -74,6 +76,15 @@ export default function Home() {
             <li><Ico name="noLlm" />No LLM in the path</li>
             <li><Ico name="local" />Runs on your machine</li>
           </ul>
+          <div className="hero-agent">
+            <CopyButton
+              text={AGENT_PROMPT}
+              label="Set up with your coding agent"
+              icon="agents"
+              copied="Prompt copied — paste it to your agent"
+              className="btn btn--ghost btn--small"
+            />
+          </div>
         </div>
 
         <div className="hero-model">

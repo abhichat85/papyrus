@@ -1,0 +1,8 @@
+/**
+ * Every path that belongs to the site itself; anything else may be a link.
+ * A regex alternation, spliced into the link trick's rewrite in next.config
+ * and tested in site-paths.test.ts. Page names end at `/` or the end of the
+ * path, so `privacy.example.com/a.pdf` is still a link.
+ */
+export const SITE_PATHS =
+  "api/|_next/|tools(?:/|$)|(?:core|cloud|dev|pricing|convert|benchmark|changelog|privacy|terms|security)(?:/|$)|s/|sitemap\\.xml|robots\\.txt|llms\\.txt|opengraph-image|favicon\\.ico|samples/";
