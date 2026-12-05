@@ -49,6 +49,9 @@ const NAME_CASES: [string, string][] = [
   ["Q3 report.final.pdf", "Q3 report.final"],
   ["com1", "com1_"],
   ["console.txt", "console"],
+  ["manifest..pdf", "manifest-document"],
+  ["manifest .pdf", "manifest-document"],
+  ["con..txt", "con_"],
 ];
 
 describe("stemOf", () => {

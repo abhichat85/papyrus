@@ -29,12 +29,11 @@ for (let n = 1; n <= 9; n += 1) {
 export function stemOf(filename: string): string {
   const base = (filename.split(/[\\/]/).pop() ?? "").replace(/[\u0000-\u001f\u007f]/g, "");
   const dot = base.lastIndexOf(".");
-  let stem = dot === -1 ? base : base.slice(0, dot);
+  const stem = (dot === -1 ? base : base.slice(0, dot)).replace(/[. ]+$/, "");
   if (stem === "") return "document";
   const lower = stem.toLowerCase();
-  if (lower === "manifest") stem = `${stem}-document`;
-  else if (RESERVED.has(lower)) stem = `${stem}_`;
-  return stem.replace(/[. ]+$/, "") || "document";
+  if (lower === "manifest") return `${stem}-document`;
+  return RESERVED.has(lower) ? `${stem}_` : stem;
 }
 
 export function markdownFile(result: ConvertResult): PackageFile {
