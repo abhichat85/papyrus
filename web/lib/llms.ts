@@ -1,4 +1,11 @@
+import { FORMAT_PAGES, headingFor } from "./format-pages";
 import { GITHUB, docsSiteUrl } from "./site";
+
+/** The Formats section of /llms.txt: the formats page and every format page, from FORMAT_PAGES. */
+export function formatsSection(base: string): string {
+  const pages = FORMAT_PAGES.map((page) => `- [${headingFor(page)}](${base}/convert/${page.slug}): ${page.description}`);
+  return ["## Formats", "", `- [Formats](${base}/formats): every format Papyrus reads, and what each keeps`, ...pages, ""].join("\n");
+}
 
 /**
  * The Docs section of /llms.txt. Once the docs site is deployed

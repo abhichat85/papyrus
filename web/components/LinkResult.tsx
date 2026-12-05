@@ -11,7 +11,6 @@ type Props = {
   baseline: string | null;
   filename: string;
   format: string;
-  host: string;
   rawHref: string;
 };
 

@@ -1,4 +1,4 @@
-import { docsSection } from "@/lib/llms";
+import { docsSection, formatsSection } from "@/lib/llms";
 import { DOCS_SITE_URL, SITE_URL as BASE } from "@/lib/site";
 
 const BODY = `# Papyrus
@@ -14,6 +14,7 @@ const BODY = `# Papyrus
 - [Pricing](${BASE}/pricing): what is free and what is planned
 - [Convert a file](${BASE}/convert): upload a file, get Markdown
 
+${formatsSection(BASE)}
 ## Trust
 
 - [Benchmark](${BASE}/benchmark): how Papyrus's output compares, and how it is measured

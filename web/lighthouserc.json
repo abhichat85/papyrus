@@ -13,7 +13,8 @@
         "http://127.0.0.1:3492/pricing",
         "http://127.0.0.1:3492/tools",
         "http://127.0.0.1:3492/benchmark",
-        "http://127.0.0.1:3492/privacy"
+        "http://127.0.0.1:3492/privacy",
+        "http://127.0.0.1:3492/sponsor"
       ],
       "numberOfRuns": 1,
       "settings": {
