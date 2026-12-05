@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "scripts"
 
@@ -38,6 +40,15 @@ def test_invite_requires_database_url_and_never_prints_it():
         text=True,
     )
     assert r.returncode == 2
+    assert "postgres" not in r.stdout + r.stderr
+
+
+def test_invite_failure_never_prints_the_url():
+    secret = "postgresql://user:hunter2secret@127.0.0.1:1/nope"
+    r = _run("invite.py", secret, "a@b.co")
+    assert r.returncode == 1
+    assert "hunter2secret" not in r.stdout + r.stderr
+    assert "invite failed:" in r.stderr
 
 
 def test_dev_stats_prints_five_labelled_lines(conn, database_url):
@@ -90,3 +101,80 @@ def test_smoke_script_requires_env():
     r = subprocess.run(["bash", str(SCRIPTS / "smoke_api.sh")], env=env, capture_output=True, text=True)
     assert r.returncode != 0
     assert "PAPYRUS_API_URL" in r.stderr
+
+
+KEY = "pap_live_" + "Z" * 43
+WELL_FORMED_UNKNOWN = "pap_live_" + "A" * 43
+SHAPE = {"error": "unauthorized", "code": "invalid_key", "detail": "no", "request_id": "r1"}
+
+
+def _stub(mode: str):
+    """A stub API in a thread. Returns (server, base_url)."""
+    import json
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, status, body=b"{}", headers=()):
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            for k, v in headers:
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            self._send(500 if mode == "bad_health" else 200)
+
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            if n:
+                self.rfile.read(n)
+            auth = self.headers.get("Authorization", "")
+            shape = json.dumps({} if mode == "no_shape" else SHAPE).encode()
+            if auth == f"Bearer {KEY}":
+                hdrs = [] if mode == "no_pages" else [("X-Papyrus-Pages", "1")]
+                self._send(200, b"{}", hdrs)
+            elif auth == f"Bearer {WELL_FORMED_UNKNOWN}" and mode == "unknown_ok":
+                self._send(200, b"{}", [("X-Papyrus-Pages", "1")])
+            else:
+                self._send(401, shape)
+
+    server = HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"http://127.0.0.1:{server.server_port}"
+
+
+def _smoke(mode: str):
+    server, url = _stub(mode)
+    try:
+        env = {
+            **os.environ,
+            "PAPYRUS_API_URL": url,
+            "PAPYRUS_TEST_KEY": KEY,
+            "PYTHON": sys.executable,
+        }
+        return subprocess.run(
+            ["bash", str(SCRIPTS / "smoke_api.sh")], env=env, capture_output=True, text=True, timeout=120
+        )
+    finally:
+        server.shutdown()
+
+
+def test_smoke_passes_against_a_good_api_and_hides_the_key():
+    r = _smoke("good")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert KEY not in r.stdout + r.stderr
+    assert r.stdout.count("ok ") == 5
+
+
+@pytest.mark.parametrize("mode", ["bad_health", "no_pages", "no_shape", "unknown_ok"])
+def test_smoke_fails_when_any_check_fails(mode):
+    r = _smoke(mode)
+    assert r.returncode != 0, r.stdout
+    assert "FAIL" in r.stderr
+    assert KEY not in r.stdout + r.stderr

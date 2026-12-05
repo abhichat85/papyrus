@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Weekly numbers for the Papyrus Dev private beta, from DATABASE_URL.
 
-Counts only: no emails, notes or keys are printed.
+Counts only: no emails, notes or keys are printed. The billing period is
+read in UTC, as `period_for` does.
 """
 
 from __future__ import annotations
@@ -19,7 +20,8 @@ QUERIES = [
     (
         "pages this month",
         "select coalesce(sum(pages), 0) from usage_periods "
-        "where period_start <= current_date and current_date < period_end",
+        "where period_start <= (now() at time zone 'utc')::date "
+        "and (now() at time zone 'utc')::date < period_end",
     ),
     ("open access requests", "select count(*) from access_requests"),
 ]
