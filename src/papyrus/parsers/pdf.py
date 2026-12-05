@@ -135,7 +135,7 @@ class PDFParser(BaseParser):
                         )
                     )
 
-            if empty_pages and empty_pages >= max(1, pages // 2):
+            if not options.ocr and empty_pages and empty_pages >= max(1, pages // 2):
                 doc.warn(
                     f"{empty_pages} of {pages} pages had no extractable text — "
                     "this looks like a scanned PDF. Re-run with OCR enabled "

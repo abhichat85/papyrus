@@ -210,4 +210,14 @@ def test_ocr_is_opt_in_and_degrades_to_a_warning(session):
     assert "ocr=true" in default  # the scanned-PDF warning names the MCP route
     asked = session.call("convert_document", path=scan, ocr=True)
     assert "Papyrus notes" in asked
-    assert "ocr" in asked.lower()
+    assert "Re-run with OCR" not in asked  # already asked: no hint to ask again
+    try:
+        import shutil
+
+        import pytesseract  # noqa: F401
+
+        if shutil.which("tesseract"):
+            pytest.skip("Tesseract is installed; the missing-OCR warning cannot show")
+    except ImportError:
+        pass
+    assert "OCR requested" in asked  # fails if the `ocr` argument is ignored

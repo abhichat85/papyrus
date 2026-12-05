@@ -9,6 +9,8 @@ plain rendering instead of guessing.
 
 from __future__ import annotations
 
+from decimal import ROUND_HALF_UP, Decimal
+
 _LITERAL_CHARS = set("$-+() €£¥₹")
 _DIGIT_CHARS = set("#0,.")
 
@@ -97,7 +99,8 @@ def format_number(value: float, fmt: str) -> str | None:
     prefix, pattern, suffix = parsed
     integer, _, decimal = pattern.partition(".")
     decimals = len(decimal)
-    magnitude = abs(value)
+    # Excel rounds half away from zero on the decimal value, not the binary one.
+    magnitude = Decimal(repr(abs(value))).quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP)
     text = f"{magnitude:,.{decimals}f}" if "," in integer else f"{magnitude:.{decimals}f}"
     whole, dot, frac = text.partition(".")
     minimum = integer.count("0")
