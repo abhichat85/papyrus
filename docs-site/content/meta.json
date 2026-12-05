@@ -1,0 +1,29 @@
+{
+  "title": "Papyrus docs",
+  "pages": [
+    "---Get started---",
+    "quickstart",
+    "---Papyrus Core---",
+    "cli",
+    "python",
+    "mcp",
+    "http-api",
+    "docker",
+    "IR",
+    "---Papyrus Dev---",
+    "dev",
+    "---Papyrus Cloud---",
+    "cloud",
+    "---Guides---",
+    "...guides",
+    "---Reference---",
+    "errors",
+    "[IR schema](/ir.schema.json)",
+    "formats",
+    "security",
+    "ARCHITECTURE",
+    "[Changelog](https://github.com/abhichat85/papyrus/blob/main/CHANGELOG.md)",
+    "---Integrations---",
+    "integrations"
+  ]
+}

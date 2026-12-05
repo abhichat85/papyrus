@@ -7,7 +7,8 @@
 export const SITE_URL = (process.env.SITE_URL ?? "https://papyrus-web.vercel.app").replace(/\/$/, "");
 
 export const GITHUB = "https://github.com/abhichat85/papyrus";
-export const DOCS_URL = `${GITHUB}#readme`;
+/** The docs site once it is deployed (NEXT_PUBLIC_DOCS_URL); the README until then. */
+export const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL ?? `${GITHUB}#readme`;
 export const BENCHMARK_URL = "/benchmark";
 export const LICENSE_URL = `${GITHUB}/blob/main/LICENSE`;
 export const ISSUES_URL = `${GITHUB}/issues`;

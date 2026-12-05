@@ -158,6 +158,48 @@ jobs:
         env:
           PAPYRUS_API_URL: http://127.0.0.1:8787
 
+  docs-site:
+    name: Docs site
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs-site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - run: npm ci
+      - run: npx vitest run
+      # fumadocs-mdx writes .source/, which tsc needs; next build does the same.
+      - run: npx fumadocs-mdx && npx tsc --noEmit
+      # SITE_URL makes the sitemap, canonicals and llms.txt point at this
+      # server, so every internal link is checked here, not on production.
+      - run: npm run build
+        env:
+          SITE_URL: http://127.0.0.1:3493
+      - name: Start the docs site
+        run: |
+          nohup npx next start -p 3493 > "$RUNNER_TEMP/docs.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -fs -o /dev/null http://127.0.0.1:3493/quickstart && break
+            sleep 1
+          done
+          curl -fsS -o /dev/null http://127.0.0.1:3493/quickstart || { cat "$RUNNER_TEMP/docs.log"; echo "the docs site never came up"; exit 1; }
+      - name: Pages to crawl (every sitemap entry, plus llms.txt)
+        id: pages
+        run: |
+          urls=$(curl -fsS http://127.0.0.1:3493/sitemap.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' | tr '\n' ' ')
+          echo "urls=$urls http://127.0.0.1:3493/llms.txt" >> "$GITHUB_OUTPUT"
+      - name: Internal links (any broken one fails the job)
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --include '^http://127\.0\.0\.1:3493' --include-fragments ${{ steps.pages.outputs.urls }}
+          output: lychee/docs-internal.md
+          fail: true
+
   e2e:
     name: Web e2e (Chromium, WebKit iPhone 13)
     runs-on: ubuntu-latest
