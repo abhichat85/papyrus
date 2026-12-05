@@ -413,6 +413,8 @@ def build(
                 "commit": run.get("commit"),
                 "time_limit_s": run.get("time_limit_s"),
                 "load_error": run.get("load_error"),
+                "load_error_where": run.get("load_error_where"),
+                "load_error_harness": bool(run.get("load_error_harness")),
             }
         info[tool]["label"] = _label(tool, info[tool])
 
@@ -475,6 +477,9 @@ def _entry(tool: str, run: dict | None, folder: Path | None, path: Path, truth: 
         "ok": bool(record["ok"]),
         "seconds": record["seconds"],
         "error": record["error"],
+        "where": record.get("where"),
+        "harness": bool(record.get("harness")),
+        "trace": record.get("trace"),
     }
     if entry["ok"] and not fuzz:
         md_path = folder / f"{path.name}.md"
@@ -553,6 +558,13 @@ def render(data: dict, details_link: str | None = None, json_link: str | None = 
         "",
     ]
     lines += head
+    harness = _harness_failures(tools, info, real)
+    if harness:
+        lines += [
+            f"**WARNING: {harness} failure{'s' if harness != 1 else ''} raised inside the benchmark "
+            "harness, not the tool; see Failures.**",
+            "",
+        ]
 
     # Summary.
     lines.append("| | " + " | ".join(info[t]["label"] for t in tools) + " |")
@@ -785,6 +797,23 @@ def _speed(tools: list[str], info: dict, subset: list[dict]) -> list[str]:
     return lines
 
 
+def _where(where: str | None, harness: bool | None) -> str:
+    """Where a failure was raised, flagged when it was the harness."""
+    if not where:
+        return ""
+    return f" (raised at `{_cell_text(where)}`{', in the harness, not the tool' if harness else ''})"
+
+
+def _harness_failures(tools: list[str], info: dict, real: list[dict]) -> int:
+    """How many failures were raised in bench/convert_all.py itself."""
+    total = 0
+    for t in tools:
+        if info[t].get("load_error_harness"):
+            total += 1
+        total += sum(bool(d["tools"][t].get("harness")) for d in real if not d["tools"][t]["ok"])
+    return total
+
+
 def _failures(tools: list[str], info: dict, real: list[dict], missing: list[str]) -> list[str]:
     lines = [
         "## Failures and timeouts",
@@ -805,20 +834,24 @@ def _failures(tools: list[str], info: dict, real: list[dict], missing: list[str]
         failed = [d for d in took if not d["tools"][t]["ok"]]
         if info[t].get("load_error"):
             lines.append(
-                f"- **{label}** failed to load: `{_cell_text(info[t]['load_error'])}` — "
+                f"- **{label}** failed to load: `{_cell_text(info[t]['load_error'])}`"
+                f"{_where(info[t].get('load_error_where'), info[t].get('load_error_harness'))} — "
                 f"{len(failed)} of {len(took)} documents not converted."
             )
             continue
         if not failed:
             lines.append(f"- **{label}**: none.")
             continue
-        groups: dict[str, list[str]] = {}
+        groups: dict[tuple, list[str]] = {}
         for d in failed:
-            groups.setdefault(d["tools"][t]["error"] or "failed", []).append(d["name"])
-        for error, names in groups.items():
+            e = d["tools"][t]
+            key = (e["error"] or "failed", e.get("where"), bool(e.get("harness")))
+            groups.setdefault(key, []).append(d["name"])
+        for (error, where, harness), names in groups.items():
             shown = ", ".join(names[:8]) + (f" and {len(names) - 8} more" if len(names) > 8 else "")
             lines.append(
-                f"- **{label}**: `{_cell_text(error)}` — {len(names)} of {len(took)} documents: {shown}"
+                f"- **{label}**: `{_cell_text(error)}`{_where(where, harness)} — "
+                f"{len(names)} of {len(took)} documents: {shown}"
             )
     if missing:
         lines.append(f"- Not downloaded, so in no tool's run: {', '.join(missing)}")

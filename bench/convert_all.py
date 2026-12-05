@@ -206,6 +206,26 @@ def _describe(exc: BaseException) -> str:
     return f"{type(exc).__name__}: {str(exc)[:200]}"
 
 
+def _origin(exc: BaseException) -> dict:
+    """Where an exception was raised, so a harness bug is never published as a tool failure.
+
+    `where` is the innermost frame (`dir/file.py:line in func`); `harness` is True
+    when that frame is in this file; `trace` is the last three frames.
+    """
+    frames = traceback.extract_tb(exc.__traceback__)
+    if not frames:
+        return {"where": None, "harness": False, "trace": ""}
+    last = frames[-1]
+    parts = Path(last.filename).parts
+    where = f"{'/'.join(parts[-2:])}:{last.lineno} in {last.name}"
+    trace = " <- ".join(f"{Path(f.filename).name}:{f.lineno} in {f.name}" for f in reversed(frames[-3:]))
+    return {
+        "where": where,
+        "harness": Path(last.filename).name == Path(__file__).name,
+        "trace": trace[:600],
+    }
+
+
 # ── the worker process ───────────────────────────────────────────────
 
 
@@ -223,7 +243,7 @@ def _worker(tool: str, conn, out: str) -> None:
         return
     except (Exception, SystemExit) as exc:
         signal.alarm(0)
-        conn.send(("load_error", _describe(exc), traceback.format_exc()))
+        conn.send(("load_error", _describe(exc), traceback.format_exc(), _origin(exc)))
         return
     conn.send(("loaded", None, None))
     while True:
@@ -301,22 +321,22 @@ class Worker:
             self.conn.close()
 
 
-def start(tool: str, out: Path) -> tuple[Worker | None, str | None]:
-    """A loaded worker, or None and why it isn't one."""
+def start(tool: str, out: Path) -> tuple[Worker | None, str | None, dict | None]:
+    """A loaded worker, or None and why it isn't one (and, for an exception, where it was raised)."""
     worker = Worker(tool, out)
     status, message = worker.wait(LOAD_LIMIT_S + GRACE_S)
     if status == "ok" and message[0] == "loaded":
-        return worker, None
+        return worker, None, None
     if status == "ok":
-        _, error, trace = message
+        _, error, trace = message[:3]
         if trace:
             (out / "load.error.txt").write_text(trace)
         worker.stop()
-        return None, error
+        return None, error, (message[3] if len(message) > 3 else None)
     if status == "timeout":
         worker.kill()
-        return None, f"load timed out: worker killed after {LOAD_LIMIT_S + GRACE_S}s"
-    return None, f"worker exited with code {message} while loading"
+        return None, f"load timed out: worker killed after {LOAD_LIMIT_S + GRACE_S}s", None
+    return None, f"worker exited with code {message} while loading", None
 
 
 def convert_in(worker: Worker, path: Path) -> tuple[dict, bool]:
@@ -371,7 +391,11 @@ def main() -> int:
 
     with contextlib.suppress(Exception):
         state["version"] = _version(tool)
-    worker, state["load_error"] = start(tool, out) if taken else (None, None)
+    worker, state["load_error"], load_origin = start(tool, out) if taken else (None, None, None)
+    if load_origin:
+        state["load_error_where"] = load_origin["where"]
+        state["load_error_harness"] = load_origin["harness"]
+        state["load_error_trace"] = load_origin["trace"]
     if state["load_error"]:
         print(f"{tool} failed to load: {state['load_error']}", flush=True)
     save()
@@ -381,7 +405,7 @@ def main() -> int:
     def restart() -> None:
         nonlocal worker, restart_error
         state["restarts"] += 1
-        worker, restart_error = start(tool, out)
+        worker, restart_error, _ = start(tool, out)
 
     try:
         if worker is not None:
@@ -445,6 +469,7 @@ def _convert(run: Callable[[Path], str], path: Path, out: Path, record: dict) ->
     except (Exception, SystemExit) as exc:
         record["seconds"] = round(time.perf_counter() - start_time, 3)
         record["error"] = _describe(exc)
+        record.update(_origin(exc))
         (out / f"{path.name}.error.txt").write_text(traceback.format_exc())
     finally:
         signal.alarm(0)
