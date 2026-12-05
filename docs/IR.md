@@ -51,7 +51,7 @@ against it, so the schema and the engine can't drift apart.
 | `schema_version` | string | The IR version, `"1.0"` |
 | `title` | string or null | From the format's own metadata, else the file name |
 | `source` | SourceInfo | Where the bytes came from (below) |
-| `metadata` | object | Format-specific facts: `pages`, `slides`, `sheets`, `author`, ... |
+| `metadata` | object | Format-specific facts: `pages`, `slides`, `sheets`, `author`, ... `truncated` is `true` when a page or slide limit stopped a PDF, deck or archive member early |
 | `blocks` | Block[] | The content, in reading order |
 | `assets` | Asset[] | Extracted binaries (the bytes are not in the JSON) |
 | `warnings` | string[] | Anything degraded, skipped or truncated |
