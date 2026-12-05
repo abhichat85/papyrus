@@ -82,8 +82,10 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:5432/postgres" -c "create database papyrus_ci"
           DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/papyrus_ci python scripts/migrate.py
+      # test_hosted_off.py here too: only with psycopg installed does its
+      # "no database driver imported" assertion mean anything.
       - name: Test
-        run: pytest -q tests/hosted
+        run: pytest -q tests/hosted tests/test_hosted_off.py
       # The site's Papyrus Dev data layer and dashboard, against this job's
       # Postgres: Neon's driver reaches it through web/e2e/fixtures/db-proxy.ts.
       - uses: actions/setup-node@v4
