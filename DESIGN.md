@@ -279,7 +279,7 @@ A **product hero** is two columns: the claim, lede and one action in a column of
 
 Content groups use ruled grids, not boxes: jobs, FAQ and pricing questions in two columns (one below 720–960px), comparison sheets side by side, code cards in two columns, the pipeline in five columns that becomes a ruled list below 1060px, the command panel as a ruled list of ways in (0.9fr) beside the terminal card (1.4fr), stacked below 960px. The hosting table collapses into labelled rows below 600px.
 
-The sticky nav is 64px tall with an ink rule beneath. It always carries the wordmark, the Products menu, Pricing and the "Convert a file" action, including on phones; Docs, Benchmark and the GitHub label drop below 640px and Tools below 560px.
+The sticky nav is 64px tall with an ink rule beneath. It always carries the wordmark, the Products menu, Pricing and the "Convert a file" action, including on phones; Docs, Benchmark and the GitHub label drop below 640px, and Tools and "Sign in" (Papyrus Dev, a plain link to /dashboard between GitHub and the action) below 560px.
 
 The footer is six columns (brand at 1.3fr, then Products, Developers, Resources, Legal, Tools). From 961 to 1180px the brand takes its own row above the five link columns; below 960px it becomes two columns with the brand on its own row.
 

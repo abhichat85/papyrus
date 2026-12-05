@@ -2,17 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import CommandPanel, { type Step } from "@/components/CommandPanel";
 import Frame from "@/components/Frame";
-import Ico from "@/components/Ico";
+import Ico, { type IconName } from "@/components/Ico";
 import HostingTable from "@/components/HostingTable";
 import ProductHero from "@/components/ProductHero";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
+import { FREE_LIMITS } from "@/lib/plans";
 import { DEV_ACCESS_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Papyrus Dev — the document-to-Markdown API",
   description:
-    "Send a file, get Markdown, chunks and the document structure back. The Papyrus engine as a hosted API. Invite-only beta.",
+    "Send a file, get Markdown, chunks and the document structure back. The Papyrus engine as a hosted API. Private beta: request access.",
 };
 
 const CALLS: Step[] = [
@@ -20,9 +21,9 @@ const CALLS: Step[] = [
     id: "curl",
     name: "curl",
     line: "One request from any terminal or script.",
-    command: `curl -H "Authorization: Bearer $PAPYRUS_KEY" -F file=@report.pdf "$PAPYRUS_API/v1/convert"`,
-    shows: `$ curl -H "Authorization: Bearer $PAPYRUS_KEY" \\
-       -F file=@report.pdf "$PAPYRUS_API/v1/convert"
+    command: `curl -H "Authorization: Bearer $PAPYRUS_DEV_KEY" -F file=@report.pdf "$PAPYRUS_DEV_URL/v1/convert"`,
+    shows: `$ curl -H "Authorization: Bearer $PAPYRUS_DEV_KEY" \\
+       -F file=@report.pdf "$PAPYRUS_DEV_URL/v1/convert"
 
 {
   "markdown": "# Annual Report 2025\\n\\n## Executive Summary…",
@@ -38,18 +39,18 @@ const CALLS: Step[] = [
     line: "No Python needed: call it from Node, Deno or the edge.",
     command: `const form = new FormData();
 form.append("file", file);
-const res = await fetch(\`\${process.env.PAPYRUS_API}/v1/convert\`, {
+const res = await fetch(\`\${process.env.PAPYRUS_DEV_URL}/v1/convert\`, {
   method: "POST",
-  headers: { Authorization: \`Bearer \${process.env.PAPYRUS_KEY}\` },
+  headers: { Authorization: \`Bearer \${process.env.PAPYRUS_DEV_KEY}\` },
   body: form,
 });
 const { markdown } = await res.json();`,
     shows: `const form = new FormData();
 form.append("file", file);
 
-const res = await fetch(\`\${process.env.PAPYRUS_API}/v1/convert\`, {
+const res = await fetch(\`\${process.env.PAPYRUS_DEV_URL}/v1/convert\`, {
   method: "POST",
-  headers: { Authorization: \`Bearer \${process.env.PAPYRUS_KEY}\` },
+  headers: { Authorization: \`Bearer \${process.env.PAPYRUS_DEV_KEY}\` },
   body: form,
 });
 
@@ -59,8 +60,8 @@ const { markdown } = await res.json();`,
     id: "chunks",
     name: "Chunks for RAG",
     line: "Pieces ready to embed, each with its heading and page.",
-    command: `curl -H "Authorization: Bearer $PAPYRUS_KEY" -F file=@report.pdf "$PAPYRUS_API/v1/chunk"`,
-    shows: `$ curl … -F file=@report.pdf "$PAPYRUS_API/v1/chunk"
+    command: `curl -H "Authorization: Bearer $PAPYRUS_DEV_KEY" -F file=@report.pdf "$PAPYRUS_DEV_URL/v1/chunk"`,
+    shows: `$ curl … -F file=@report.pdf "$PAPYRUS_DEV_URL/v1/chunk"
 
 {
   "chunk_count": 38,
@@ -76,6 +77,14 @@ const { markdown } = await res.json();`,
 }`,
   },
 ];
+
+const LIMIT_ICONS: Record<string, IconName> = {
+  "Pages a month": "pages",
+  "File size": "size",
+  "Pages per document": "formats",
+  Requests: "status",
+  "Active keys": "key",
+};
 
 export default function DevPage() {
   return (
@@ -94,15 +103,15 @@ export default function DevPage() {
           action={
             <>
               <div className="phero-row">
-                <a className="btn btn--large" href={DEV_ACCESS_URL} id="access">
+                <Link className="btn btn--large" href={DEV_ACCESS_URL} id="access">
                   <Ico name="key" />
                   Request beta access
-                </a>
+                </Link>
                 <Link className="text-link" href="/core">
                   Or run it yourself, free
                 </Link>
               </div>
-              <p className="phero-fine">Invite-only while we open it up. The engine is the same open source as Papyrus Core.</p>
+              <p className="phero-fine">Private beta: sign in with GitHub to request access. The engine is the same open source as Papyrus Core.</p>
             </>
           }
           floors={[
@@ -124,7 +133,7 @@ export default function DevPage() {
           rail="First call"
           icon="curl"
           title="Send a file. Read the answer."
-          lede="Set PAPYRUS_API and PAPYRUS_KEY from your beta invite. The API is the same one you can run yourself with Papyrus Core."
+          lede="Set PAPYRUS_DEV_URL to the address in your beta invite and PAPYRUS_DEV_KEY to a key from your dashboard. The API is the same one you can run yourself with Papyrus Core."
         >
           <CommandPanel steps={CALLS} label="Ways to call Papyrus Dev" />
         </Frame>
@@ -134,14 +143,16 @@ export default function DevPage() {
           rail="The beta"
           icon="beta"
           title="What the beta gives you."
-          lede="The Free plan we're starting the beta with. Paid plans with more pages come after it."
+          lede="The Free plan we're starting the beta with. Paid plans with more pages are coming."
         >
           <table className="ledger ledger--wide">
             <tbody>
-              <tr><th scope="row"><span className="with-ico"><Ico name="pages" />Pages a month</span></th><td>1,000</td></tr>
-              <tr><th scope="row"><span className="with-ico"><Ico name="size" />File size</span></th><td>10 MB</td></tr>
-              <tr><th scope="row"><span className="with-ico"><Ico name="formats" />Pages per document</span></th><td>50</td></tr>
-              <tr><th scope="row"><span className="with-ico"><Ico name="status" />Requests</span></th><td>10 a minute</td></tr>
+              {FREE_LIMITS.map(([label, figure]) => (
+                <tr key={label}>
+                  <th scope="row"><span className="with-ico"><Ico name={LIMIT_ICONS[label] ?? "check"} />{label}</span></th>
+                  <td>{figure}</td>
+                </tr>
+              ))}
               <tr><th scope="row"><span className="with-ico"><Ico name="privacy" />Your files</span></th><td>converted in memory, never stored</td></tr>
               <tr><th scope="row"><span className="with-ico"><Ico name="key" />Every response</span></th><td>a request ID, and the pages it counted</td></tr>
             </tbody>

@@ -1,7 +1,10 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
-import { EVENTS, EVENT_NAMES, analyticsEvent, analyticsUrl, durationBand, formatFromName, sizeBucket } from "./analytics";
+import { describe, expect, it, vi } from "vitest";
+import { EVENTS, EVENT_NAMES, analyticsEvent, analyticsUrl, durationBand, formatFromName, sizeBucket, trackServer } from "./analytics";
+
+const serverTrack = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@vercel/analytics/server", () => ({ track: serverTrack }));
 import { PRIVACY_SECTIONS } from "./privacy";
 
 describe("EVENTS", () => {
@@ -52,6 +55,10 @@ describe("analyticsUrl", () => {
   it("reduces a share link to /s/[token]", () => {
     expect(analyticsUrl(`${site}/s/H4sIAAAAAAAAA3WOwQrCMBBEf2XZsxdF`)).toBe(`${site}/s/[token]`);
     expect(analyticsUrl(`${site}/s/abc?x=1#y`)).toBe(`${site}/s/[token]`);
+  });
+
+  it.each(["/signin", "/dashboard"])("keeps the Papyrus Dev page %s as it is", (path) => {
+    expect(analyticsUrl(`${site}${path}?error=AccessDenied`)).toBe(`${site}${path}`);
   });
 
   it("drops query strings and fragments", () => {
@@ -142,7 +149,7 @@ describe("track() call sites", () => {
     let calls = 0;
     for (const file of files) {
       const text = readFileSync(file, "utf8");
-      for (const match of text.matchAll(/\btrack\(\s*"([a-z_]+)"\s*,\s*\{([^}]*)\}/g)) {
+      for (const match of text.matchAll(/\btrack(?:Server)?\(\s*"([a-z_]+)"\s*,\s*\{([^}]*)\}/g)) {
         calls += 1;
         const keys = [...match[2].matchAll(/(?:^|,)\s*([A-Za-z_]+)\s*(?::|(?=,|$))/g)].map((m) => m[1]);
         for (const key of keys) {
@@ -157,10 +164,28 @@ describe("track() call sites", () => {
   it("only name sponsors on sponsor_clicked", () => {
     for (const file of files) {
       const text = readFileSync(file, "utf8");
-      for (const match of text.matchAll(/\btrack\(\s*"([a-z_]+)"\s*,\s*\{([^}]*)\}/g)) {
+      for (const match of text.matchAll(/\btrack(?:Server)?\(\s*"([a-z_]+)"\s*,\s*\{([^}]*)\}/g)) {
         if (match[1] !== "sponsor_clicked") expect(match[2]).not.toMatch(/sponsor/);
       }
     }
+  });
+});
+
+describe("trackServer", () => {
+  it("sends the event with @vercel/analytics/server", async () => {
+    serverTrack.mockClear();
+    await trackServer("api_key_created", { plan: "free" });
+    expect(serverTrack).toHaveBeenCalledWith("api_key_created", { plan: "free" });
+  });
+
+  it("never throws, even when Vercel's track does", async () => {
+    serverTrack.mockRejectedValueOnce(new Error("network down"));
+    await expect(trackServer("api_key_created", { plan: "free" })).resolves.toBeUndefined();
+  });
+
+  it("is what the dashboard sends api_key_created with, carrying only the plan", () => {
+    const actions = readFileSync(new URL("../app/dashboard/actions.ts", import.meta.url), "utf8");
+    expect(actions).toMatch(/trackServer\("api_key_created", \{ plan: [^,}]+ \}\)/);
   });
 });
 

@@ -10,10 +10,12 @@ import { analyticsEvent, viewedPage } from "@/lib/analytics";
 /** What the docs folder holds, worked out here independently of lib/content. */
 function expectedFiles(): string[] {
   const top = readdirSync(DOCS_DIR).filter((f) => f.endsWith(".md"));
-  const guides = readdirSync(path.join(DOCS_DIR, "guides"))
-    .filter((f) => f.endsWith(".md"))
-    .map((f) => `guides/${f}`);
-  return [...top, ...guides].filter((f) => !["privacy-evidence.md", "MCP-LISTINGS.md"].includes(f)).sort();
+  const nested = ["guides", "dev"].flatMap((folder) =>
+    readdirSync(path.join(DOCS_DIR, folder))
+      .filter((f) => f.endsWith(".md"))
+      .map((f) => `${folder}/${f}`),
+  );
+  return [...top, ...nested].filter((f) => !["privacy-evidence.md", "MCP-LISTINGS.md"].includes(f)).sort();
 }
 
 /** The loader as the app builds it, with each page's title read from its H1. */
@@ -69,6 +71,20 @@ describe("source", () => {
     }
     expect(sections["Papyrus Core"]).toContain("/output");
     expect(sections["Guides"]).toContain("/integrations");
+    expect(sections["Papyrus Dev"]).toContain("/dev");
+  });
+
+  it("lists the Papyrus Dev keys, limits and API reference under Papyrus Dev", () => {
+    // docs/dev.md and the docs/dev/ folder share a name; meta.json names the
+    // page as "dev.md" so it is not taken for the folder.
+    const tree = source.getPageTree();
+    let current = "";
+    const dev: string[] = [];
+    for (const node of tree.children) {
+      if (node.type === "separator") current = String(node.name);
+      else if (current === "Papyrus Dev") dev.push(node.type === "page" ? node.url : `folder:${String(node.name)}`);
+    }
+    expect(dev).toEqual(["/dev", "/dev/keys", "/dev/limits", "/dev/api-reference"]);
   });
 
   it("puts every page in the sidebar exactly once, in the spec's sections", () => {
@@ -120,6 +136,9 @@ describe("links", () => {
     expect(resolveDocHref("guides/ci.md", "../http-api.md")).toBe("/http-api");
     expect(resolveDocHref("integrations.md", "guides/rag-langchain.md")).toBe("/guides/rag-langchain");
     expect(resolveDocHref("python.md", "errors.md#codes")).toBe("/errors#codes");
+    expect(resolveDocHref("dev/limits.md", "keys.md")).toBe("/dev/keys");
+    expect(resolveDocHref("dev/api-reference.md", "../errors.md")).toBe("/errors");
+    expect(resolveDocHref("dev.md", "dev/keys.md")).toBe("/dev/keys");
   });
 
   it("serves the IR schema from the docs site", () => {

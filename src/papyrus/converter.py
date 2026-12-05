@@ -73,6 +73,9 @@ class ConversionResult:
     # True when the time budget (Limits.max_seconds) cut a PDF or an archive
     # short. The output is still well formed and a warning says how far it got.
     stopped_early: bool = False
+    # True when a page or slide limit (not the time budget) stopped a PDF or a
+    # deck early, anywhere in the document, archive members included.
+    truncated: bool = False
 
     # ── convenience ──────────────────────────────────────────────
     @property
@@ -124,6 +127,7 @@ class ConversionResult:
             "word_count": words,
             "block_count": blocks,
             "outputs": list(outputs or []),
+            "truncated": self.truncated,
         }
 
     def write(self, out_dir: str | Path, stem: str | None = None) -> dict[str, Path]:
@@ -214,6 +218,7 @@ class Converter:
             converted_at=converted_at,
             options=options,
             stopped_early=stopped_early,
+            truncated=bool(document.metadata.get("truncated")),
         )
 
     def convert(self, path: str | Path, options: ConvertOptions | None = None) -> ConversionResult:

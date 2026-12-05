@@ -85,6 +85,7 @@ class ArchiveParser(BaseParser):
 
             registry = default_registry()
             converted = 0
+            truncated = False
             # Per-document counts, flattened through nested archives, so the
             # archive's pages and billable pages add up across every level.
             counts: list[dict[str, Any]] = []
@@ -132,6 +133,8 @@ class ArchiveParser(BaseParser):
                     _DEPTH.reset(token)
 
                 converted += 1
+                if child.metadata.get("truncated"):
+                    truncated = True
                 counts.extend(_member_counts(child, name))
                 doc.extend(_demote(child, name, by=2))
                 for warning in child.warnings:
@@ -139,6 +142,8 @@ class ArchiveParser(BaseParser):
                 doc.assets.extend(_rename_assets(child.assets, len(doc.assets)))
 
             doc.metadata["converted"] = converted
+            if truncated:
+                doc.metadata["truncated"] = True
             doc.metadata["pages"] = sum(c["pages"] or 0 for c in counts)
             doc.metadata["slides"] = sum(c["slides"] or 0 for c in counts)
             doc.metadata["member_counts"] = counts

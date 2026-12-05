@@ -410,6 +410,7 @@ class PptxParser(BaseParser):
         if len(slides) > limit:
             doc.warn(f"Presentation has {len(slides)} slides; stopped at {limit}.")
             slides = slides[:limit]
+            doc.metadata["truncated"] = True
         doc.metadata["slides"] = len(slides)
 
         for index, slide in enumerate(slides, 1):

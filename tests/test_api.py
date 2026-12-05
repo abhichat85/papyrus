@@ -168,6 +168,13 @@ def test_compare_returns_both_sides_and_the_delta(client, fixtures):
     assert body["headline"].startswith("Recovered ")
 
 
+def test_pages_header_without_hosting_is_as_before_stage_3b(client, fixtures):
+    # /v1/convert and /v1/chunk always sent it; /v1/compare sends it only on Papyrus Dev.
+    for path in ("/v1/convert", "/v1/chunk"):
+        assert client.post(path, files=_upload(fixtures, "sample.docx")).headers["x-papyrus-pages"].isdigit()
+    assert "x-papyrus-pages" not in client.post("/v1/compare", files=_upload(fixtures, "sample.docx")).headers
+
+
 def test_compare_works_for_every_demo_sample(client, fixtures):
     for name in ("sample.pdf", "sample.pptx", "sample.xlsx", "sample.csv"):
         body = client.post("/v1/compare", files=_upload(fixtures, name)).json()

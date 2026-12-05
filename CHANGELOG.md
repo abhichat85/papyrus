@@ -67,9 +67,38 @@ follows [Semantic Versioning](https://semver.org/).
 - A restructured README in which every command shown is checked in CI.
 - A wheel and source distribution that are ready for PyPI; CI builds both and
   smoke-tests the wheel.
+- Papyrus Dev private beta (request access; the Free plan is the only plan):
+  - `ConversionResult.truncated`, `summary()["truncated"]` and `metadata.truncated` in the IR,
+    set when a page or slide limit stops a document.
+  - An optional hosted layer, installed with the `hosted` extra
+    (`pip install "papyrus-engine[hosted]"`, which adds psycopg) and switched on only by
+    `PAPYRUS_HOSTED=1`; with it off the engine imports no database driver and writes nothing.
+    It adds `pap_live_` API keys and a gate on `/v1`: key, rate (10 requests a minute),
+    monthly quota (1,000 billable pages), 10 MB file size, an upload deadline, and three Free
+    conversions at once (a request finding none free gets `429 busy`).
+  - Billable-page billing, reported in `X-Papyrus-Pages`. Usage is recorded before the response
+    (waiting at most 2 s) as numbers and codes only, and kept 90 days. Documents over 50 pages are refused with
+    `413 too_many_pages` before converting; a conversion cut short by the page limit (`413`) or
+    the time budget (`504`) is billed 0. `/v1/formats` reports the plan's file limit when hosted.
+  - A Postgres schema with `scripts/migrate.py`; founder scripts `scripts/invite.py`,
+    `scripts/dev_stats.py` and `scripts/smoke_api.sh`; `deploy/cloudrun-api.sh` and
+    `deploy/DEV-BETA.md`.
+  - Site: GitHub sign-in (`/signin`) and a `/dashboard` with usage, keys (shown once, revocable),
+    recent calls, access requests and account deletion; a Sign in link on phones; `/dev` leads to
+    "Request access"; `/pricing` shows the Dev figures from the plan. The privacy page describes
+    Papyrus Dev accounts.
+- Papyrus Dev documentation: getting access and keys (`docs/dev/keys.md`), the
+  Free plan's limits and how pages are counted (`docs/dev/limits.md`), and an
+  API reference rendered from the API's OpenAPI document
+  (`docs/dev/api-reference.md`, checked in CI). The examples read the address
+  and key from `$PAPYRUS_DEV_URL` and `$PAPYRUS_DEV_KEY` and run in CI against
+  the hosted gate on an in-memory store.
 
 ### Changed
 
+- `docs/errors.md` is corrected to the codes the API returns, including the hosted ones
+  (`unauthorized`, `key_revoked`, `rate_limited`, `quota_exceeded`, `file_too_large`,
+  `too_many_pages`, `busy`, `timeout`).
 - **HTTP error bodies.** Every non-2xx response now has the shape
   `{"error", "code", "detail", "request_id"}`. For the existing 4xx paths the
   human-readable message moved from `detail` to `error`; `detail` is now `null`

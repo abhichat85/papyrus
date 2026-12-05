@@ -75,6 +75,7 @@ class PDFParser(BaseParser):
             pages = min(total, limits.max_pdf_pages)
             if pages < total:
                 doc.warn(f"PDF has {total} pages; stopped at {pages}.")
+                doc.metadata["truncated"] = True
             doc.metadata["pages"] = pages
 
             outline = _outline_index(pdf)

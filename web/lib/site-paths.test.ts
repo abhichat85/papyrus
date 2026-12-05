@@ -10,7 +10,7 @@ describe("SITE_PATHS", () => {
       expect(owns(path)).toBe(true);
     },
   );
-  it.each(["core", "cloud", "dev", "pricing", "tools", "tools/merge-pdf", "api/convert", "s/abc"])(
+  it.each(["core", "cloud", "dev", "pricing", "tools", "tools/merge-pdf", "api/convert", "s/abc", "signin", "dashboard", "api/auth/callback/github"])(
     "still leaves /%s alone",
     (path) => {
       expect(owns(path)).toBe(true);
@@ -30,5 +30,7 @@ describe("SITE_PATHS", () => {
     expect(owns("privacy.example.com/a.pdf")).toBe(false);
     expect(owns("convert.io/x")).toBe(false);
     expect(owns("formats.example.com/a.pdf")).toBe(false);
+    expect(owns("signin.example.com/a.pdf")).toBe(false);
+    expect(owns("dashboard.example.com/a.pdf")).toBe(false);
   });
 });

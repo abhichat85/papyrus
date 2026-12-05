@@ -60,6 +60,11 @@ export default async function SiteNav({ current }: { current?: Current }) {
             <span className="optional">GitHub</span>
             {count ? <span className="gh-count">{compact(count)}</span> : null}
           </a>
+          {/* Papyrus Dev's sign-in; /dashboard sends a visitor without a session to /signin. */}
+          <Link className="nav-signin" href="/dashboard">
+            <Ico name="signIn" />
+            Sign in
+          </Link>
           <Link className="btn btn--small nav-convert" href={CONVERT_HREF} aria-current={mark("convert")}>
             <Ico name="upload" />
             <span className="nav-convert-long">Convert a file</span>
