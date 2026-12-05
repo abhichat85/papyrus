@@ -15,12 +15,13 @@ from doc_helpers import bash_block_commands, fenced
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-PAGES = sorted([*DOCS.glob("*.md"), *(DOCS / "guides").glob("*.md")])
+PAGES = sorted([*DOCS.glob("*.md"), *(DOCS / "guides").glob("*.md"), *(DOCS / "dev").glob("*.md")])
+DEV_PAGES = [DOCS / "dev.md", *sorted((DOCS / "dev").glob("*.md"))]
 
 EXPECTED = [
     "quickstart", "cli", "python", "http-api", "mcp", "docker", "formats", "security",
     "cloud", "dev", "integrations", "output", "guides/rag-langchain", "guides/rag-llamaindex",
-    "guides/mcp-claude-code", "guides/ci",
+    "guides/mcp-claude-code", "guides/ci", "dev/keys", "dev/limits", "dev/api-reference",
 ]  # fmt: skip
 
 FORBIDDEN = ["pip install papyrus ", "--output ", "run.app"]
@@ -112,6 +113,7 @@ def test_ci_runs_the_docs_checks():
         "scripts/doc_commands.sh",
         "scripts/render_cli_docs.py --check",
         "scripts/render_formats_table.py --check",
+        "scripts/render_api_reference.py --check",
     ):
         assert needle in ci
 
@@ -144,8 +146,78 @@ def test_mcp_page_covers_each_host_with_a_pending_test_line():
 def test_dev_page_has_no_base_url():
     text = (DOCS / "dev.md").read_text()
     assert "private beta" in text and "request access" in text
-    urls = re.findall(r"https?://[^\s)>`\"]+", text)
-    assert all(u.startswith(("https://github.com", "http://localhost")) for u in urls), urls
+    for page in DEV_PAGES:
+        urls = re.findall(r"https?://[^\s)>`\"]+", page.read_text())
+        assert all(u.startswith(("https://github.com", "http://localhost")) for u in urls), (page.name, urls)
+
+
+def test_dev_examples_read_the_address_and_key_from_the_environment():
+    for page in DEV_PAGES[1:]:
+        text = page.read_text()
+        if page.name == "api-reference.md":
+            continue
+        assert "$PAPYRUS_DEV_URL" in text and "$PAPYRUS_DEV_KEY" in text, page.name
+    # PAPYRUS_API_KEY is the engine's shared-key guard and PAPYRUS_API_URL the
+    # site's engine address: a reader exporting them would break `papyrus serve`.
+    for page in DEV_PAGES:
+        text = page.read_text()
+        assert "PAPYRUS_API_KEY" not in text and "PAPYRUS_API_URL" not in text, page.name
+
+
+SITE_SOURCES = [
+    path
+    for folder in ("web/app", "web/components", "web/lib", "web/content", "docs")
+    for path in sorted((ROOT / folder).rglob("*"))
+    if path.suffix in {".ts", ".tsx", ".md", ".json"}
+    and "__golden__" not in path.parts
+    and "superpowers" not in path.relative_to(ROOT).parts
+] + [ROOT / "README.md"]
+
+
+def test_no_site_page_names_the_hosted_api_address():
+    """Public copy says "private beta, request access" and shows no Cloud Run address."""
+    assert ROOT / "web/content/PROFILE.md" in SITE_SOURCES and DOCS / "dev.md" in SITE_SOURCES
+    for path in SITE_SOURCES:
+        text = path.read_text()
+        assert "run.app" not in text, path
+        assert "papyrus-api." not in text, path
+
+
+def test_dev_limits_page_states_the_free_plan():
+    from papyrus.hosted.plans import PLANS
+
+    free = PLANS["free"]
+    text = (DOCS / "dev" / "limits.md").read_text()
+    assert f"{free.pages_per_month:,} pages" in text
+    assert f"{free.max_file_bytes // (1024 * 1024)} MB" in text
+    assert f"{free.max_pages_per_document} pages per document" in text
+    assert f"{free.requests_per_minute} requests a minute" in text
+    assert f"{free.max_keys} active keys" in text
+    for needle in ("too_many_pages", "504", "timeout", "402", "quota_exceeded", "busy", "Retry-After: 10"):
+        assert needle in text, needle
+
+
+def test_keys_page_states_the_revocation_window():
+    text = (DOCS / "dev" / "keys.md").read_text()
+    for needle in ("pap_live_", "Authorization: Bearer", "x-papyrus-key", "60 seconds", "/dashboard"):
+        assert needle in text, needle
+
+
+def _error_table() -> dict[str, int]:
+    rows = re.findall(r"^\| `([a-z_]+)` \| (\d{3}) \|", (DOCS / "errors.md").read_text(), re.M)
+    return {code: int(status) for code, status in rows}
+
+
+def test_errors_page_lists_every_code_with_the_status_the_api_sends():
+    from papyrus.api.schemas import ERROR_CODES
+
+    table = _error_table()
+    assert set(table) == set(ERROR_CODES)
+    gate = (ROOT / "src/papyrus/hosted/gate.py").read_text()
+    for code in ("unauthorized", "key_revoked", "rate_limited", "quota_exceeded", "busy", "file_too_large"):
+        statuses = {int(s) for s in re.findall(rf'(\d{{3}}),\s*"{code}"', gate)}
+        assert statuses == {table[code]}, (code, statuses, table[code])
+    assert table["quota_exceeded"] == 402 and table["busy"] == 429 and table["timeout"] == 504
 
 
 def test_http_api_page_documents_the_contract():

@@ -10,7 +10,7 @@ const BODY = `# Papyrus
 - [Home](${BASE}/): the converter, and what Papyrus does
 - [Papyrus Core](${BASE}/core): the open-source engine: CLI, Python library, MCP server, Docker
 - [Papyrus Cloud](${BASE}/cloud): the browser converter, the link trick and free tools
-- [Papyrus Dev](${BASE}/dev): the engine as a hosted API (beta)
+- [Papyrus Dev](${BASE}/dev): the engine as a hosted API (private beta, request access)
 - [Pricing](${BASE}/pricing): what is free and what is planned
 - [Convert a file](${BASE}/convert): upload a file, get Markdown
 

@@ -6,9 +6,12 @@
 /** Pages that stay on GitHub. Mirrors EXCLUDED in lib/content.ts. */
 export const EXCLUDED_PAGES: readonly string[] = ["privacy-evidence.md", "MCP-LISTINGS.md"];
 
-/** A file under docs/ that the site publishes: top-level or guides/ Markdown. */
+/** The folders under docs/ whose Markdown the site publishes, besides the top level. */
+export const PUBLISHED_FOLDERS: readonly string[] = ["guides", "dev"];
+
+/** A file under docs/ that the site publishes: top-level, guides/ or dev/ Markdown. */
 export function isPublished(rel: string): boolean {
-  return /^(guides\/)?[^/]+\.md$/.test(rel) && !EXCLUDED_PAGES.includes(rel);
+  return /^((guides|dev)\/)?[^/]+\.md$/.test(rel) && !EXCLUDED_PAGES.includes(rel);
 }
 
 /** `IR.md` → `["ir"]`, `guides/rag-langchain.md` → `["guides", "rag-langchain"]`. */

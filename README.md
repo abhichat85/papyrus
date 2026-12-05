@@ -25,8 +25,9 @@ It comes in three parts:
   CLI, a Python library, an HTTP API and an MCP server.
 - **Papyrus Cloud** is the hosted web app, a live converter built on the same
   engine, at <https://papyrus-web.vercel.app>.
-- **Papyrus Dev** is a hosted API, planned. Until it ships, run the HTTP API
-  yourself (see [REST API](#rest-api)).
+- **Papyrus Dev** is the engine as a hosted API, in private beta: request
+  access from the site (see [docs/dev.md](docs/dev.md)). Until you are in, run
+  the HTTP API yourself (see [REST API](#rest-api)).
 
 ## Why Papyrus
 
@@ -229,9 +230,9 @@ for 24 hours. Uploaded files are never stored.
 **Hosted limits.** The Papyrus Cloud demo caps uploads at **4 MB** (that is
 the serverless request-body limit, not Papyrus's) and converts the first
 **40 pages** of a PDF, so every request answers inside its 60-second window.
-Run it locally and the ceilings are 50 MB and 2,000 pages. The engine API at
-`https://papyrus-engine-airhudpl3q-uc.a.run.app` (Google Cloud Run) needs the
-site's key to convert; `/docs` and `/v1/formats` are open.
+Run it locally and the ceilings are 50 MB and 2,000 pages. The engine behind
+the site, the Cloud Run engine, needs the site's key to convert; its `/docs`
+and `/v1/formats` are open.
 
 ## MCP setup
 

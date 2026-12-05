@@ -9,8 +9,12 @@ Do them in order. Project `papyrus-engine`, region `us-central1`, web project
 
 In the Vercel dashboard, open `papyrus-web`, then Storage, Create Database,
 Neon (Marketplace). Connect it to Production. This gives the site a
-`DATABASE_URL`. Copy the same connection string for step 2 without pasting it
-anywhere shared.
+`DATABASE_URL`. For step 2, copy Neon's **direct (non-pooled)** connection
+string (in Neon's Connect dialog, with connection pooling off; its host has no
+`-pooler` in it), without pasting it anywhere shared. The API holds its Free
+conversion slots with session advisory locks, and a pooler (PgBouncer in
+transaction mode) hands a session's connection to other clients, which breaks
+them.
 
 ## 2. Store the connection string for the API
 
@@ -24,7 +28,7 @@ gcloud secrets add-iam-policy-binding papyrus-database-url \
   --role=roles/secretmanager.secretAccessor
 ```
 
-`DATABASE_URL` stays exported in this shell for steps 3, 6 and 7's helpers;
+`DATABASE_URL` stays exported in this shell for the helpers in steps 3 and 6;
 never echo it, and close the shell when done. To rotate later, `gcloud secrets versions add papyrus-database-url
 --data-file=-` and redeploy.
 
@@ -45,7 +49,8 @@ GitHub, Settings, Developer settings, OAuth Apps, New:
 - Authorization callback URL: `https://papyrus-web.vercel.app/api/auth/callback/github`
 
 Then on `papyrus-web` (Production) set `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`
-and a generated `AUTH_SECRET`:
+and a generated `AUTH_SECRET`. Vercel needs nothing else; on any other host,
+also set `AUTH_TRUST_HOST=true`, or Auth.js refuses the host it is served from:
 
 ```bash
 cd web
@@ -60,9 +65,12 @@ openssl rand -base64 32 | tr -d '\n' | vercel env add AUTH_SECRET production
 PROJECT=papyrus-engine ./deploy/cloudrun-api.sh
 ```
 
-Set the printed address as `PAPYRUS_API_URL` for the dashboard on
-`papyrus-web` only if the site needs it, then redeploy the site with
-`scripts/deploy_site.sh` (stage 3a), or `make samples && vercel deploy --prod`.
+Keep the printed address for step 6 and step 8. **Do not change
+`PAPYRUS_API_URL` on `papyrus-web`**: it must keep pointing at
+`papyrus-engine`, because the public converter sends every upload there, and
+`papyrus-api` would refuse them all without a Papyrus Dev key. The dashboard
+needs no API address. Then redeploy the site with `scripts/deploy_site.sh`
+(stage 3a), or `make samples && vercel deploy --prod`.
 
 ## 6. Invite yourself and test
 

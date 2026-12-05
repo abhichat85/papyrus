@@ -34,7 +34,7 @@ memory grows slowly, about 20 KB per page. RSS is dominated by the baseline.
 ## Deployed demo engine
 
 `POST /v1/convert` with `response_format=markdown` against the Cloud Run demo
-(`https://papyrus-engine-airhudpl3q-uc.a.run.app`), key sent in the
+engine (the Cloud Run engine behind Papyrus Cloud), key sent in the
 `x-papyrus-key` header from an environment variable.
 
 - **Page limit:** the demo truncates above 40 pages, so only 10 and 40 pages

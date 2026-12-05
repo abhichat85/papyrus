@@ -1,0 +1,10 @@
+{
+  "free": {
+    "name": "free",
+    "pages_per_month": 1000,
+    "max_file_bytes": 10485760,
+    "max_pages_per_document": 50,
+    "requests_per_minute": 10,
+    "max_keys": 5
+  }
+}
