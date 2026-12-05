@@ -81,7 +81,9 @@ Plugin parsers load after every built-in and before the plain-text catch-all
 (`TextParser`), so a plugin can claim a format Papyrus does not handle but cannot
 take over one it does. A plugin that fails to import, construct, or is not a
 `BaseParser` is skipped with a warning (`papyrus: skipped parser plugin <name>`);
-it never stops the built-ins from loading.
+it never stops the built-ins from loading. A plugin's `priority` is clamped to
+100-899, so it always resolves after the built-ins and before the catch-all.
+Discovery runs once per process, so install or change a plugin and restart.
 
 ## Do not commit binary fixtures
 

@@ -7,6 +7,8 @@ engine changes.
 from __future__ import annotations
 
 import warnings
+from collections.abc import Callable
+from functools import lru_cache
 from importlib.metadata import entry_points
 
 from papyrus.detect import Detection
@@ -51,29 +53,48 @@ PLUGIN_GROUP = "papyrus.parsers"
 _PLUGIN_PRIORITY_RANGE = (100, 899)
 
 
-def load_plugin_parsers() -> list[BaseParser]:
-    """Parsers other packages register under the `papyrus.parsers` entry-point group.
+@lru_cache(maxsize=1)
+def _discover_plugin_factories() -> tuple[tuple[str, Callable[[], BaseParser]], ...]:
+    """Scan the entry-point group once per process; warn once per broken plugin.
 
-    Each entry point loads to a BaseParser subclass or a zero-argument factory.
-    One that fails to import, construct, or isn't a BaseParser is skipped with
-    a warning; it never stops the built-ins from loading.
+    Archives build a registry per nested level, so discovery must not repeat.
+    Each factory is trial-constructed here to validate it; registries still get
+    fresh instances from `load_plugin_parsers`.
     """
-    out: list[BaseParser] = []
+    found: list[tuple[str, Callable[[], BaseParser]]] = []
     try:
         eps = list(entry_points(group=PLUGIN_GROUP))
     except Exception as exc:  # a broken environment must not take the engine down
-        warnings.warn(f"papyrus: could not read parser plugins: {type(exc).__name__}", stacklevel=2)
-        return out
+        warnings.warn(f"papyrus: could not read parser plugins: {type(exc).__name__}", stacklevel=3)
+        return ()
     for ep in eps:
         try:
-            parser = ep.load()()
-            if not isinstance(parser, BaseParser):
+            factory = ep.load()
+            if not isinstance(factory(), BaseParser):
                 raise TypeError("not a BaseParser")
-            low, high = _PLUGIN_PRIORITY_RANGE
-            parser.priority = min(max(parser.priority, low), high)
         except Exception as exc:
-            warnings.warn(f"papyrus: skipped parser plugin {ep.name}: {type(exc).__name__}", stacklevel=2)
+            warnings.warn(f"papyrus: skipped parser plugin {ep.name}: {type(exc).__name__}", stacklevel=3)
             continue
+        found.append((ep.name, factory))
+    return tuple(found)
+
+
+def load_plugin_parsers() -> list[BaseParser]:
+    """Fresh parser instances from the `papyrus.parsers` entry-point group.
+
+    Each entry point loads to a BaseParser subclass or a zero-argument factory.
+    One that fails to import, construct, or isn't a BaseParser is skipped with
+    a warning (once per process); it never stops the built-ins from loading.
+    Reset discovery with `_discover_plugin_factories.cache_clear()` (tests).
+    """
+    out: list[BaseParser] = []
+    low, high = _PLUGIN_PRIORITY_RANGE
+    for _name, factory in _discover_plugin_factories():
+        try:
+            parser = factory()
+        except Exception:  # validated at discovery; stay quiet if it flakes later
+            continue
+        parser.priority = min(max(parser.priority, low), high)
         out.append(parser)
     return out
 
