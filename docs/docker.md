@@ -41,12 +41,32 @@ number of vCPUs.
 | `PAPYRUS_API_KEY` | If set, every `POST` to `/v1/*` needs it in `x-papyrus-key`. |
 | `PAPYRUS_RATE_LIMIT_PER_MINUTE` | Requests per visitor per minute; 0 means off. |
 
+Every variable is described, with the rest of the limits, in
+[Configuration](configuration.md).
+
 ## OCR in the image
 
-The image has no OCR. To add it, uncomment the `tesseract-ocr` lines in the
-`Dockerfile` and install the extra by changing `pip install ".[api]"` to
-`pip install ".[api,ocr]"`. Then send `ocr=true` as a form field. See
-[Security](security.md) for the limits.
+The image has no OCR. To add it:
+
+1. **Install Tesseract in the image**
+
+   Uncomment the `tesseract-ocr` lines in the `Dockerfile`.
+
+2. **Add the OCR extra**
+
+   Add `ocr` to the extras on the `Dockerfile`'s `pip install` line, so
+   `".[api,hosted]"` becomes `".[api,hosted,ocr]"`.
+
+3. **Rebuild and convert with OCR**
+
+   Build the image again, then send `ocr=true` as a form field. See
+   [Security](security.md) for the limits.
 
 To host the engine on Google Cloud Run, `deploy/cloudrun.sh` deploys it from
 the same Dockerfile and explains each setting.
+
+## Read next
+
+- [HTTP API](http-api.md) — the endpoints the container serves.
+- [Configuration](configuration.md) — every limit and guard you can set on the container.
+- [Security](security.md) — what the engine does with hostile files, and how to expose it safely.

@@ -1,5 +1,7 @@
 # CLI reference
 
+Every `papyrus` command, argument and option, with its default.
+
 This page is generated from the `papyrus` command definitions by
 `scripts/render_cli_docs.py`; CI fails if it is out of date. For task-led
 examples, start with the [quickstart](quickstart.md). Every command also
@@ -103,3 +105,9 @@ papyrus version [OPTIONS]
 ```
 
 No arguments or options.
+
+## Read next
+
+- [Quickstart](quickstart.md) — the commands in order, on a real file.
+- [Configuration](configuration.md) — the environment variables behind the limits.
+- [Output package](output.md) — what `-o out/` writes, and how files are named.

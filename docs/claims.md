@@ -1,10 +1,11 @@
 # Claims ledger
 
-Every public factual claim Papyrus makes, with the evidence behind it. A claim is a sentence
-or table row with a figure or a comparison, taken from the homepage, the README, the format
-pages, the pricing and Cloud pages and these docs. Each is paired with its evidence: a row
-of the benchmark's RESULTS.md, a limit in the code, a plan, an entry in the format matrix,
-a test, or a line of another page.
+Every public factual claim Papyrus makes, with the evidence behind it.
+
+A claim is a sentence or table row with a figure or a comparison, taken from the homepage,
+the README, the format pages, the pricing and Cloud pages and these docs. Each is paired
+with its evidence: a row of the benchmark's RESULTS.md, a limit in the code, a plan, an
+entry in the format matrix, a test, or a line of another page.
 
 CI checks this page on every change. It fails when a claim has no evidence, when a figure
 disagrees with its source, or when this page is out of date. Benchmark figures are read
@@ -147,8 +148,8 @@ Figures in the docs pages.
 | `too_many_pages` / 413 / The document has more pages than the plan allows per document. Papyrus Dev refuses it before converting (a ZIP counts its PDFs and decks together), or after, if the parser had to stop at the limit; either way it bi… | docs/errors.md, Errors | tests/hosted/test_metering.py: test_a_conversion_stopped_by_the_time_budget_is_a_timeout_billed_zero, test_every_billable_endpoint_refuses_a_long_pdf_before_converting, test_a_response_past_the_platform_timeout_bills_0_and_records_a_504 | yes |
 | `busy` / 429 / Every Free conversion slot is in use; retry after the `Retry-After` header (10 seconds). Papyrus Dev only. / `Every Free conversion slot is in use — try again in 10 seconds.` | docs/errors.md, Errors | src/papyrus/hosted/gate.py BUSY_RETRY_AFTER = 10 | yes |
 | `timeout` / 504 / The conversion ran past the time budget and was stopped rather than returned cut short; it bills 0 pages. Papyrus Dev only: a self-hosted engine with `PAPYRUS_MAX_SECONDS` returns what it read, with a warning. / `The conv… | docs/errors.md, Errors | tests/hosted/test_metering.py: test_a_conversion_stopped_by_the_time_budget_is_a_timeout_billed_zero, test_every_billable_endpoint_refuses_a_long_pdf_before_converting, test_a_response_past_the_platform_timeout_bills_0_and_records_a_504 | yes |
-| `PapyrusLoader` takes `chunk_size` (default 1200 characters) and `mode`: `"chunks"` (default) or `"document"` for one `Document` holding the whole file. | docs/guides/rag-langchain.md, Load a file | src/papyrus/config.py chunk_size = 1200 | yes |
-| `load_data` takes `extra_info` (merged into every document's metadata), `chunk_size` (default 1200 characters) and `mode`: `"chunks"` (default) or `"document"` for one `Document` holding the whole file. | docs/guides/rag-llamaindex.md, Read a file | src/papyrus/config.py chunk_size = 1200 | yes |
+| `PapyrusLoader` takes `chunk_size` (default 1200 characters) and `mode`: `"chunks"` (default) or `"document"` for one `Document` holding the whole file. | docs/guides/rag-langchain.md, Load, index and cite | src/papyrus/config.py chunk_size = 1200 | yes |
+| `load_data` takes `extra_info` (merged into every document's metadata), `chunk_size` (default 1200 characters) and `mode`: `"chunks"` (default) or `"document"` for one `Document` holding the whole file. | docs/guides/rag-llamaindex.md, Read your first file | src/papyrus/config.py chunk_size = 1200 | yes |
 | Papyrus counts pages for a PDF, slides for a deck, one page per 500 words (at least one) for everything else, and the sum of the members for a ZIP. | docs/http-api.md, Pages | src/papyrus/pages.py WORDS_PER_PAGE = 500 | yes |
 | Send your own (1 to 64 characters of `A-Za-z0-9._-`) to match a request to your logs; anything else is replaced with a generated ID. | docs/http-api.md, Request IDs | src/papyrus/api/main.py _REQUEST_ID {1,64} | yes |
 | Locally the ceilings are 50 MB and 2,000 pages; `PAPYRUS_MAX_FILE_BYTES` and `PAPYRUS_MAX_PDF_PAGES` change them. | docs/http-api.md, Limits and guards | src/papyrus/config.py PAPYRUS_MAX_FILE_BYTES default 50 * 1024 * 1024; web/lib/limits.ts CORE_FILE_LABEL = "50 MB"; src/papyrus/config.py PAPYRUS_MAX_PDF_PAGES default 2000 | yes |
@@ -166,3 +167,8 @@ Figures in the docs pages.
 | Papyrus Dev refuses a document over its 50 pages per document with `413 too_many_pages` rather than convert part of it; split the document and send the parts. | docs/troubleshooting.md, A long PDF stops early | web/content/plans.json free.max_pages_per_document | yes |
 | On Papyrus Dev the same situation is `504 timeout`, billed 0 pages: send the document in parts. | docs/troubleshooting.md, A conversion runs out of time | tests/hosted/test_metering.py: test_a_conversion_stopped_by_the_time_budget_is_a_timeout_billed_zero, test_every_billable_endpoint_refuses_a_long_pdf_before_converting, test_a_response_past_the_platform_timeout_bills_0_and_records_a_504 | yes |
 | If you trust it, raise `PAPYRUS_MAX_ARCHIVE_RATIO` (and `PAPYRUS_MAX_ARCHIVE_BYTES` if it expands past the 400 MB default). | docs/troubleshooting.md, A ZIP is refused | src/papyrus/config.py PAPYRUS_MAX_ARCHIVE_BYTES default 400 * 1024 * 1024 | yes |
+
+## Read next
+
+- [Security](security.md) — the limits behind many of these figures, and how to report a problem.
+- [Formats](formats.md) — the format matrix the format claims are checked against.

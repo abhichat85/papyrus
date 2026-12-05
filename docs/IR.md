@@ -1,7 +1,9 @@
 # The Papyrus Document IR
 
 Every parser writes a `Document`; every renderer reads one. The IR is the
-contract between them, and it is what you get from:
+contract between them.
+
+You get it from:
 
 - Python: `result.document.to_dict()` or `result.document.to_json()`
 - CLI: the `.json` file written next to the Markdown
@@ -201,3 +203,9 @@ untouched.
 ```json
 {"type": "raw", "content": "Some prose."}
 ```
+
+## Read next
+
+- [Output package](output.md) — where the IR is written next to the Markdown.
+- [Architecture](ARCHITECTURE.md) — where the IR sits between parsers and renderers.
+- [Python](python.md) — reach the IR from code as `result.document`.

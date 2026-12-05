@@ -15,12 +15,12 @@ extra to install.
 | `convert_to_chunks` | Get heading-aware chunks with page numbers, for a retrieval index. |
 | `list_supported_formats` | List every format Papyrus reads. |
 
-**OCR is off by default.** A scanned PDF or an image still converts, with a
-warning (a PDF warns when at least half its pages have no text; an image gives a
-placeholder). The three convert tools accept `ocr=true` to read scanned pages
-and images. It runs locally and needs `papyrus-engine[ocr]` and the Tesseract
-program; if either is missing you get one warning, not a failure. The command
-line does the same with `papyrus convert --ocr`.
+> **Note:** OCR is off by default. A scanned PDF or an image still converts,
+> with a warning (a PDF warns when at least half its pages have no text; an
+> image gives a placeholder). The three convert tools accept `ocr=true` to read
+> scanned pages and images. It runs locally and needs `papyrus-engine[ocr]` and
+> the Tesseract program; if either is missing you get one warning, not a
+> failure. The command line does the same with `papyrus convert --ocr`.
 
 **OCR through MCP.** Install Tesseract on the machine (`brew install
 tesseract` or `apt install tesseract-ocr`), then add the OCR extra to the
@@ -111,3 +111,9 @@ Point it at the command `uvx --from git+https://github.com/abhichat85/papyrus pa
 (`uvx --from papyrus-engine papyrus-mcp` once published). It speaks MCP over
 stdio. `examples/mcp_check.py` starts the server and asserts it offers
 exactly these five tools; CI runs it.
+
+## Read next
+
+- [Papyrus in Claude Code](guides/mcp-claude-code.md) — the server, the skill and a first request, step by step.
+- [Troubleshooting](troubleshooting.md) — what to check when a host shows no Papyrus tools.
+- [Formats](formats.md) — every format the tools read.

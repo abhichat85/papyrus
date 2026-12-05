@@ -1,8 +1,11 @@
 # Architecture
 
+How a file becomes Markdown: detection, one parser per format, the Document
+IR, and the renderers that read it.
+
 ## The shape of the thing
 
-```
+```text
              ┌──────────┐
   bytes ────▶│  detect  │  magic bytes first, filename only to break ties
              └────┬─────┘
@@ -165,3 +168,9 @@ disk.
 - **No OCR by default.** It is an extra (`[ocr]`) because it needs
   Tesseract on the host and changes conversion from deterministic to
   approximate.
+
+## Read next
+
+- [The Papyrus Document IR](IR.md) — the contract every parser writes and every renderer reads.
+- [Formats](formats.md) — which parser handles what.
+- [Security](security.md) — the limits and guards around every parser.

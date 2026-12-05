@@ -38,7 +38,8 @@ an environment variable.
 | Time per conversion | none | `PAPYRUS_MAX_SECONDS` |
 
 A tripped limit is a clear error (`file_too_large`, `limit_exceeded`; see
-[errors](errors.md)), not a crash.
+[errors](errors.md)), not a crash. What each limit does when it trips is in
+[Configuration](configuration.md).
 
 ## Hosting it yourself
 
@@ -61,3 +62,9 @@ Include the version (`papyrus --version`), the interface (CLI, Python, HTTP,
 MCP or Docker) and steps to reproduce. The full policy, with what is in and
 out of scope, is in
 [SECURITY.md](https://github.com/abhichat85/papyrus/blob/main/SECURITY.md).
+
+## Read next
+
+- [Configuration](configuration.md) — every limit and server guard, with its default.
+- [Docker](docker.md) — run the engine as a non-root, read-only container.
+- [Claims ledger](claims.md) — every public claim, with its evidence.

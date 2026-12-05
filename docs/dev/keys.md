@@ -61,3 +61,9 @@ to 60 seconds.
 
 See [Limits](limits.md) for what a key may do on the Free plan, and
 [Errors](../errors.md) for every error code.
+
+## Read next
+
+- [Papyrus Dev limits](limits.md) — the Free plan, and what each limit answers.
+- [Papyrus Dev API reference](api-reference.md) — every endpoint, field and response.
+- [Errors](../errors.md) — every error code, with its status.

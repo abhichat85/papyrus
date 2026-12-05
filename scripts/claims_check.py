@@ -1524,11 +1524,12 @@ def render(claims: list[Claim]) -> str:
     out = [
         "# Claims ledger",
         "",
-        "Every public factual claim Papyrus makes, with the evidence behind it. A claim is a sentence",
-        "or table row with a figure or a comparison, taken from the homepage, the README, the format",
-        "pages, the pricing and Cloud pages and these docs. Each is paired with its evidence: a row",
-        "of the benchmark's RESULTS.md, a limit in the code, a plan, an entry in the format matrix,",
-        "a test, or a line of another page.",
+        "Every public factual claim Papyrus makes, with the evidence behind it.",
+        "",
+        "A claim is a sentence or table row with a figure or a comparison, taken from the homepage,",
+        "the README, the format pages, the pricing and Cloud pages and these docs. Each is paired",
+        "with its evidence: a row of the benchmark's RESULTS.md, a limit in the code, a plan, an",
+        "entry in the format matrix, a test, or a line of another page.",
         "",
         "CI checks this page on every change. It fails when a claim has no evidence, when a figure",
         "disagrees with its source, or when this page is out of date. Benchmark figures are read",
@@ -1562,6 +1563,13 @@ def render(claims: list[Claim]) -> str:
             out.append(
                 f"| {cell(c.text)} | {cell(c.where, 120)} | {cell(evidence, 600)} | {'yes' if c.checked else 'no'} |"
             )
+    out += [
+        "",
+        "## Read next",
+        "",
+        "- [Security](security.md) — the limits behind many of these figures, and how to report a problem.",
+        "- [Formats](formats.md) — the format matrix the format claims are checked against.",
+    ]
     return "\n".join(out) + "\n"
 
 

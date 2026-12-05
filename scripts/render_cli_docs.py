@@ -24,6 +24,8 @@ DOC = Path(__file__).resolve().parent.parent / "docs" / "cli.md"
 
 INTRO = """# CLI reference
 
+Every `papyrus` command, argument and option, with its default.
+
 This page is generated from the `papyrus` command definitions by
 `scripts/render_cli_docs.py`; CI fails if it is out of date. For task-led
 examples, start with the [quickstart](quickstart.md). Every command also
@@ -32,6 +34,14 @@ accepts `--help`.
 Output names follow the input: `papyrus convert report.pdf -o out/` writes
 `out/report.md`. A second file with the same stem is written as
 `report-pdf.md`, then `report-2.md`.
+"""
+
+
+OUTRO = """## Read next
+
+- [Quickstart](quickstart.md) — the commands in order, on a real file.
+- [Configuration](configuration.md) — the environment variables behind the limits.
+- [Output package](output.md) — what `-o out/` writes, and how files are named.
 """
 
 
@@ -130,6 +140,7 @@ def render() -> str:
     )
     for name in sorted(group.commands):
         parts.append(_command(name, group.commands[name], callbacks.get(name)))
+    parts.append(OUTRO)
     return "\n".join(parts)
 
 
