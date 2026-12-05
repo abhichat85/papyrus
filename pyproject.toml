@@ -57,6 +57,7 @@ ocr = [
     "pytesseract>=0.3.13",
     "pillow>=11.0.0",
 ]
+hosted = ["psycopg[binary]>=3.2"]
 langchain = ["langchain-core>=0.3"]
 llamaindex = ["llama-index-core>=0.12"]
 dev = [
