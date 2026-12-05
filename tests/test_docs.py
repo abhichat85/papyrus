@@ -22,6 +22,7 @@ EXPECTED = [
     "quickstart", "cli", "python", "http-api", "mcp", "docker", "formats", "security",
     "cloud", "claims", "dev", "integrations", "output", "guides/rag-langchain", "guides/rag-llamaindex",
     "guides/mcp-claude-code", "guides/ci", "dev/keys", "dev/limits", "dev/api-reference",
+    "in-plain-english", "installation", "interfaces", "configuration", "troubleshooting",
 ]  # fmt: skip
 
 FORBIDDEN = ["pip install papyrus ", "--output ", "run.app"]
@@ -74,6 +75,13 @@ def test_every_docs_command_runs_in_ci():
             seen += 1
             assert any(ln.startswith(cmd) for ln in script), f"{page.name}: {cmd}"
     assert seen
+
+
+def test_a_fence_inside_a_numbered_step_is_still_checked():
+    step = "1. **Check it**\n\n   ```bash\n   papyrus --version\n   ```\n"
+    assert bash_block_commands(step) == ["papyrus --version"]
+    step = "1. **Run**\n\n   ```python\n   x = 1\n\n   y = 2\n   ```\n"
+    assert fenced(step, "python") == ["x = 1\n\ny = 2\n"]
 
 
 def test_every_docs_python_block_runs_in_ci():

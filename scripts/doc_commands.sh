@@ -95,6 +95,16 @@ except PapyrusError as exc:
     print(type(exc).__name__, exc)
 PY
 
+# ── configuration.md ──────────────────────────────────────────────────
+step "configuration"
+python - <<'PY'
+from papyrus import convert, ConvertOptions, Limits
+
+options = ConvertOptions(limits=Limits(max_pdf_pages=500, max_seconds=120))
+result = convert("report.pdf", options)
+print(result.warnings)
+PY
+
 # ── http-api.md ───────────────────────────────────────────────────────
 step "http api"
 if curl http://localhost:8787/health > /dev/null 2>&1; then
