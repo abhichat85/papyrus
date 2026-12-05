@@ -2655,7 +2655,9 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
   border-radius: 3px;
 }
 
-.format-run { display: grid; gap: 0.8rem; max-width: 40rem; }
+.format-run { display: grid; gap: 1rem; max-width: 40rem; list-style: none; margin: 0; padding: 0; }
+.format-run li { display: grid; gap: 0.35rem; min-width: 0; }
+.format-run-label { font-size: 0.86rem; font-weight: 600; font-stretch: 106%; color: var(--ink-soft); }
 .format-run .install { max-width: none; }
 .format-run .install code { overflow-wrap: anywhere; }
 .format-docs { list-style: none; margin: 1.6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; }

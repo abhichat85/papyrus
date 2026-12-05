@@ -1,4 +1,5 @@
 import formats from "../content/formats.json";
+import { INSTALL_SHORT } from "./install";
 import { GITHUB, docsSiteUrl } from "./site";
 
 /**
@@ -52,7 +53,7 @@ export const FORMAT_PAGES: FormatPage[] = [
     family: "Spreadsheets (XLSX, CSV, TSV)",
     title: "Excel to Markdown converter: every sheet as a table | Papyrus",
     description:
-      "Convert an Excel workbook to Markdown tables, one per sheet, with number formats as displayed and merged cells kept. Free, no LLM, uploads never stored.",
+      "Convert an Excel workbook to Markdown tables, one per sheet, with displayed or stored values and merged cells kept. Free, no LLM, uploads never stored.",
     extensions: [".xlsx", ".xlsm"],
     sample: "/samples/revenue-model.xlsx",
     mode: "file",
@@ -190,6 +191,42 @@ export function exampleSampleFor(page: FormatPage): string | undefined {
 export function docsPage(page: "formats" | "quickstart" | "cli" | "output", docsUrl: string | undefined): string {
   const docs = docsSiteUrl(docsUrl);
   return docs ? `${docs}/${page}` : `${GITHUB}/blob/main/docs/${page}.md`;
+}
+
+/** The example file each page's command converts once Papyrus Core is installed. */
+const COMMAND_FILE: Record<string, string> = {
+  pdf: "report.pdf",
+  word: "report.docx",
+  excel: "model.xlsx",
+  powerpoint: "deck.pptx",
+  html: "page.html",
+  csv: "export.csv",
+  json: "data.json",
+  epub: "book.epub",
+  "chatgpt-claude": "report.pdf",
+};
+
+export type RunStep = { label: string; command: string };
+
+/**
+ * The page's "Run it yourself" commands. `papyrus convert` takes paths,
+ * never URLs, so the link page asks the site for plain Markdown (the link
+ * trick's ?format=md mode) or downloads the page first and converts the file.
+ */
+export function runStepsFor(page: FormatPage, siteUrl: string): RunStep[] {
+  if (page.mode === "link") {
+    const link = "https://example.com/article";
+    return [
+      { label: "Plain Markdown from this site, no install", command: `curl "${siteUrl}/${link}?format=md"` },
+      { label: "Or on your own machine: install Papyrus Core", command: INSTALL_SHORT },
+      { label: "Download the page", command: `curl -L -o page.html ${link}` },
+      { label: "Convert the file", command: "papyrus convert page.html -o out/" },
+    ];
+  }
+  return [
+    { label: "Install Papyrus Core", command: INSTALL_SHORT },
+    { label: "Convert a file", command: `papyrus convert ${COMMAND_FILE[page.slug] ?? "report.pdf"} -o out/` },
+  ];
 }
 
 /** Statuses as the matrix names them, in the words the README's table uses. */

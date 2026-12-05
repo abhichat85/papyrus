@@ -12,6 +12,7 @@ import {
   headingFor,
   limitFamiliesFor,
   presetFor,
+  runStepsFor,
 } from "./format-pages";
 
 /** The sample names make_samples.py writes: every `<name>.save(OUT / "file")`, as deploy_site.sh reads them. */
@@ -86,6 +87,41 @@ describe("FORMAT_PAGES", () => {
       expect(familyOf(page)).toBeDefined();
       for (const ext of page.extensions) expect(accepted, `${page.slug} ${ext}`).toContain(ext);
     }
+  });
+});
+
+describe("runStepsFor", () => {
+  const SITE = "https://site.example.test";
+
+  it("never passes a URL to papyrus convert: the CLI takes paths", () => {
+    for (const page of FORMAT_PAGES) {
+      const steps = runStepsFor(page, SITE);
+      expect(steps.length, page.slug).toBeGreaterThan(0);
+      for (const { command } of steps) {
+        const convert = /papyrus convert\s+(\S+)/.exec(command);
+        if (convert) expect(convert[1], `${page.slug}: ${command}`).not.toMatch(/:\/\//);
+      }
+    }
+  });
+
+  it("converts a file page's own format with -o out/", () => {
+    const commands = runStepsFor(findFormatPage("epub")!, SITE).map((step) => step.command);
+    expect(commands).toContain("papyrus convert book.epub -o out/");
+  });
+
+  it("gives the website page the link trick's plain-Markdown mode and a local download-then-convert", () => {
+    const commands = runStepsFor(findFormatPage("website")!, SITE).map((step) => step.command);
+    expect(commands).toContain(`curl "${SITE}/https://example.com/article?format=md"`);
+    expect(commands).toContain("curl -L -o page.html https://example.com/article");
+    expect(commands).toContain("papyrus convert page.html -o out/");
+  });
+});
+
+describe("the Excel page's copy", () => {
+  it("promises what the matrix promises: displayed or stored values", () => {
+    const excel = findFormatPage("excel")!;
+    expect(excel.description).toContain("displayed or stored values");
+    expect(excel.description).not.toMatch(/as displayed/);
   });
 });
 

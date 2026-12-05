@@ -22,9 +22,10 @@ import {
   headingFor,
   limitFamiliesFor,
   presetFor,
+  runStepsFor,
   type FormatPage,
 } from "@/lib/format-pages";
-import { INSTALL_OCR, INSTALL_SHORT } from "@/lib/install";
+import { INSTALL_OCR } from "@/lib/install";
 import { tokenize } from "@/lib/markdown";
 import { SITE_URL } from "@/lib/site";
 import { withArticle } from "@/lib/words";
@@ -52,7 +53,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 const INTRO: Record<string, string> = {
   pdf: "Drop a PDF and get Markdown with its headings, tables and columns in reading order, plus a page anchor for every page so an answer can cite it. Running headers and footers are removed.",
   word: "Drop a Word document and get Markdown that keeps its headings, nested lists and tables, merged cells included. Charts come through as tables, and tracked changes as accepted.",
-  excel: "Drop a workbook and get one Markdown table per sheet, with the values Excel displays, merged cells and comments. Hidden sheets are skipped.",
+  excel: "Drop a workbook and get one Markdown table per sheet, with displayed or stored values, merged cells and comments. Hidden sheets are skipped.",
   powerpoint: "Drop a deck and get Markdown with every slide in reading order, its tables, and the speaker notes under each slide.",
   html: "Drop a saved web page and get the article, not the page around it: navigation, headers, footers, scripts and forms are dropped, while headings, lists and tables stay.",
   website: "Paste a public link and get the page as Markdown: the article without the navigation, headers and footers around it. The link can point at a PDF or a Word file too.",
@@ -61,20 +62,6 @@ const INTRO: Record<string, string> = {
   epub: "Drop an EPUB and get the book as one Markdown file, chapter by chapter in reading order, with its headings and tables.",
   "chatgpt-claude":
     "ChatGPT and Claude read a Markdown table far better than a PDF's flattened text. Convert the file here, press “Copy for ChatGPT / Claude”, and paste the Markdown into the chat.",
-};
-
-/** The command a reader runs for this format once Papyrus Core is installed. */
-const COMMAND_FILE: Record<string, string> = {
-  pdf: "report.pdf",
-  word: "report.docx",
-  excel: "model.xlsx",
-  powerpoint: "deck.pptx",
-  html: "page.html",
-  website: "https://example.com/article",
-  csv: "export.csv",
-  json: "data.json",
-  epub: "book.epub",
-  "chatgpt-claude": "report.pdf",
 };
 
 const PAGE_ICON: Record<string, IconName> = {
@@ -134,7 +121,7 @@ export default async function FormatPageRoute({ params }: { params: Promise<Para
   const example = exampleFor(page, examples);
   const sampleName = exampleSampleFor(page);
   const scanned = familyNamed("PDF (scanned)");
-  const command = `papyrus convert ${COMMAND_FILE[page.slug]} -o out/`;
+  const steps = runStepsFor(page, SITE_URL);
   const others = FORMAT_PAGES.filter((other) => other.slug !== page.slug);
 
   return (
@@ -317,19 +304,24 @@ export default async function FormatPageRoute({ params }: { params: Promise<Para
           rail="Run it yourself"
           icon="core"
           tone="sunk"
-          title="The same conversion on your own machine."
-          lede="Papyrus Core is the open-source engine behind this page. Install it and the file never leaves your computer: the same bytes give the same Markdown, with no LLM in the path."
+          title={page.mode === "link" ? "The same conversion from a terminal." : "The same conversion on your own machine."}
+          lede={
+            page.mode === "link"
+              ? "Ask this site for plain Markdown with curl: the same safe fetch and the same 24-hour cache as the form above. Or download the page and convert the file with Papyrus Core, the open-source engine behind this site, on your own machine, with no LLM in the path."
+              : "Papyrus Core is the open-source engine behind this page. Install it and the file never leaves your computer: the same bytes give the same Markdown, with no LLM in the path."
+          }
         >
-          <div className="format-run">
-            <div className="install">
-              <code>{INSTALL_SHORT}</code>
-              <CopyButton text={INSTALL_SHORT} icon className="btn btn--ghost" />
-            </div>
-            <div className="install">
-              <code>{command}</code>
-              <CopyButton text={command} icon className="btn btn--ghost" />
-            </div>
-          </div>
+          <ol className="format-run">
+            {steps.map((step) => (
+              <li key={step.command}>
+                <span className="format-run-label">{step.label}</span>
+                <div className="install">
+                  <code>{step.command}</code>
+                  <CopyButton text={step.command} icon className="btn btn--ghost" />
+                </div>
+              </li>
+            ))}
+          </ol>
           <ul className="format-docs">
             <li>
               <a href={docsPage("quickstart", process.env.NEXT_PUBLIC_DOCS_URL)}>

@@ -56,6 +56,8 @@ test.describe("before the converter hydrates", () => {
       await expect(page.getByText(limitsOf(format.family), { exact: false }).first()).toBeVisible();
       await expect(page.locator(".format-example pre").first()).toBeVisible();
       await expect(page.locator('a[href="/privacy"]').first()).toBeVisible();
+      // `papyrus convert` takes paths; a URL there would be a command that fails.
+      expect(await page.locator("main").innerText()).not.toMatch(/papyrus convert\s+\S*:\/\//);
     });
   }
 
