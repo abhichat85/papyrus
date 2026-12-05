@@ -851,3 +851,40 @@ def test_no_bench_script_shadows_a_standard_library_module():
     bench = Path(__file__).resolve().parent.parent / "bench"
     clashes = sorted(p.name for p in bench.glob("*.py") if p.stem in sys.stdlib_module_names)
     assert clashes == [], f"rename these bench scripts: {clashes}"
+
+
+def test_word_truth_keeps_every_distinct_cell_and_counts_a_merged_cell_once(score, tmp_path):
+    """Merged cells were deduplicated by id() of a transient lxml proxy; ids are reused once a
+    row's proxies are freed, so distinct cells in later rows were dropped at random."""
+    import docx
+
+    document = docx.Document()
+    table = document.add_table(rows=60, cols=3)
+    for r, row in enumerate(table.rows):
+        for c, cell in enumerate(row.cells):
+            cell.text = f"r{r}c{c}"
+    table.cell(0, 0).merge(table.cell(0, 1)).text = "merged"
+    path = tmp_path / "t.docx"
+    document.save(str(path))
+
+    expected = ["merged", "r0c2"] + [f"r{r}c{c}" for r in range(1, 60) for c in range(3)]
+    for _ in range(5):
+        assert score._docx(path)["cells"] == expected
+
+
+def test_bold_goes_only_to_tools_that_converted_every_document_the_row_covers(report, score):
+    _text, data = report
+    tools = list(data["tools"])
+    scored = [d for d in data["documents"] if not d["fuzz"] and d["family"] != "scanned"]
+    for d in scored:
+        for t in tools:
+            entry = d["tools"][t]
+            if entry["ok"] and entry.get("text_recall") is not None:
+                entry["text_recall"] = 1.0 if t == "docling" else 0.5
+    failing = next(d for d in scored if d["tools"]["docling"]["status"] != "n/a")
+    failing["tools"]["docling"].update(ok=False, status="timeout", error="timeout after 300s")
+
+    row = next(ln for ln in score.render(data).splitlines() if ln.startswith("| text recall |"))
+    cells = dict(zip(tools, [c.strip() for c in row.strip("|").split("|")[1:]], strict=True))
+    assert cells["docling"] == "100%"  # the highest figure, but it missed a document
+    assert "**" in cells["papyrus"]

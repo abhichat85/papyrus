@@ -117,15 +117,16 @@ def _docx(path: Path) -> dict:
         if (style.startswith("Heading") or style == "Title") and paragraph.text.strip():
             headings.append(paragraph.text)
     cells = []
-    seen: set[int] = set()
+    # python-docx repeats a merged cell once per grid column it spans; the
+    # document says it once. Keyed by id() with the element kept alive, so a
+    # freed proxy's id is never reused for a different cell.
+    seen: dict[int, object] = {}
     for table in document.tables:
         for row in table.rows:
             for cell in row.cells:
-                # python-docx repeats a merged cell once per grid column it
-                # spans; the document says it once.
                 if id(cell._tc) in seen:
                     continue
-                seen.add(id(cell._tc))
+                seen[id(cell._tc)] = cell._tc
                 parts.append(cell.text)
                 if cell.text.strip():
                     cells.append(cell.text)
@@ -584,13 +585,22 @@ def render(data: dict, details_link: str | None = None, json_link: str | None = 
 
     table_row(f"converted (of {len(real)} real documents)", [converted_cell(t) for t in tools])
     scored = [d for d in real if d["family"] != "scanned"]
+
+    def complete(tool: str, subset: list[dict]) -> bool:
+        """Converted every document in `subset` that it accepts: only those compete for bold."""
+        return all(e["ok"] for e in entries(tool, subset) if e["status"] != "n/a")
+
+    def contenders(values: list, subset: list[dict]) -> list:
+        return [v if complete(t, subset) else None for t, v in zip(tools, values, strict=True)]
+
     for label, key in (
         ("text recall", "text_recall"),
         ("heading recall", "heading_recall"),
         ("table cell recall", "cell_recall"),
     ):
         values = [_pct(e.get(key) for e in entries(t, scored) if e["ok"]) for t in tools]
-        table_row(label, _bold_best([_fmt_pct(v) for v in values], values))
+        cells = _bold_best([_fmt_pct(v) for v in values], contenders(values, scored))
+        table_row(label, cells)
 
     medians = []
     for t in tools:
@@ -598,7 +608,9 @@ def render(data: dict, details_link: str | None = None, json_link: str | None = 
         medians.append(statistics.median(secs) if secs else None)
     table_row(
         "median seconds per document",
-        _bold_best(["—" if m is None else f"{m:.2f}" for m in medians], medians, higher=False),
+        _bold_best(
+            ["—" if m is None else f"{m:.2f}" for m in medians], contenders(medians, real), higher=False
+        ),
     )
 
     totals, cells = [], []
