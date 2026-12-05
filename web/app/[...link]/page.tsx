@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import LinkForm from "@/components/LinkForm";
 import LinkResult from "@/components/LinkResult";
+import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
 import { estimateTokens } from "@/lib/text-tools";
 import { convertLink, isPreviewBot } from "@/lib/server/convert-link";
@@ -123,6 +124,7 @@ export default async function LinkPage({ params, searchParams }: Props) {
         rawHref={raw}
       />
       <LinkForm compact />
+      <SiteFooter />
     </>,
   );
 }

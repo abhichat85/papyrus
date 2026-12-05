@@ -1,25 +1,70 @@
 import Link from "next/link";
+import GithubMark from "@/components/GithubMark";
+import Ico from "@/components/Ico";
+import ProductsMenu from "@/components/ProductsMenu";
+import { BENCHMARK_URL, CONVERT_HREF, DOCS_URL, GITHUB } from "@/lib/site";
 
-/** The nav for pages other than the home page, which keeps its own anchors. */
-export default function SiteNav({ current }: { current?: "tools" }) {
+type Current = "core" | "cloud" | "dev" | "tools" | "pricing";
+
+/** GitHub stars, cached for an hour. Hidden while there are none to show. */
+async function stars(): Promise<number | null> {
+  try {
+    const response = await fetch("https://api.github.com/repos/abhichat85/papyrus", {
+      headers: { accept: "application/vnd.github+json" },
+      next: { revalidate: 3600 },
+    });
+    if (!response.ok) return null;
+    const count = (await response.json()).stargazers_count;
+    return typeof count === "number" && count > 0 ? count : null;
+  } catch {
+    return null;
+  }
+}
+
+function compact(n: number): string {
+  return n >= 1000 ? `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}k` : String(n);
+}
+
+/** The one navigation bar, the same on every page. */
+export default async function SiteNav({ current }: { current?: Current }) {
+  const count = await stars();
+  const mark = (key: Current) => (current === key ? ("page" as const) : undefined);
   return (
-    <nav className="nav">
+    <nav className="nav" aria-label="Main">
       <div className="shell nav-inner">
         <Link className="wordmark" href="/">
           Papyrus
-          <span className="wordmark-version">v0.1</span>
         </Link>
         <div className="nav-links">
-          <Link href="/tools" aria-current={current === "tools" ? "page" : undefined}>
-            Free tools
+          <ProductsMenu />
+          <Link href="/tools" className="hide-sm" aria-current={mark("tools")}>
+            <Ico name="tools" />
+            Tools
           </Link>
-          <Link href="/#top">Converter</Link>
-          <Link href="/#mcp" className="optional">
-            MCP
-          </Link>
-          <a href="https://github.com/abhichat85/papyrus" className="optional">
-            GitHub
+          <a href={DOCS_URL} className="optional">
+            <Ico name="docs" />
+            Docs
           </a>
+          <Link href="/pricing" aria-current={mark("pricing")}>
+            <Ico name="pricing" />
+            Pricing
+          </Link>
+          <a href={BENCHMARK_URL} className="optional">
+            <Ico name="benchmark" />
+            Benchmark
+          </a>
+        </div>
+        <div className="nav-end">
+          <a className="gh" href={GITHUB} aria-label={count ? `GitHub, ${count} stars` : "GitHub"}>
+            <GithubMark className="gh-mark" />
+            <span className="optional">GitHub</span>
+            {count ? <span className="gh-count">{compact(count)}</span> : null}
+          </a>
+          <Link className="btn btn--small nav-convert" href={CONVERT_HREF}>
+            <Ico name="upload" />
+            <span className="nav-convert-long">Convert a file</span>
+            <span className="nav-convert-short">Convert</span>
+          </Link>
         </div>
       </div>
     </nav>

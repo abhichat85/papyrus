@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hexdump, humanBytes, structureMarks, tokenize } from "@/lib/markdown";
 import { sizeBucket, track } from "@/lib/analytics";
 import { buildPayload } from "@/lib/share";
+import Ico from "@/components/Ico";
 
 type Chunk = {
   id: string;
@@ -243,6 +244,7 @@ export default function Converter() {
                 {limitLabel}
               </p>
               <button className="btn" onClick={() => inputRef.current?.click()}>
+                <Ico name="upload" />
                 Choose a file
               </button>
               <div className="samples">
