@@ -853,7 +853,7 @@ def check_text(
     for pattern, rule in (
         (r"\bfastest on every format\b", lambda: fastest_every_format(ctx.res, ctx.scores, ctx.scores_path)),
         (
-            r"\bfastest median time per document of every tool in the benchmark\b",
+            r"\bfastest median time per document of (?:every tool in the benchmark|all tools tested)\b",
             lambda: rule_fastest_median(ctx.res),
         ),
         (r"\bthe best text recall overall\b", lambda: rule_best_text_recall(ctx.res)),

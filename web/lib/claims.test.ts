@@ -68,7 +68,7 @@ describe("benchmark claims match bench/RESULTS.md", () => {
     expect(papyrus).toBe(Math.min(...nums));
     expect(claim("speed").figure).toBe(`${cells[0]} s`);
     expect(claim("speed").detail).toContain(`${cells[0]} s`);
-    expect(claim("speed").text).toMatch(/fastest median/);
+    expect(claim("speed").text).toMatch(/fastest median time per document/i);
   });
 
   it("PDF text recall", () => {

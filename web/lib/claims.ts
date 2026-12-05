@@ -30,10 +30,10 @@ export function buildClaims(docsUrl: string | undefined): Claim[] {
     // The proof: three numbers from the benchmark.
     {
       id: "speed",
-      text: "The fastest median time per document of every tool in the benchmark",
+      text: "Fastest median time per document of all tools tested",
       href: "/benchmark#results",
       figure: "0.03 s",
-      detail: "Papyrus's median is 0.03 s per document on a CPU runner, the lowest of the five tools that converted documents: MarkItDown 0.10 s, Docling 0.11 s, Marker 6.19 s, MinerU 46.37 s.",
+      detail: "Papyrus has the fastest median time per document of every tool in the benchmark: 0.03 s on a CPU runner, against MarkItDown 0.10 s, Docling 0.11 s, Marker 6.19 s and MinerU 46.37 s. Each tool ran in its own job on a GitHub-assigned machine: Papyrus on an AMD EPYC 7763, every other tool on the same or a newer CPU, so its lead is if anything understated.",
     },
     {
       id: "pdf-text",
