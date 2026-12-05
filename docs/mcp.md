@@ -28,12 +28,10 @@ server line. `uvx` builds its own environment, so the extra has to be in the
 line, not installed afterwards:
 
 ```sh
-claude mcp add papyrus -- uvx --from "papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus" papyrus-mcp
+claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp
 ```
 
-Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp`. In a JSON host config, use
-`"papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus"` as the
-`--from` value. Without OCR, the default line above stays the shortest way in.
+In a JSON host config, use `"papyrus-engine[ocr]"` as the `--from` value. Without OCR, the default line above stays the shortest way in.
 
 ## Claude Code
 

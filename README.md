@@ -253,7 +253,7 @@ To read scanned pages and images through MCP (`ocr=true`), install Tesseract
 on the machine and add the OCR extra to the line:
 
 ```sh
-claude mcp add papyrus -- uvx --from "papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus" papyrus-mcp
+claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp
 ```
 
 Five tools: `inspect_document` (what is this, and what would reading it

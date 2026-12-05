@@ -20,10 +20,8 @@ Tesseract program (`brew install tesseract` or `apt install tesseract-ocr`),
 and the line takes the OCR extra:
 
 ```sh
-claude mcp add papyrus -- uvx --from "papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus" papyrus-mcp
+claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp
 ```
-
-Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp`.
 
 ## 2. Add the skill (optional)
 
