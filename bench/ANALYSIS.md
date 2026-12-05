@@ -1,16 +1,27 @@
 # What the benchmark says about Papyrus
 
-_Written by hand against the previous run (2026-12-05, an Apple-silicon laptop: Papyrus 0.1.0, MarkItDown 0.1.5, Docling 2.156.0) and refreshed with each benchmark; the current numbers are in [`RESULTS.md`](RESULTS.md)._
+_Summary refreshed against the current run (2026-12-06, GitHub Actions `ubuntu-latest`, CPU only: Papyrus 0.1.0, MarkItDown 0.1.9, Docling 2.156.0, Marker 2.2.1 fast, MinerU 4.3.0 basic); the sections below are written by hand against the previous laptop run (2026-12-05, MarkItDown 0.1.5) and kept as history. The current numbers are in [`RESULTS.md`](RESULTS.md)._
 
 ## Read it this way
 
-Docling is the most thorough and by far the slowest on PDFs (17× Papyrus).
-MarkItDown is fast and keeps the words but throws away structure — 0% of
-PDF headings, and no PDF tables at all. Papyrus matches Docling on PDF
-headings and on Word, leads on PDF text, and is the fastest on every
-format. Its remaining gaps are Excel and HTML, explained below.
+Papyrus has the fastest median time per document of every tool in the
+benchmark (0.03 s), and the best text recall overall (95%).
 
-## Where Papyrus loses, and why
+- **MarkItDown is faster on PDFs** (22.3 s for all 7 PDFs against Papyrus's
+  80.2 s) but drops PDF structure: 0% of PDF headings, and 71% of PDF text
+  against Papyrus's 97%.
+- **Docling has the best table-cell recall** (96% against 87%) and is about
+  6× slower than Papyrus on PDFs (464 s against 80.2 s). It matches Papyrus
+  on PDF headings (100%) and on Word.
+- **Marker and MinerU are PDF-first** and do best on the scanned PDF
+  (Marker 100%, MinerU 98% of a hand-transcribed passage), because OCR is on
+  by default for them. Papyrus's OCR is opt-in, so out of the box it reads
+  0% of the scan. They are also slow: Marker fast took 446 s for the 7 PDFs
+  and MinerU 553 s. Marker balanced produced no results in this run.
+- **Papyrus's gaps** are Excel (83% text, 82% cells against MarkItDown's 91%
+  and 96%), HTML tables, and scans without opt-in OCR, explained below.
+
+## Where Papyrus loses, and why (previous run)
 
 - **Excel (84% text, 82% cells).** Two causes. Papyrus prints the value a
   spreadsheet *displays* (5%), not the stored value (0.05), so the stored

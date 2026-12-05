@@ -59,13 +59,16 @@ describe("CLAIMS", () => {
 });
 
 describe("benchmark claims match bench/RESULTS.md", () => {
-  it("17× faster than Docling on PDFs: seconds for all 7 PDFs", () => {
-    const [papyrus, , docling] = row("seconds for all 7 PDFs").map(Number);
-    const times = Math.floor(docling / papyrus);
-    expect(claim("speed").text).toContain(`${times}×`);
-    expect(claim("speed").figure).toBe(`${times}×`);
-    expect(claim("speed").detail).toContain(`${papyrus} s`);
-    expect(claim("speed").detail).toContain(`${docling} s`);
+  it("fastest median time per document of every tool", () => {
+    const cells = row("median seconds per document");
+    const nums = cells.map((c) => Number(c)).filter((n) => Number.isFinite(n));
+    const papyrus = Number(cells[0]);
+    expect(Number.isFinite(papyrus)).toBe(true);
+    expect(nums.length).toBeGreaterThan(1);
+    expect(papyrus).toBe(Math.min(...nums));
+    expect(claim("speed").figure).toBe(`${cells[0]} s`);
+    expect(claim("speed").detail).toContain(`${cells[0]} s`);
+    expect(claim("speed").text).toMatch(/fastest median/);
   });
 
   it("PDF text recall", () => {

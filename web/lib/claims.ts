@@ -30,24 +30,24 @@ export function buildClaims(docsUrl: string | undefined): Claim[] {
     // The proof: three numbers from the benchmark.
     {
       id: "speed",
-      text: "17× faster than Docling on PDFs",
+      text: "The fastest median time per document of every tool in the benchmark",
       href: "/benchmark#results",
-      figure: "17×",
-      detail: "faster than Docling on PDFs. The benchmark's 7 PDFs took 43 s on a laptop CPU; Docling took 740 s.",
+      figure: "0.03 s",
+      detail: "Papyrus's median is 0.03 s per document on a CPU runner, the lowest of the five tools that converted documents: MarkItDown 0.10 s, Docling 0.11 s, Marker 6.19 s, MinerU 46.37 s.",
     },
     {
       id: "pdf-text",
       text: "Keeps more of a PDF's words than MarkItDown or Docling",
       href: "/benchmark#results",
       figure: "97%",
-      detail: "of the words in those PDFs kept, the most of the three tools. MarkItDown kept 90%, Docling 86%.",
+      detail: "of the words in those PDFs kept, the most of the three tools. MarkItDown kept 71%, Docling 86%.",
     },
     {
       id: "pdf-headings",
       text: "Finds every heading in the benchmark's PDFs",
       href: "/benchmark#results",
       figure: "100%",
-      detail: "of their headings found. MarkItDown found none; Docling found them all, 17 times slower.",
+      detail: "of their headings found. MarkItDown found none; Docling found them all, about 6 times slower.",
     },
     // Structure.
     { id: "formats", text: "What each format keeps, and where it stops", href: "/formats" },

@@ -119,10 +119,10 @@ export function buildClaims(docsUrl: string | undefined): Claim[] {
   return [
     {
       id: "speed",
-      text: "5× faster than Docling on PDFs",
+      text: "The fastest median time per document of every tool in the benchmark",
       href: "/benchmark#results",
-      figure: "5×",
-      detail: "faster than Docling on PDFs. The benchmark's 4 PDFs took 20 s on a laptop CPU; Docling took 100 s.",
+      figure: "0.02 s",
+      detail: "Papyrus's median is 0.02 s per document on a laptop CPU, the lowest of the tools. MarkItDown 0.30 s, Docling 0.20 s.",
     },
     {
       id: "pdf-text",
@@ -262,7 +262,7 @@ def test_the_ledger_lists_each_claim_with_where_evidence_and_checked(tmp_path):
     page = (tree / "docs" / "claims.md").read_text()
     assert "| Claim | Where | Evidence | Checked |" in page
     assert re.search(
-        r"\| 5× faster than Docling on PDFs \| web/lib/claims\.ts, `speed` \|.*RESULTS\.md.*\| yes \|", page
+        r"\| The fastest median time per document of every tool in the benchmark \| web/lib/claims\.ts, `speed` \|.*RESULTS\.md.*\| yes \|", page
     )
     assert "```" not in page  # no fences: nothing for the docs command check to run
 
@@ -324,8 +324,8 @@ def test_a_readme_table_cell_that_disagrees_with_results_fails(tmp_path, capsys)
 
 def test_a_homepage_figure_that_disagrees_with_results_fails(tmp_path, capsys):
     tree = written(make_tree(tmp_path))
-    edit(tree, "web/lib/claims.ts", 'figure: "5×"', 'figure: "6×"')
-    assert "5×" in problems(tree, capsys)
+    edit(tree, "web/lib/claims.ts", 'figure: "0.02 s"', 'figure: "0.5 s"')
+    assert "figure 0.5 s but RESULTS.md gives 0.02 s" in problems(tree, capsys)
 
 
 def test_a_homepage_recall_that_disagrees_with_results_fails(tmp_path, capsys):
@@ -599,7 +599,7 @@ def test_the_readme_speed_line_matches_results():
     names = [c.strip().replace("**", "") for c in header.strip().strip("|").split("|")][1:]
     assert len(names) == len(mine) - 1
     for name, cell in zip(names, mine[1:], strict=False):
-        assert cells[name.split()[0]] == cell, name
+        assert res.rows["seconds for all 7 pdfs"][res.tools.index(name)] == cell, name
 
 
 def test_the_ledger_is_in_the_docs_nav():

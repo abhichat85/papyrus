@@ -61,7 +61,7 @@ test.describe("home", () => {
     for (const id of ["free", "no-llm", "same-output", "speed"]) {
       await expect(hero.locator(`[data-claim="${id}"]`)).toHaveCount(1);
     }
-    await expect(hero.locator('[data-claim="speed"]')).toContainText("17× faster than Docling on PDFs");
+    await expect(hero.locator('[data-claim="speed"]')).toContainText("The fastest median time per document of every tool in the benchmark");
   });
 
   test("the hero and the two sections under it use no builder jargon", async ({ page }) => {

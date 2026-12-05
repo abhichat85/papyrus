@@ -115,12 +115,13 @@ Paid plans come after the beta and after the PyMuPDF license review.
 
 - The live converter and the sample documents (`web/public/samples`).
 - The before/after comparison (`POST /v1/compare`).
-- `bench/RESULTS.md`: Papyrus against MarkItDown and Docling on 35
-  files. On PDFs it's 17× faster than Docling. It leads MarkItDown on
-  heading recall (94% against 62%) and trails both on table-cell recall.
+- `bench/RESULTS.md`: Papyrus against MarkItDown, Docling, Marker and
+  MinerU on 37 files. Papyrus has the fastest median time per document;
+  MarkItDown is faster on PDFs but drops PDF headings, and Docling is about
+  6× slower on PDFs. Papyrus leads MarkItDown on heading recall (94% against
+  62%) and trails it and Docling on table-cell recall.
 - **Absent, so never invent them:** user counts, customer logos,
-  testimonials, GitHub star counts, and comparisons with Marker or MinerU
-  (not run yet).
+  testimonials and GitHub star counts.
 
 ## Product Principles
 

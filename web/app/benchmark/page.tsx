@@ -9,7 +9,7 @@ import { GITHUB } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Benchmark — Papyrus",
   description:
-    "Papyrus against MarkItDown and Docling on 35 real public documents, scored against ground truth from the source files, plus a large-document profile.",
+    "Papyrus against MarkItDown, Docling, Marker and MinerU on 37 real public documents, scored against ground truth from the source files, plus a large-document profile.",
   alternates: { canonical: "/benchmark" },
 };
 
