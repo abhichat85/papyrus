@@ -4,6 +4,10 @@
 
 Each file becomes `<stem>.md`, `<stem>.ir.json`, `<stem>.chunks.jsonl`,
 a manifest and any extracted assets, written by `ConversionResult.write`.
+Output names follow the CLI's rule for a folder (`papyrus convert DIR -o OUT`):
+files are taken in sorted order, the first `report.*` becomes `report`, and a
+later file with the same stem gets its extension (`report-pdf`), then a counter
+(`report-2`). The folder is not searched recursively: subfolders are skipped.
 One line per file says what happened. A file Papyrus cannot read is
 reported and skipped; it does not stop the run.
 """
@@ -14,6 +18,7 @@ import sys
 from pathlib import Path
 
 from papyrus import Converter, ConvertOptions, PapyrusError
+from papyrus.cli import _collect, _stem  # the CLI's own naming, so the two agree
 
 
 def main(argv: list[str]) -> int:
@@ -26,10 +31,8 @@ def main(argv: list[str]) -> int:
     used: set[str] = set()
     failed = converted = 0
 
-    for path in sorted(p for p in in_dir.iterdir() if p.is_file()):
-        # sample.csv and sample.pdf share a stem; the later one keeps its extension.
-        stem = path.stem if path.stem not in used else path.name
-        used.add(stem)
+    for path in _collect([in_dir], recursive=False):
+        stem = _stem(path, [in_dir], used)
         try:
             result = converter.convert(path, options)
             result.write(out_dir, stem=stem)

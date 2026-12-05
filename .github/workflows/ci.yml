@@ -52,7 +52,7 @@ jobs:
       - name: Generate fixtures
         run: python tests/make_fixtures.py
       - name: Python and MCP examples
-        run: pytest tests/test_examples.py -q
+        run: pytest tests/test_examples.py -q -rs
       - name: HTTP example against papyrus serve
         run: |
           papyrus serve --port 8787 &
@@ -60,6 +60,7 @@ jobs:
             curl -fs http://127.0.0.1:8787/health && break
             sleep 1
           done
+          curl -fsS http://127.0.0.1:8787/health || { echo "papyrus serve never came up"; exit 1; }
           PAPYRUS_API=http://127.0.0.1:8787 node --experimental-strip-types examples/http_api.ts tests/fixtures/sample.pdf
 
   web:

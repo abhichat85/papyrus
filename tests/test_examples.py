@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -31,10 +32,19 @@ def run(args: list[str]) -> str:
     return done.stdout
 
 
-def test_folder_to_package_writes_the_bundle_names(tmp_path, fixtures):
-    out = run([sys.executable, str(EXAMPLES / "folder_to_package.py"), str(fixtures), str(tmp_path)])
-    assert (tmp_path / "sample.md").exists() and (tmp_path / "sample.chunks.jsonl").exists()
-    assert "sample.pdf" in out
+def test_folder_to_package_names_outputs_like_the_cli(tmp_path, fixtures):
+    src, out_dir = tmp_path / "in", tmp_path / "out"
+    src.mkdir()
+    for name in ("sample.pdf", "sample.docx"):
+        shutil.copy(fixtures / name, src / name)
+    (src / "sub").mkdir()
+    shutil.copy(fixtures / "sample.md", src / "sub" / "skipped.md")
+    out = run([sys.executable, str(EXAMPLES / "folder_to_package.py"), str(src), str(out_dir)])
+    # Sorted order: sample.docx takes the bare stem, sample.pdf gets its extension.
+    assert (out_dir / "sample.md").exists() and (out_dir / "sample.chunks.jsonl").exists()
+    assert (out_dir / "sample-pdf.md").exists() and (out_dir / "sample-pdf.chunks.jsonl").exists()
+    assert not (out_dir / "skipped.md").exists() and not (out_dir / "sub-skipped.md").exists()
+    assert "sample.pdf" in out and "sample-pdf.md" in out
 
 
 def test_rag_index_returns_cited_chunks(tmp_path, fixtures):
