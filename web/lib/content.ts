@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Marked, type Tokens } from "marked";
+import { GITHUB } from "./site";
 
 /**
  * The site renders the repo's own Markdown. Vercel deploys web/ alone, so
@@ -8,6 +9,24 @@ import { Marked, type Tokens } from "marked";
  * and a test keeps the copies identical.
  */
 export type ContentName = "RESULTS" | "PROFILE" | "CHANGELOG" | "SECURITY";
+
+/** Where each copy comes from in the repo (scripts/sync_web_content.py). */
+const SOURCES: Record<ContentName, string> = {
+  RESULTS: "bench/RESULTS.md",
+  PROFILE: "bench/PROFILE.md",
+  CHANGELOG: "CHANGELOG.md",
+  SECURITY: "SECURITY.md",
+};
+
+/**
+ * The GitHub folder a content file's relative links are written against.
+ * `results/report.md` in bench/RESULTS.md means bench/results/report.md in
+ * the repo, which the site doesn't serve.
+ */
+export function linkBaseFor(name: ContentName): string {
+  const dir = path.posix.dirname(SOURCES[name]);
+  return `${GITHUB}/blob/main/${dir === "." ? "" : `${dir}/`}`;
+}
 
 export function readContent(name: ContentName): string {
   return readFileSync(path.join(process.cwd(), "content", `${name}.md`), "utf8");
@@ -48,8 +67,17 @@ const parser = new Marked({
   },
 });
 
-export function renderMarkdown(md: string, options: { shiftHeadings?: number } = {}): string {
-  const html = parser.parse(md, { async: false }) as string;
+export function renderMarkdown(md: string, options: { shiftHeadings?: number; linkBase?: string } = {}): string {
+  // Tables and code blocks scroll sideways on a phone; tabindex lets a
+  // keyboard reach them to scroll (WCAG 2.1.1, axe scrollable-region-focusable).
+  let html = (parser.parse(md, { async: false }) as string).replace(/<(table|pre)>/g, '<$1 tabindex="0">');
+  // A relative link (no scheme, not site-absolute, not a fragment) points into
+  // the repo next to the source file, so it is resolved against linkBase.
+  // isSafeUrl has already run, so what is prefixed here holds no scheme.
+  const base = options.linkBase;
+  if (base) {
+    html = html.replace(/<a href="(?![a-z][a-z0-9+.-]*:|\/|#)([^"]*)"/gi, (_m, href: string) => `<a href="${base}${href.replace(/^\.\//, "")}"`);
+  }
   const shift = options.shiftHeadings ?? 0;
   if (!shift) return html;
   return html.replace(/<(\/?)h([1-6])(?=[\s>])/g, (_m, slash: string, level: string) => {

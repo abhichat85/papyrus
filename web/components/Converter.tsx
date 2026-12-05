@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { hexdump, humanBytes, structureMarks, tokenize } from "@/lib/markdown";
 import { sizeBucket, track } from "@/lib/analytics";
 import { buildPayload } from "@/lib/share";
@@ -66,8 +66,13 @@ export default function Converter() {
   const leaveRef = useRef<AbortController | null>(null);
   // Stop and Clear remove (or wait out) the button that has focus; once the
   // screen settles, focus moves to the control that replaced it.
-  const pendingFocusRef = useRef<"actions" | "choose" | null>(null);
+  // Choosing the first files (or a sample) swaps the empty drop zone for the
+  // list, taking the focused button with it; focus moves to "Add files".
+  const pendingFocusRef = useRef<"actions" | "choose" | "more" | null>(null);
   const chooseRef = useRef<HTMLButtonElement>(null);
+  const emptyDropRef = useRef<HTMLDivElement>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const viewId = useId();
   const resumeRef = useRef<HTMLButtonElement>(null);
   const clearRef = useRef<HTMLButtonElement>(null);
 
@@ -175,6 +180,7 @@ export default function Converter() {
     (files: File[]) => {
       if (!files.length) return;
       const list = itemsRef.current;
+      if (list.length === 0 && emptyDropRef.current?.contains(document.activeElement)) pendingFocusRef.current = "more";
       const { items: next, refused } = addFiles(list, files, limitRef.current);
       const added = next.slice(list.length);
       // addFiles only refuses once the cap is reached, so the first
@@ -254,6 +260,9 @@ export default function Converter() {
     } else if (want === "actions" && !running) {
       pendingFocusRef.current = null;
       (resumeRef.current ?? clearRef.current)?.focus();
+    } else if (want === "more" && items.length > 0) {
+      pendingFocusRef.current = null;
+      addRef.current?.focus();
     }
   }, [running, items.length]);
 
@@ -383,25 +392,29 @@ export default function Converter() {
                   ? "conversion failed"
                   : "waiting for a file"}
         </span>
-        <div className="tabs" role="tablist" aria-label="Output view">
-          {(["markdown", "chunks", "before"] as View[]).map((key) => (
-            <button
-              key={key}
-              role="tab"
-              className="tab"
-              aria-selected={shown === key}
-              // Before a file is converted every view can be opened, and says
-              // what it will show; afterwards "Without Papyrus" needs a baseline.
-              disabled={Boolean(result) && key === "before" && !result?.baseline}
-              onClick={() => setView(key)}
-            >
-              {key === "chunks"
-                ? `Chunks${result ? ` (${result.chunks.length})` : ""}`
-                : key === "before"
-                  ? "Without Papyrus"
-                  : "Markdown"}
-            </button>
-          ))}
+        <div className="tabs">
+          <div className="tablist" role="tablist" aria-label="Output view">
+            {(["markdown", "chunks", "before"] as View[]).map((key) => (
+              <button
+                key={key}
+                id={`${viewId}-${key}`}
+                role="tab"
+                className="tab"
+                aria-selected={shown === key}
+                aria-controls={`${viewId}-panel`}
+                // Before a file is converted every view can be opened, and says
+                // what it will show; afterwards "Without Papyrus" needs a baseline.
+                disabled={Boolean(result) && key === "before" && !result?.baseline}
+                onClick={() => setView(key)}
+              >
+                {key === "chunks"
+                  ? `Chunks${result ? ` (${result.chunks.length})` : ""}`
+                  : key === "before"
+                    ? "Without Papyrus"
+                    : "Markdown"}
+              </button>
+            ))}
+          </div>
           {result && (
             <>
               <button
@@ -439,8 +452,8 @@ export default function Converter() {
           </div>
 
           {items.length === 0 ? (
-            <div className="drop" data-over={over}>
-              <h3>Drop documents</h3>
+            <div className="drop" data-over={over} ref={emptyDropRef}>
+              <h2>Drop documents</h2>
               <p>PDF, Word, PowerPoint, Excel, HTML, EPUB, notebooks, archives — 22 formats.</p>
               <p className="mono" style={{ fontSize: "0.68rem", letterSpacing: "0.04em" }}>
                 {limitLabel}
@@ -456,7 +469,7 @@ export default function Converter() {
             <div className="pane-scroll batch-pane">
               {items.length < MAX_BATCH && (
                 <div className="drop drop--more" data-over={over}>
-                  <button className="btn btn--ghost btn--small" onClick={() => inputRef.current?.click()}>
+                  <button ref={addRef} className="btn btn--ghost btn--small" onClick={() => inputRef.current?.click()}>
                     <Ico name="add" />
                     Add files
                   </button>
@@ -518,7 +531,7 @@ export default function Converter() {
                     )}
                   </dl>
                   {head?.id === selected.id && (
-                    <pre className="hex">
+                    <pre className="hex" tabIndex={0}>
                       {hexdump(head.bytes).map((row) => {
                         const [addr, ...rest] = [row.slice(0, 8), row.slice(8)];
                         return (
@@ -577,7 +590,14 @@ export default function Converter() {
             )}
           </div>
 
-          <div className="pane-scroll">
+          {/* The panel the view tabs switch. Focusable, so a keyboard can scroll a long result. */}
+          <div
+            className="pane-scroll"
+            role="tabpanel"
+            id={`${viewId}-panel`}
+            aria-labelledby={`${viewId}-${shown}`}
+            tabIndex={0}
+          >
             {shareError && shareError.id === selected?.id && (
               <div className="warn">
                 <strong>{shareError.text}</strong>

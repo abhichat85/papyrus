@@ -83,3 +83,111 @@ jobs:
       - run: npm run build
         env:
           PAPYRUS_API_URL: http://127.0.0.1:8787
+
+  e2e:
+    name: Web e2e (Chromium, WebKit iPhone 13)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      # Builds and starts the site itself (playwright.config.ts webServer);
+      # /api/convert is mocked, so no engine runs.
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            web/playwright-report/
+            web/test-results/
+          retention-days: 7
+
+  lighthouse:
+    name: Lighthouse (accessibility, SEO >= 0.95)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          PAPYRUS_API_URL: http://127.0.0.1:9
+      # lighthouserc.json starts `next start` on 3492, audits seven pages
+      # with the mobile preset and asserts the two category scores.
+      - run: npx -y @lhci/cli@0.15.1 autorun
+        env:
+          PAPYRUS_API_URL: http://127.0.0.1:9
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-reports
+          path: web/.lighthouseci/reports/
+          retention-days: 7
+
+  links:
+    name: Links
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      # SITE_URL makes the sitemap, canonicals and llms.txt point at this
+      # server, so every internal link is checked here, not on production.
+      - run: npm run build
+        env:
+          SITE_URL: http://127.0.0.1:3492
+          PAPYRUS_API_URL: http://127.0.0.1:9
+      - name: Start the site
+        run: |
+          nohup npx next start -p 3492 > "$RUNNER_TEMP/next.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -fs -o /dev/null http://127.0.0.1:3492/ && break
+            sleep 1
+          done
+          curl -fsS -o /dev/null http://127.0.0.1:3492/ || { cat "$RUNNER_TEMP/next.log"; echo "the site never came up"; exit 1; }
+        env:
+          PAPYRUS_API_URL: http://127.0.0.1:9
+      - name: Pages to crawl (/ and every sitemap entry, plus llms.txt)
+        id: pages
+        run: |
+          urls=$(curl -fsS http://127.0.0.1:3492/sitemap.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' | tr '\n' ' ')
+          echo "urls=$urls http://127.0.0.1:3492/llms.txt" >> "$GITHUB_OUTPUT"
+      - name: Internal links (any broken one fails the job)
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --include '^http://127\.0\.0\.1:3492' --include-fragments ${{ steps.pages.outputs.urls }}
+          output: lychee/internal.md
+          fail: true
+      # GitHub and other hosts rate-limit CI runners, so external links are
+      # reported in the job summary but never fail the build.
+      - name: External links (reported, not fatal)
+        uses: lycheeverse/lychee-action@v2
+        continue-on-error: true
+        with:
+          args: --no-progress --exclude '^http://127\.0\.0\.1' --accept '200..=299,429' --max-concurrency 4 ${{ steps.pages.outputs.urls }}
+          output: lychee/external.md
+          fail: false
+          token: ${{ secrets.GITHUB_TOKEN }}

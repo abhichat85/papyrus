@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import localFont from "next/font/local";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Two faces. Archivo carries every word a person reads: its width axis
@@ -27,6 +28,8 @@ const mono = localFont({
 });
 
 export const metadata: Metadata = {
+  // Resolves each page's relative canonical (and Open Graph URLs) to an absolute URL.
+  metadataBase: new URL(SITE_URL),
   title: "Papyrus — any file in, agent-ready Markdown out",
   description:
     "A universal document ingestion engine. PDF, Word, PowerPoint, Excel, HTML, EPUB and more become clean Markdown with page anchors, provenance and embedding-ready chunks. Runs entirely on your own machine.",

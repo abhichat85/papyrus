@@ -26,11 +26,11 @@ export default function LinkResult({ markdown, baseline, filename, format, host,
     <div className="link-result">
       <div className="link-result-bar">
         <div className="tool-segments" role="tablist" aria-label="View">
-          <button type="button" role="tab" className="tool-segment" aria-checked={view === "markdown"} aria-selected={view === "markdown"} onClick={() => setView("markdown")}>
+          <button type="button" role="tab" className="tool-segment" aria-selected={view === "markdown"} onClick={() => setView("markdown")}>
             Papyrus Markdown
           </button>
           {baseline && (
-            <button type="button" role="tab" className="tool-segment" aria-checked={view === "before"} aria-selected={view === "before"} onClick={() => setView("before")}>
+            <button type="button" role="tab" className="tool-segment" aria-selected={view === "before"} onClick={() => setView("before")}>
               Plain text extraction
             </button>
           )}
@@ -61,7 +61,7 @@ export default function LinkResult({ markdown, baseline, filename, format, host,
         </span>
       </div>
       {view === "markdown" ? (
-        <pre className="out link-out">
+        <pre tabIndex={0} className="out link-out">
           {lines.map((line, index) => (
             <span key={index} className={line.kind}>
               {line.text}
@@ -70,7 +70,7 @@ export default function LinkResult({ markdown, baseline, filename, format, host,
           ))}
         </pre>
       ) : (
-        <pre className="out link-out loss">{baseline}</pre>
+        <pre tabIndex={0} className="out link-out loss">{baseline}</pre>
       )}
     </div>
   );

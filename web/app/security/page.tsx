@@ -4,7 +4,7 @@ import Frame from "@/components/Frame";
 import Ico from "@/components/Ico";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
-import { readContent, splitTitle } from "@/lib/content";
+import { linkBaseFor, readContent, splitTitle } from "@/lib/content";
 import { GITHUB } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -73,7 +73,7 @@ export default function SecurityPage() {
         </header>
 
         <Frame rail="Policy" icon="lock" title={policy.title}>
-          <DocBody markdown={policy.body} />
+          <DocBody markdown={policy.body} linkBase={linkBaseFor("SECURITY")} />
         </Frame>
 
         <Frame

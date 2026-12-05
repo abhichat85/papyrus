@@ -1,7 +1,4 @@
-import { GITHUB } from "@/lib/site";
-
-// Same base as sitemap.ts; set SITE_URL once a custom domain is live.
-const BASE = (process.env.SITE_URL ?? "https://papyrus-web.vercel.app").replace(/\/$/, "");
+import { GITHUB, SITE_URL as BASE } from "@/lib/site";
 
 // Docs live on GitHub until docs.<domain> exists.
 const DOCS = `${GITHUB}/blob/main/docs`;

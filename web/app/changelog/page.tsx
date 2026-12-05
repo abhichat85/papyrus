@@ -3,7 +3,7 @@ import DocBody from "@/components/DocBody";
 import Frame from "@/components/Frame";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
-import { readContent, splitTitle } from "@/lib/content";
+import { linkBaseFor, readContent, splitTitle } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Changelog — Papyrus",
@@ -27,7 +27,7 @@ export default function ChangelogPage() {
           </p>
         </header>
         <Frame rail="Changelog" icon="docs" title="Every notable change.">
-          <DocBody markdown={body} />
+          <DocBody markdown={body} linkBase={linkBaseFor("CHANGELOG")} />
         </Frame>
       </main>
       <SiteFooter />

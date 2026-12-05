@@ -3,7 +3,7 @@ import DocBody from "@/components/DocBody";
 import Frame from "@/components/Frame";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
-import { readContent, splitTitle } from "@/lib/content";
+import { linkBaseFor, readContent, splitTitle } from "@/lib/content";
 import { GITHUB } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -32,10 +32,10 @@ export default function BenchmarkPage() {
           </p>
         </header>
         <Frame rail="Results" icon="benchmark" title={results.title}>
-          <DocBody markdown={results.body} />
+          <DocBody markdown={results.body} linkBase={linkBaseFor("RESULTS")} />
         </Frame>
         <Frame rail="Large documents" icon="docs" tone="sunk" title={profile.title}>
-          <DocBody markdown={profile.body} />
+          <DocBody markdown={profile.body} linkBase={linkBaseFor("PROFILE")} />
         </Frame>
       </main>
       <SiteFooter />

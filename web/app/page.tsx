@@ -164,7 +164,7 @@ export default function Home() {
                   Install
                 </span>
               </div>
-              <pre>
+              <pre tabIndex={0}>
 <span className="cm"># Claude Code</span>{`
 claude mcp add papyrus -- papyrus-mcp
 
@@ -209,7 +209,7 @@ claude mcp add papyrus -- papyrus-mcp
                   <Ico name="flatText" />
                   Extracted text
                 </h3>
-                <pre className="loss">
+                <pre tabIndex={0} className="loss">
 {`Annual Report 2025 | Confidential      `}<s>← on every page</s>{`
 
 Executive Summary                       `}<s>← was a heading</s>{`
@@ -228,7 +228,7 @@ EBITDA 0.9M 2.1M                        `}<s>← was a table</s>{`
                   <Ico name="structure" />
                   Papyrus
                 </h3>
-                <pre>
+                <pre tabIndex={0}>
 <span className="fm">{`---
 source: {filename: report.pdf, sha256: 9f2a…}
 document: {pages: 48, author: Finance}
@@ -335,7 +335,7 @@ conservative plan set at the start of the period.
                   Command line
                 </span>
                 </div>
-                <pre>
+                <pre tabIndex={0}>
 <span className="cm"># one file, or a whole tree</span>{`
 `}<span className="kw">papyrus</span>{` convert report.pdf
 `}<span className="kw">papyrus</span>{` convert docs/ -o out/ -r
@@ -355,7 +355,7 @@ conservative plan set at the start of the period.
                   Python
                 </span>
                 </div>
-                <pre>
+                <pre tabIndex={0}>
 <span className="kw">from</span>{` papyrus `}<span className="kw">import</span>{` convert, ConvertOptions
 
 result = convert(
@@ -377,7 +377,7 @@ result.write(`}<span className="st">&quot;out/&quot;</span>{`)      `}<span clas
                   HTTP
                 </span>
                 </div>
-                <pre>
+                <pre tabIndex={0}>
 <span className="kw">papyrus</span>{` serve --port 8787
 
 curl -F file=@report.pdf \\
@@ -398,7 +398,7 @@ curl -F file=@report.pdf \\
                   MCP
                 </span>
                 </div>
-                <pre>
+                <pre tabIndex={0}>
 <span className="kw">claude</span>{` mcp add papyrus -- papyrus-mcp
 
 `}<span className="cm"># then, in the conversation:</span>{`

@@ -1,13 +1,15 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL as BASE } from "@/lib/site";
 import { TOOLS } from "@/lib/tools";
-
-// Set SITE_URL once a custom domain is live.
-const BASE = (process.env.SITE_URL ?? "https://papyrus-web.vercel.app").replace(/\/$/, "");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${BASE}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${BASE}/convert`, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${BASE}/core`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/cloud`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/dev`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/pricing`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/tools`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE}/benchmark`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${BASE}/changelog`, changeFrequency: "weekly", priority: 0.5 },

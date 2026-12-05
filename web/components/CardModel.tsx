@@ -223,8 +223,9 @@ export default function CardModel() {
   ];
 
   return (
-    <figure className="model-plate" aria-label={summary} role="img" ref={plateRef} data-state={state}>
-      <div className="model-stage" aria-hidden="true">
+    // A figure may not take role="img"; the drawing inside it does, and the caption stays a caption.
+    <figure className="model-plate" ref={plateRef} data-state={state}>
+      <div className="model-stage" role="img" aria-label={summary}>
         <div className="model" data-state={state} key={run}>
           <div className="model-shadow" />
           <Slab w={W} h={H} t={T * 2} tone="card" className="floor floor--source" attach={anchor("source")}>

@@ -26,7 +26,7 @@
 
   --ink: #1b1c1e;
   --ink-soft: #4a4c50;
-  --ink-faint: #6b6d71;
+  --ink-faint: #646669;
   --rule: rgba(27, 28, 30, 0.16);
   --rule-soft: rgba(27, 28, 30, 0.08);
 
@@ -905,7 +905,7 @@ section { border-top: 1px solid var(--rule); }
   background-color: rgba(233, 241, 236, 0.1);
 }
 
-.drop h3 {
+.drop h2 {
   font-weight: 760;
   font-stretch: 112%;
   font-size: 1.3rem;
@@ -1488,7 +1488,7 @@ footer {
 }
 .tool-segment:last-child { border-right: 0; }
 .tool-segment:hover { background: var(--board-sunk); }
-.tool-segment[aria-checked="true"] { background: var(--mat); color: var(--mat-ink); }
+.tool-segment[aria-checked="true"], .tool-segment[aria-selected="true"] { background: var(--mat); color: var(--mat-ink); }
 
 .tool-number { display: inline-grid; gap: 0.35rem; }
 .tool-number-box { display: inline-flex; align-items: center; gap: 0.4rem; }
@@ -2240,6 +2240,12 @@ section[data-ground="sunk"] .plate { background: var(--board-sunk); }
   color: var(--ink-soft);
 }
 .footer-grid { display: grid; grid-template-columns: 1.3fr repeat(5, 1fr); gap: 2rem; }
+/* Just above the phone break six columns squeeze the tool names onto two
+   lines; the brand takes its own row and the five link columns share it. */
+@media (min-width: 961px) and (max-width: 1180px) {
+  .footer-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .footer-brand { grid-column: 1 / -1; }
+}
 .footer-brand p { margin: 0.5rem 0 0; }
 .site-footer h2 { margin: 0 0 0.7rem; font-size: 0.95rem; font-weight: 700; font-stretch: 110%; color: var(--ink); }
 .site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
@@ -2496,6 +2502,10 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
    narrow converter they wrap onto a second line rather than squeeze. */
 .converter-bar .tabs { flex-wrap: wrap; }
 .converter-bar .tabs > * { white-space: nowrap; }
+/* The three view tabs sit in their own tablist; the actions beside them are not tabs. */
+.tablist { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.converter-bar .tabs > .tablist { white-space: normal; }
+.tablist > * { white-space: nowrap; }
 
 .batch-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 
@@ -2507,6 +2517,14 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
 @media (max-width: 860px) {
   .batch-pane { max-height: none; }
   .batch-detail .hex { display: none; }
+}
+
+/* A finger needs 44 px: on touch screens and narrow windows every action in
+   the batch list (a row, its .md, the bar under it) is at least that big. */
+@media (pointer: coarse), (max-width: 860px) {
+  .batch-pick { min-height: 44px; align-items: center; }
+  .batch-md,
+  .batch-actions .btn { min-height: 44px; min-width: 44px; }
 }
 
 .warn-head { display: inline-flex; align-items: center; gap: 0.45em; }

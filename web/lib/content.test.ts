@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readContent, renderMarkdown, splitTitle } from "./content";
+import { linkBaseFor, readContent, renderMarkdown, splitTitle } from "./content";
 
 describe("renderMarkdown", () => {
   it("renders headings and tables and strips scripts", () => {
@@ -23,6 +23,32 @@ describe("renderMarkdown", () => {
     const html = renderMarkdown("[x](https://example.com) and `<td>`");
     expect(html).toContain('href="https://example.com"');
     expect(html).toContain("&lt;td&gt;");
+  });
+
+  it("lets a keyboard reach tables and code blocks, which scroll sideways on a phone", () => {
+    const html = renderMarkdown("| x |\n|---|\n| 1 |\n\n```\n<pre>\n```\n\n<table>");
+    expect(html).toContain('<table tabindex="0">');
+    expect(html).toContain('<pre tabindex="0"><code>');
+    // Only the renderer's own tags: escaped HTML in the source stays text.
+    expect(html.match(/tabindex/g)).toHaveLength(2);
+  });
+
+  it("resolves relative links against linkBase and leaves the rest alone", () => {
+    const html = renderMarkdown(
+      "[r](results/report.md) [d](./docs/IR.md) [s](/benchmark) [f](#top) [x](https://example.com) [j](javascript:alert(1))",
+      { linkBase: "https://github.com/o/r/blob/main/bench/" },
+    );
+    expect(html).toContain('href="https://github.com/o/r/blob/main/bench/results/report.md"');
+    expect(html).toContain('href="https://github.com/o/r/blob/main/bench/docs/IR.md"');
+    expect(html).toContain('href="/benchmark"');
+    expect(html).toContain('href="#top"');
+    expect(html).toContain('href="https://example.com"');
+    expect(html).not.toMatch(/href="[^"]*javascript:/i);
+  });
+
+  it("knows which repo folder each content file's links are written against", () => {
+    expect(linkBaseFor("RESULTS")).toMatch(/\/blob\/main\/bench\/$/);
+    expect(linkBaseFor("CHANGELOG")).toMatch(/\/blob\/main\/$/);
   });
 
   it("can shift headings down a level", () => {

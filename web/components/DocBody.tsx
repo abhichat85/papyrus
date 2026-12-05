@@ -5,6 +5,17 @@ import { renderMarkdown } from "@/lib/content";
  * http(s), mailto and relative URLs through; it is built for our own trusted Markdown, not as a
  * general-purpose sanitiser for arbitrary user content.
  */
-export default function DocBody({ markdown, shiftHeadings = 1 }: { markdown: string; shiftHeadings?: number }) {
-  return <div className="doc" dangerouslySetInnerHTML={{ __html: renderMarkdown(markdown, { shiftHeadings }) }} />;
+export default function DocBody({
+  markdown,
+  shiftHeadings = 1,
+  linkBase,
+}: {
+  markdown: string;
+  shiftHeadings?: number;
+  /** Where the source's relative links point (see linkBaseFor). */
+  linkBase?: string;
+}) {
+  return (
+    <div className="doc" dangerouslySetInnerHTML={{ __html: renderMarkdown(markdown, { shiftHeadings, linkBase }) }} />
+  );
 }

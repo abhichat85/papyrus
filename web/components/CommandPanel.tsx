@@ -85,7 +85,7 @@ export default function CommandPanel({ steps, label }: { steps: Step[]; label: s
           </span>
           <CopyButton text={step.command} label="Copy command" icon className="btn btn--ghost btn--small" />
         </div>
-        <pre className="cpanel-code">{step.shows}</pre>
+        <pre tabIndex={0} className="cpanel-code">{step.shows}</pre>
       </div>
     </div>
   );
