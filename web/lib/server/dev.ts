@@ -214,20 +214,36 @@ export async function latestAccessRequest(userId: number): Promise<string | null
 /**
  * Deletes the account: its keys, usage periods, usage events and GitHub
  * link go with the user row (foreign keys cascade); its access requests
- * and its invite (by the session's verified email, the stored one and
- * every email it gave in an access request, lower-cased) are deleted in
- * the same transaction, so no email is kept.
+ * and its invite are deleted in the same transaction, so no email is kept.
+ *
+ * The invite goes unconditionally for the session's verified email and the
+ * stored one. An email typed into an access request is only a reply-to
+ * address nobody verified, so its invite goes only when no other account
+ * claims that email (as its own, or in its own access request): otherwise
+ * anyone could delete someone else's invite by asking for access with their
+ * email and then deleting their own account. Residual, accepted: an invite
+ * made by hand (`scripts/invite.py <email>`) for someone with no account
+ * and no request yet can still be removed this way; re-invite them.
  */
 export async function deleteAccount(userId: number, email: string | null): Promise<void> {
   const client = await sql.connect();
+  const clean = (values: unknown[]) =>
+    values.filter((value): value is string => typeof value === "string" && value.trim() !== "").map((value) => value.trim().toLowerCase());
   try {
     await client.query("begin");
     const stored = await client.query("select email from users where id = $1 for update", [userId]);
+    const verified = clean([email, stored.rows[0]?.email]);
+    if (verified.length > 0) await client.query("delete from invites where email = any($1)", [verified]);
     const requested = await client.query("select email from access_requests where user_id = $1", [userId]);
-    const emails = [email, stored.rows[0]?.email, ...requested.rows.map((row) => row.email)]
-      .filter((value): value is string => typeof value === "string" && value.trim() !== "")
-      .map((value) => value.trim().toLowerCase());
-    if (emails.length > 0) await client.query("delete from invites where email = any($1)", [emails]);
+    const typed = clean(requested.rows.map((row) => row.email));
+    if (typed.length > 0) {
+      await client.query(
+        `delete from invites i where i.email = any($1)
+           and not exists (select 1 from users u where u.id <> $2 and lower(u.email) = i.email)
+           and not exists (select 1 from access_requests r where r.user_id is distinct from $2 and lower(r.email) = i.email)`,
+        [typed, userId],
+      );
+    }
     await client.query("delete from access_requests where user_id = $1", [userId]);
     await client.query("delete from users where id = $1", [userId]);
     await client.query("commit");

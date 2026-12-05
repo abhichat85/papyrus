@@ -321,6 +321,34 @@ describe.skipIf(!DATABASE_URL)("Papyrus Dev data (Postgres)", () => {
       expect(requests.rows[0].n).toBe(0);
     });
 
+    it("keeps another account's invite when a request merely typed its email", async () => {
+      const victim = await user(true);
+      const { id, email } = await user();
+      // A asks for access with B's email as the reply-to, then deletes their account.
+      expect(await dev.requestAccess(id, victim.email.toUpperCase(), null, "")).toEqual({ ok: true });
+
+      await dev.deleteAccount(id, email);
+
+      const { rows } = await sql.query("select count(*)::int as n from invites where email = $1", [victim.email]);
+      expect(rows[0].n).toBe(1);
+      expect(await dev.isInvited(victim.email, closed)).toBe(true);
+    });
+
+    it("keeps an invite for an email another account's own access request gave", async () => {
+      const other = await user();
+      const replyTo = `shared-${run}@example.com`;
+      emails.push(replyTo);
+      expect(await dev.requestAccess(other.id, replyTo, null, "")).toEqual({ ok: true });
+      await sql.query("insert into invites (email) values ($1)", [replyTo]);
+      const { id, email } = await user();
+      expect(await dev.requestAccess(id, replyTo, null, "")).toEqual({ ok: true });
+
+      await dev.deleteAccount(id, email);
+
+      const { rows } = await sql.query("select count(*)::int as n from invites where email = $1", [replyTo]);
+      expect(rows[0].n).toBe(1);
+    });
+
     it("removes the invite for the stored email too, when the session has none", async () => {
       const { id, email } = await user(true);
       await dev.deleteAccount(id, null);
