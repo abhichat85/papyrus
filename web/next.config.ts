@@ -13,7 +13,15 @@ const nextConfig: NextConfig = {
   // cannot rewrite. strict-origin sends other sites, and our own next page
   // view, only the domain, so a converted address never leaves in a referrer.
   async headers() {
-    return [{ source: "/:path*", headers: [{ key: "Referrer-Policy", value: "strict-origin" }] }];
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "strict-origin" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+    ];
   },
 
   // The link trick's plain-Markdown mode: `/<link>?format=md`, or any
