@@ -828,3 +828,13 @@ def test_a_load_error_during_a_restart_is_recorded_on_the_files(
     failed = [f for f in data["files"] if "could not be restarted" in (f["error"] or "")]
     assert failed
     assert all(f["where"].endswith("in flaky") and f["harness"] is False for f in failed)
+
+
+def test_no_bench_script_shadows_a_standard_library_module():
+    # `python bench/convert_all.py` puts bench/ first on sys.path, so a script
+    # named after a stdlib module replaces it for every tool. bench/profile.py
+    # did exactly that: torch's `import cProfile` found it instead of `profile`,
+    # and Docling failed every PDF on the runner.
+    bench = Path(__file__).resolve().parent.parent / "bench"
+    clashes = sorted(p.name for p in bench.glob("*.py") if p.stem in sys.stdlib_module_names)
+    assert clashes == [], f"rename these bench scripts: {clashes}"

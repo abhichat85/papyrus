@@ -1,7 +1,7 @@
 """Profile conversion of long, report-style PDFs.
 
-    python bench/profile.py [--pages 10,50,100,250,500]
-    python bench/profile.py --pages 10,40 --url https://ENGINE --key-env NAME
+    python bench/profile_pdf.py [--pages 10,50,100,250,500]
+    python bench/profile_pdf.py --pages 10,40 --url https://ENGINE --key-env NAME
 
 Locally, each size runs in a fresh subprocess (so max RSS is that run's own
 peak, not a high-water mark inherited from a larger earlier run) and the
