@@ -74,6 +74,13 @@ follows [Semantic Versioning](https://semver.org/).
 - FastAPI's default `{"detail": ...}` error bodies and its `422` validation
   response, replaced by the error shape above.
 
+### Security
+
+- The site now runs Next.js 16.4.6, outside the range of a critical advisory
+  for Next.js 16.0.0–16.4.4 (remote code execution in `next/og`'s
+  `ImageResponse`, GHSA-vcvr-r3jv-pc5j), and DOMPurify 3.5.0, which fixes
+  several cross-site scripting advisories in 3.4.18 and earlier.
+
 ## [0.1.0]
 
 First public build: the Document IR and Markdown renderer; parsers for PDF,
