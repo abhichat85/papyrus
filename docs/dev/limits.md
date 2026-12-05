@@ -15,6 +15,10 @@ dashboard.
 | Requests | 10 requests a minute, for the whole account (all its keys together) |
 | Keys | up to 5 active keys |
 
+The request limit is applied by each API server on its own. The service can
+run several servers at once, so 10 a minute is the target for an account on
+any one server, not a hard ceiling across the whole service.
+
 Every response format (`json`, `markdown`, `bundle`) and every `include=`
 option is on the Free plan.
 
@@ -59,10 +63,14 @@ Papyrus Dev never returns part of a document as if it were the whole.
   being converted, the result is discarded and the answer is the same `413
   too_many_pages`. Either way it bills 0 pages. Split the document and send
   the parts.
-- **The time limit.** A conversion that runs past the service's time budget
-  is stopped and answered with `504` and the code `timeout`, billed 0, rather
-  than returned unfinished. Very long documents and heavy spreadsheets are the
-  usual cause; send them in parts.
+- **The time limit.** A PDF, or a ZIP, whose conversion runs past the
+  service's time budget is stopped and answered with `504` and the code
+  `timeout`, billed 0, rather than returned unfinished. Other formats are not
+  checked against the budget while they convert: one that takes longer than
+  the platform's 600-second request limit is cut off by the platform, which
+  answers `504` with its own response, not the error shape, and the
+  conversion may still be counted. Very long documents and heavy spreadsheets
+  are the usual cause; send them in parts.
 
 ## Busy and slow uploads
 
@@ -90,7 +98,7 @@ Every refusal uses the [error shape](../errors.md) and bills 0 pages.
 | 413 | `too_many_pages` | The document is over 50 pages. | Split it. |
 | 429 | `rate_limited` | More than 10 requests in a minute. | Wait the seconds in `Retry-After`. |
 | 429 | `busy` | Every Free conversion slot is in use. | Wait 10 seconds (`Retry-After: 10`). |
-| 504 | `timeout` | The conversion ran past the time budget. | Send the document in parts. |
+| 504 | `timeout` | A PDF or ZIP conversion ran past the time budget. | Send the document in parts. |
 | 500 | `internal` | Something failed on our side, including when a key or quota could not be checked. | Retry later; quote the `request_id`. |
 
 The engine's own codes (`unsupported_format`, `parse_error`,
