@@ -1,7 +1,7 @@
 import Link from "next/link";
+import AgentInstall from "@/components/AgentInstall";
 import CardModel from "@/components/CardModel";
 import CommandPanel, { type Step } from "@/components/CommandPanel";
-import CopyButton from "@/components/CopyButton";
 import Converter from "@/components/Converter";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
@@ -9,7 +9,7 @@ import GithubMark from "@/components/GithubMark";
 import Ico, { type IconName } from "@/components/Ico";
 import { claim, type Claim } from "@/lib/claims";
 import { STATUS_LABEL, formats } from "@/lib/format-pages";
-import { AGENT_PROMPT, INSTALL_API, INSTALL_SHORT, MCP_ADD } from "@/lib/install";
+import { INSTALL_API, INSTALL_SHORT, MCP_ADD } from "@/lib/install";
 import { LINK_CACHE_HOURS } from "@/lib/server/convert-link";
 import { HOSTED_FILE_LABEL, HOSTED_PDF_PAGES } from "@/lib/limits";
 import { BENCHMARK_URL, CONVERT_HREF, GITHUB } from "@/lib/site";
@@ -299,14 +299,11 @@ export default function Home() {
 
             <CommandPanel steps={STEPS} label="Ways to run Papyrus Core" />
 
+            <div className="dev-agent" id="agent">
+              <AgentInstall />
+            </div>
+
             <div className="dev-foot">
-              <CopyButton
-                text={AGENT_PROMPT}
-                label="Set up with your coding agent"
-                icon="agents"
-                copied="Prompt copied — paste it to your agent"
-                className="btn btn--ghost btn--small"
-              />
               <ClaimLink c={claim("mcp-tools")} icon="mcp" className="text-link with-ico" />
             </div>
           </div>
