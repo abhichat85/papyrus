@@ -22,9 +22,6 @@ const config: NextConfig = {
     },
   },
   outputFileTracingRoot: repoRoot,
-  async redirects() {
-    return [{ source: "/", destination: "/quickstart", permanent: false }];
-  },
   async rewrites() {
     return [{ source: "/:path*.md", destination: "/llms.mdx/:path*.md" }];
   },

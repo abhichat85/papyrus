@@ -1,17 +1,21 @@
-import { DocsLayout } from "fumadocs-ui/layouts/docs";
-import { source } from "@/lib/source";
+import { getNav } from "@/lib/docs-nav";
+import { searchEntries } from "@/lib/nav";
 import { GITHUB, WEB_URL } from "@/lib/site";
+import { Sidebar } from "@/components/sidebar";
+import { TopBar } from "@/components/top-bar";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
+  const nav = getNav();
   return (
-    <DocsLayout
-      tree={source.getPageTree()}
-      nav={{ title: <span className="docs-wordmark">Papyrus <span>docs</span></span>, url: "/quickstart" }}
-      githubUrl={GITHUB}
-      links={[{ text: "Papyrus site", url: WEB_URL, external: true }]}
-      themeSwitch={{ enabled: false }}
-    >
-      {children}
-    </DocsLayout>
+    <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <TopBar nav={nav} entries={searchEntries(nav)} webUrl={WEB_URL} githubUrl={GITHUB} />
+      <div className="docs-frame">
+        <Sidebar nav={nav} />
+        {children}
+      </div>
+    </>
   );
 }
