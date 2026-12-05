@@ -35,8 +35,10 @@ Papyrus treats every input file as hostile, so these are the areas we most want
 to hear about:
 
 - **Parsers.** A crafted file that crashes the process, hangs it, exhausts
-  memory, reads or writes outside a temporary directory, or executes anything.
-  Conversion never executes input and never shells out.
+  memory, or reads or writes outside a temporary directory. Conversion never
+  executes input. The only external program is Tesseract, when the optional OCR
+  extra is installed and enabled, and it is called with file paths Papyrus
+  controls.
 - **Limits.** A way around the ceilings in `Limits` (file size, archive
   expansion and member count, page count, table cells, nesting depth, time
   budget) so that a small input does disproportionate work.

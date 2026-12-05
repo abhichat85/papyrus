@@ -23,6 +23,15 @@ def test_version():
     assert "papyrus" in result.output
 
 
+def test_version_flag_matches_the_version_command():
+    from papyrus import __version__
+
+    flag = runner.invoke(app, ["--version"])
+    assert flag.exit_code == 0
+    assert flag.output.strip() == f"papyrus {__version__}"
+    assert runner.invoke(app, ["version"]).output == flag.output
+
+
 def test_convert_writes_markdown_to_stdout(fixtures):
     result = runner.invoke(app, ["convert", str(fixtures / "sample.csv")])
     assert result.exit_code == 0

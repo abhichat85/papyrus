@@ -41,3 +41,21 @@ def test_changelog_calls_out_the_error_body_change():
     text = (ROOT / "CHANGELOG.md").read_text()
     assert "## [Unreleased]" in text
     assert "`detail`" in text and "`bad_request`" in text and "422" in text
+
+
+@pytest.mark.parametrize("name", ["SECURITY.md", "CONTRIBUTING.md"])
+def test_papyrus_commands_in_docs_exist(name):
+    import re
+
+    from typer.main import get_command
+
+    from papyrus.cli import app
+
+    command = get_command(app)
+    commands = set(command.commands)
+    options = {opt for p in command.params for opt in p.opts}
+    text = (ROOT / name).read_text()
+    for word in re.findall(r"`?\bpapyrus ([\w-]+)", text):
+        assert word in commands or word in options, f"{name}: `papyrus {word}` is not a CLI command"
+    for flag in re.findall(r"`papyrus (--[\w-]+)`", text):
+        assert flag in options

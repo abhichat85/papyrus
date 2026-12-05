@@ -6,10 +6,9 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Stage 1 (stabilize) and stage 2 (productize) on the way to 1.0.
-
 ### Added
 
+- `papyrus --version`, alongside the existing `papyrus version` command.
 - Versioned Document IR 1.0 with `schema_version`, a JSON Schema
   (`docs/ir.schema.json`) and a reference (`docs/IR.md`).
 - The format support matrix as data, enforced by tests.
@@ -27,7 +26,7 @@ Stage 1 (stabilize) and stage 2 (productize) on the way to 1.0.
   EPUB, XML and long financial PDFs.
 - A single request log line per request on stderr, which never records file
   names or content.
-- The site is now three products on one site: Core, Cloud and Dev, with
+- The site is now three products on one site, Papyrus Core, Papyrus Cloud and Papyrus Dev, with
   `/core`, `/cloud`, `/dev` and `/pricing` pages, a shared nav and footer, and
   icons throughout.
 - `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue forms and a pull
