@@ -1,0 +1,4 @@
+# MinerU for bench/convert_all.py (one tool per venv), CPU only. The base
+# package runs the basic tier's small models on ONNX Runtime on the CPU; no
+# [torch] or [full] extra, which add PyTorch and VLM engines basic doesn't use.
+mineru==4.3.0
