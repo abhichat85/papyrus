@@ -1,45 +1,34 @@
 import { expect, test } from "@playwright/test";
-import { DASHBOARD_PORT } from "./fixtures/dashboard-env";
-import { sessionCookie } from "./fixtures/dev-db";
 
-// The nav's signed-in state, on the second test server (sign-in configured).
-// currentSession() only decodes the signed JWT cookie, so this needs no
-// database: the server's DATABASE_URL is a placeholder when the dashboard
-// suite's real one is not set, and nothing here reads it.
+// The nav's signed-in label. The nav is static; a plain hint cookie
+// (pd_hint=1, see lib/account-hint.ts) swaps "Sign in" for "Dashboard" after
+// the page mounts. No database or sign-in is needed: the hint grants nothing.
 
-const BASE = `http://127.0.0.1:${DASHBOARD_PORT}`;
+test("shows Sign in with no hint", async ({ page, isMobile }) => {
+  await page.goto("/pricing");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  if (!isMobile) await expect(nav.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/dashboard");
+  await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toHaveCount(0);
+});
 
-test.describe("the nav, with sign-in configured", () => {
-  test.use({ baseURL: BASE });
-
-  test("offers Sign in to a visitor with no session", async ({ page, isMobile }) => {
-    await page.goto("/pricing");
-    const nav = page.getByRole("navigation", { name: "Main" });
-    if (!isMobile) await expect(nav.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/dashboard");
-    await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toHaveCount(0);
-  });
-
-  test("shows Dashboard instead of Sign in with a session, in the first HTML", async ({ page, request, isMobile }) => {
-    const cookie = await sessionCookie(1, "someone@example.com", BASE);
-    // Server-rendered: the markup itself has the link, so no flash of "Sign in".
-    const html = await (await request.get("/pricing", { headers: { cookie: `${cookie.name}=${cookie.value}` } })).text();
-    expect(html).toContain(">Dashboard<");
-    expect(html).not.toContain(">Sign in<");
-
-    await page.context().addCookies([cookie]);
-    await page.goto("/pricing");
-    const nav = page.getByRole("navigation", { name: "Main" });
-    if (!isMobile) await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("href", "/dashboard");
-    await expect(nav.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
-  });
-
-  test("phones reach the dashboard through the Products menu once signed in", async ({ page, isMobile }) => {
-    test.skip(!isMobile, "the Products menu is the phone route");
-    await page.context().addCookies([await sessionCookie(1, "someone@example.com", BASE)]);
-    await page.goto("/pricing");
-    const nav = page.getByRole("navigation", { name: "Main" });
-    await nav.getByText("Products").click();
+test("the static HTML says Sign in even to a visitor with the hint, then it swaps to Dashboard", async ({ page, request, baseURL, isMobile }) => {
+  const html = await (await request.get("/pricing", { headers: { cookie: "pd_hint=1" } })).text();
+  expect(html).toContain(">Sign in<");
+  await page.context().addCookies([{ name: "pd_hint", value: "1", url: baseURL! }]);
+  await page.goto("/pricing");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  if (!isMobile) {
     await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("href", "/dashboard");
-    await expect(nav.getByRole("link", { name: "Sign in or request access" })).toHaveCount(0);
-  });
+    await expect(nav.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(0);
+  }
+});
+
+test("phones reach the dashboard through the Products menu with the hint", async ({ page, baseURL, isMobile }) => {
+  test.skip(!isMobile, "the Products menu is the phone route");
+  await page.context().addCookies([{ name: "pd_hint", value: "1", url: baseURL! }]);
+  await page.goto("/pricing");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByText("Products").click();
+  await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute("href", "/dashboard");
+  await expect(nav.getByRole("link", { name: "Sign in or request access" })).toHaveCount(0);
 });

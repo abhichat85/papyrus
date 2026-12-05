@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { currentAccount, signOut } from "@/auth";
+import { clearAccountHint } from "@/lib/server/account-hint";
 import { trackServer } from "@/lib/analytics";
 import { createKey, deleteAccount, MAX_ACTIVE_KEYS, MAX_NAME_LENGTH, requestAccess, revokeKey } from "@/lib/server/dev";
 
@@ -19,7 +20,10 @@ async function viewer(): Promise<{ id: number; email: string | null }> {
   const account = await currentAccount();
   if (!account) redirect("/signin");
   // A valid cookie for a deleted account: clear it rather than act on it.
-  if (account === "gone") await signOut({ redirectTo: "/signin" });
+  if (account === "gone") {
+    await clearAccountHint();
+    await signOut({ redirectTo: "/signin" });
+  }
   if (!account || account === "gone") redirect("/signin");
   return { id: account.id, email: account.email };
 }
@@ -87,10 +91,12 @@ export async function deleteAccountAction(_previous: DeleteAccountState, form: F
     return { error: `Type “${DELETE_PHRASE}” to confirm.` };
   }
   await deleteAccount(id, email);
+  await clearAccountHint();
   await signOut({ redirectTo: "/" });
   return {};
 }
 
 export async function signOutAction(): Promise<void> {
+  await clearAccountHint();
   await signOut({ redirectTo: "/" });
 }

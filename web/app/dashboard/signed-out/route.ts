@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { currentAccount, signOut } from "@/auth";
+import { clearAccountHint } from "@/lib/server/account-hint";
 
 /**
  * Where /dashboard sends a session whose account no longer exists (deleted,
@@ -9,6 +10,11 @@ import { currentAccount, signOut } from "@/auth";
  */
 export async function GET() {
   const account = await currentAccount();
-  if (account === "gone") await signOut({ redirectTo: "/signin" });
+  if (account === "gone") {
+    await clearAccountHint();
+    await signOut({ redirectTo: "/signin" });
+  }
+  // No session at all: a leftover hint would only mislabel the nav.
+  if (!account) await clearAccountHint();
   redirect(account ? "/dashboard" : "/signin");
 }

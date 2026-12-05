@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { useSignedInHint } from "@/components/NavAccountLink";
 import Ico, { type IconName } from "@/components/Ico";
 import { CONVERT_HREF, DOCS_URL } from "@/lib/site";
 
@@ -58,7 +59,8 @@ const SURFACES = [
 ] as const satisfies readonly (readonly [string, string, IconName])[];
 
 /** The Products menu: a native disclosure, so it works by keyboard and without JavaScript. */
-export default function ProductsMenu({ signedIn = false }: { signedIn?: boolean }) {
+export default function ProductsMenu() {
+  const signedIn = useSignedInHint();
   const ref = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
