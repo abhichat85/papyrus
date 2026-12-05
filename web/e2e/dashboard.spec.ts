@@ -108,13 +108,27 @@ test.describe("/dashboard, signed in", () => {
     await expect(page.getByText("No active keys.")).toBeVisible();
   });
 
-  test("revokes a key", async ({ page }) => {
-    await signedIn(page);
+  test("revokes a key only after a second, confirming click", async ({ page }) => {
+    const { id } = await signedIn(page);
     await page.goto("/dashboard");
     await page.getByLabel("Key name").fill("to revoke");
     await page.getByRole("button", { name: "Create key" }).click();
-    await expect(page.getByRole("row", { name: /to revoke/ })).toBeVisible();
+    const row = page.getByRole("row", { name: /to revoke/ });
+    await expect(row).toBeVisible();
+
+    // The first click only asks; Cancel leaves the key alone.
     await page.getByRole("button", { name: "Revoke to revoke" }).click();
+    await expect(row.getByRole("group", { name: "Revoke to revoke? This can't be undone." })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Yes, revoke to revoke" })).toBeFocused();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("button", { name: "Revoke to revoke" })).toBeFocused();
+    await page.reload();
+    await expect(page.getByRole("row", { name: /to revoke/ })).toBeVisible();
+    const active = await pool!.query("select count(*)::int as n from api_keys where user_id = $1 and revoked_at is null", [id]);
+    expect(active.rows[0].n).toBe(1);
+
+    await page.getByRole("button", { name: "Revoke to revoke" }).click();
+    await page.getByRole("button", { name: "Yes, revoke to revoke" }).click();
     await expect(page.getByRole("row", { name: /to revoke/ })).toHaveCount(0);
     await expect(page.getByText("No active keys.")).toBeVisible();
   });
@@ -141,7 +155,8 @@ test.describe("/dashboard, signed in", () => {
     await expect(page.getByText("Creating keys needs an invite.")).toBeVisible();
     await expect(page.getByLabel("Key name")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 2, name: "Request access." })).toBeVisible();
-    await expect(page.getByLabel("Email")).toHaveValue(email);
+    await expect(page.getByLabel("Reply-to email")).toHaveValue(email);
+    await expect(page.getByTestId("invite-match")).toHaveText(`Invites are matched to ${email}, your verified GitHub email.`);
     await page.getByLabel("Expected pages a month").fill("5,000");
     await page.getByLabel(/What you're building/).fill("Search over our handbook");
     await page.getByRole("button", { name: "Request access" }).click();
@@ -160,6 +175,7 @@ test.describe("/dashboard, signed in", () => {
     await signedIn(page, { email: false });
     await page.goto("/dashboard");
     await expect(page.getByText("No verified email on your GitHub account.")).toBeVisible();
+    await expect(page.getByTestId("invite-match")).toContainText("no verified primary email");
     await expect(page.getByLabel("Key name")).toHaveCount(0);
   });
 

@@ -305,6 +305,22 @@ describe.skipIf(!DATABASE_URL)("Papyrus Dev data (Postgres)", () => {
       expect(await dev.listKeys(other.id)).toHaveLength(1);
     });
 
+    it("removes an invite made for the reply-to email of an access request", async () => {
+      const { id, email } = await user();
+      const replyTo = `reply-${run}@example.com`;
+      emails.push(replyTo);
+      expect(await dev.requestAccess(id, replyTo.toUpperCase(), null, "")).toEqual({ ok: true });
+      // The founder invited the address typed into the form, not the GitHub one.
+      await sql.query("insert into invites (email) values ($1)", [replyTo]);
+
+      await dev.deleteAccount(id, email);
+
+      const { rows } = await sql.query("select count(*)::int as n from invites where email = $1", [replyTo]);
+      expect(rows[0].n).toBe(0);
+      const requests = await sql.query("select count(*)::int as n from access_requests where email = $1", [replyTo]);
+      expect(requests.rows[0].n).toBe(0);
+    });
+
     it("removes the invite for the stored email too, when the session has none", async () => {
       const { id, email } = await user(true);
       await dev.deleteAccount(id, null);

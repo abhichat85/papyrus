@@ -5,14 +5,19 @@ import Ico from "@/components/Ico";
 
 type State = { ok?: boolean; error?: string };
 
-/** "Need more?": a request for more pages, and for the uninvited, the access request. */
+/**
+ * "Need more?": a request for more pages, and for the uninvited, the access
+ * request. The email typed here is only where we reply; invites are matched
+ * to the session's verified GitHub email, shown read-only beside it.
+ */
 export default function AccessRequestForm({
   action,
   email,
   submitLabel,
 }: {
   action: (state: State, form: FormData) => Promise<State>;
-  email: string;
+  /** The verified primary email from GitHub, or null when it has none. */
+  email: string | null;
   submitLabel: string;
 }) {
   const [state, submit, pending] = useActionState(action, {});
@@ -28,10 +33,29 @@ export default function AccessRequestForm({
   }
   return (
     <form action={submit} className="dash-form">
-      <label className="tool-field">
-        <span className="tool-label">Email</span>
-        <input className="tool-input" name="email" type="email" defaultValue={email} autoComplete="email" required />
-      </label>
+      <div className="tool-field">
+        <label className="tool-field">
+          <span className="tool-label">Reply-to email</span>
+          <input
+            className="tool-input"
+            name="email"
+            type="email"
+            defaultValue={email ?? ""}
+            autoComplete="email"
+            aria-describedby="invite-match"
+            required
+          />
+        </label>
+        <p id="invite-match" className="ledger-note" data-testid="invite-match">
+          {email ? (
+            <>
+              Invites are matched to <strong>{email}</strong>, your verified GitHub email.
+            </>
+          ) : (
+            <>Your GitHub account has no verified primary email, so an invite can&apos;t be matched to it yet.</>
+          )}
+        </p>
+      </div>
       <label className="tool-field">
         <span className="tool-label">Expected pages a month</span>
         <input className="tool-input" name="monthlyPages" type="text" inputMode="numeric" placeholder="5,000" autoComplete="off" />

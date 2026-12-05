@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { currentAccount, signOut } from "@/auth";
 import { trackServer } from "@/lib/analytics";
-import { createKey, deleteAccount, requestAccess, revokeKey } from "@/lib/server/dev";
+import { createKey, deleteAccount, MAX_ACTIVE_KEYS, MAX_NAME_LENGTH, requestAccess, revokeKey } from "@/lib/server/dev";
 
 /**
  * The dashboard's server actions. Each one reads the account from the
@@ -33,9 +33,9 @@ export type CreateKeyState = { key?: string; error?: string };
 
 const CREATE_ERRORS = {
   not_invited: "Creating keys needs an invite. Request access below and we'll let you know when you're in.",
-  too_many_keys: "You have 5 active keys, the most the Free plan allows. Revoke one to create another.",
+  too_many_keys: `You have ${MAX_ACTIVE_KEYS} active keys, the most the Free plan allows. Revoke one to create another.`,
   name_required: "Give the key a name, like “laptop” or “staging”.",
-  name_too_long: "Keep the key name to 60 characters or fewer.",
+  name_too_long: `Keep the key name to ${MAX_NAME_LENGTH} characters or fewer.`,
   name_invalid: "Key names can't contain line breaks, control characters or text-direction marks.",
   no_account: "This account no longer exists. Sign in again.",
 } as const;

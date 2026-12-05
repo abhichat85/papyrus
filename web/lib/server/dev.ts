@@ -1,5 +1,6 @@
 import "server-only";
 import { displayPrefix, hashKey, newKey } from "@/lib/keys";
+import { FREE_PLAN } from "@/lib/plans";
 import { sql } from "@/lib/server/db";
 
 /**
@@ -14,9 +15,9 @@ import { sql } from "@/lib/server/db";
 
 type Env = Record<string, string | undefined>;
 
-/** The Free plan, the only plan in 1.0. */
-export const ALLOWANCE = 1000;
-export const MAX_ACTIVE_KEYS = 5;
+/** The Free plan, the only plan in 1.0: its figures come from the synced plan (src/papyrus/hosted/plans.py). */
+export const ALLOWANCE: number = FREE_PLAN.pages_per_month;
+export const MAX_ACTIVE_KEYS: number = FREE_PLAN.max_keys;
 export const MAX_NAME_LENGTH = 60;
 export const MAX_NOTE_LENGTH = 2000;
 
@@ -30,7 +31,7 @@ const iso = (value: unknown): string => (value instanceof Date ? value : new Dat
 const isoOrNull = (value: unknown): string | null => (value == null ? null : iso(value));
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
-export type Usage = { used: number; allowance: typeof ALLOWANCE; resetsOn: string };
+export type Usage = { used: number; allowance: number; resetsOn: string };
 
 /** Pages billed this calendar month (UTC), and the date the allowance resets: the 1st of next month. */
 export async function usageThisMonth(userId: number, now: Date = new Date()): Promise<Usage> {
@@ -213,15 +214,17 @@ export async function latestAccessRequest(userId: number): Promise<string | null
 /**
  * Deletes the account: its keys, usage periods, usage events and GitHub
  * link go with the user row (foreign keys cascade); its access requests
- * and its invite (by the session's verified email and the stored one,
- * lower-cased) are deleted in the same transaction, so no email is kept.
+ * and its invite (by the session's verified email, the stored one and
+ * every email it gave in an access request, lower-cased) are deleted in
+ * the same transaction, so no email is kept.
  */
 export async function deleteAccount(userId: number, email: string | null): Promise<void> {
   const client = await sql.connect();
   try {
     await client.query("begin");
     const stored = await client.query("select email from users where id = $1 for update", [userId]);
-    const emails = [email, stored.rows[0]?.email]
+    const requested = await client.query("select email from access_requests where user_id = $1", [userId]);
+    const emails = [email, stored.rows[0]?.email, ...requested.rows.map((row) => row.email)]
       .filter((value): value is string => typeof value === "string" && value.trim() !== "")
       .map((value) => value.trim().toLowerCase());
     if (emails.length > 0) await client.query("delete from invites where email = any($1)", [emails]);

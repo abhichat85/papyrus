@@ -38,8 +38,13 @@ describe("the Free plan's figures", () => {
 
   it("match the dashboard's allowance and key limit", () => {
     const dev = read("lib/server/dev.ts");
-    expect(dev).toContain(`ALLOWANCE = ${free.pages_per_month};`);
-    expect(dev).toContain(`MAX_ACTIVE_KEYS = ${free.max_keys};`);
+    expect(dev).toMatch(/ALLOWANCE: number = FREE_PLAN\.pages_per_month;/);
+    expect(dev).toMatch(/MAX_ACTIVE_KEYS: number = FREE_PLAN\.max_keys;/);
+    // The dashboard's messages read the same constants, not typed figures.
+    const actions = read("app/dashboard/actions.ts");
+    expect(actions).toContain("${MAX_ACTIVE_KEYS} active keys");
+    expect(actions).toContain("${MAX_NAME_LENGTH} characters");
+    expect(actions).not.toMatch(/\b5 active keys|\b60 characters/);
   });
 });
 

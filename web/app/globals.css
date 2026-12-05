@@ -2707,6 +2707,8 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
 .dtable tbody th { font-weight: 650; color: var(--ink); overflow-wrap: anywhere; }
 .dtable code { font-family: var(--mono); font-size: 0.8rem; font-variant-ligatures: none; color: var(--ink-soft); }
 .dtable-action { text-align: right; width: 1%; white-space: nowrap; }
+.dash-revoke-ask { display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.dash-revoke-q { font-size: 0.8rem; color: var(--ink-soft); }
 .dtable--calls tbody th { font-weight: 500; color: var(--ink-soft); white-space: nowrap; }
 @media (max-width: 600px) {
   .dtable, .dtable tbody, .dtable tr, .dtable th, .dtable td { display: block; }

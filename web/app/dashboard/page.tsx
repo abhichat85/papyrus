@@ -6,6 +6,7 @@ import { currentAccount } from "@/auth";
 import AccessRequestForm from "@/components/dashboard/AccessRequestForm";
 import CreateKeyForm from "@/components/dashboard/CreateKeyForm";
 import DeleteAccountForm from "@/components/dashboard/DeleteAccountForm";
+import RevokeKeyForm from "@/components/dashboard/RevokeKeyForm";
 import Frame from "@/components/Frame";
 import Ico from "@/components/Ico";
 import SiteFooter from "@/components/SiteFooter";
@@ -148,13 +149,7 @@ export default async function DashboardPage() {
                       <td role="cell" data-label="Created">{onDay(key.createdAt)}</td>
                       <td role="cell" data-label="Last used">{key.lastUsedAt ? at(key.lastUsedAt) : "Never"}</td>
                       <td className="dtable-action" role="cell">
-                        <form action={revokeKeyAction}>
-                          <input type="hidden" name="keyId" value={key.id} />
-                          <button type="submit" className="btn btn--ghost btn--small" aria-label={`Revoke ${key.name}`}>
-                            <Ico name="revoke" />
-                            Revoke
-                          </button>
-                        </form>
+                        <RevokeKeyForm action={revokeKeyAction} keyId={key.id} name={key.name} />
                       </td>
                     </tr>
                   ))}
@@ -221,7 +216,7 @@ export default async function DashboardPage() {
               : "Tell us roughly how many pages a month you expect and what you're building, and we'll send an invite."
           }
         >
-          <AccessRequestForm action={requestAccessAction} email={email ?? ""} submitLabel={invited ? "Ask for more pages" : "Request access"} />
+          <AccessRequestForm action={requestAccessAction} email={email} submitLabel={invited ? "Ask for more pages" : "Request access"} />
         </Frame>
 
         <Frame
