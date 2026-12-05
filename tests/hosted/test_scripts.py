@@ -23,7 +23,19 @@ def _run(script: str, url: str, *args: str):
     )
 
 
-def test_invite_is_idempotent_and_lowercases(conn, database_url):
+@pytest.fixture()
+def iso(fresh_database, run_migrate):
+    """(url, connection) for a migrated database of this test alone: these tests assert exact counts."""
+    import psycopg
+
+    result = run_migrate(fresh_database)
+    assert result.returncode == 0, result.stderr
+    with psycopg.connect(fresh_database, autocommit=True) as c:
+        yield fresh_database, c
+
+
+def test_invite_is_idempotent_and_lowercases(iso):
+    database_url, conn = iso
     for _ in range(2):
         r = _run("invite.py", database_url, "Ada@Example.COM", "--note", "friend")
         assert r.returncode == 0, r.stderr
@@ -52,7 +64,8 @@ def test_invite_failure_never_prints_the_url():
     assert "invite failed:" in r.stderr
 
 
-def test_dev_stats_prints_five_labelled_lines(conn, database_url):
+def test_dev_stats_prints_five_labelled_lines(iso):
+    database_url, conn = iso
     uid = conn.execute("insert into users (email) values ('a@b.co') returning id").fetchone()[0]
     old = conn.execute(
         "insert into users (email, created_at) values ('old@b.co', now() - interval '30 days') returning id"
