@@ -561,8 +561,8 @@ def render(data: dict, details_link: str | None = None, json_link: str | None = 
     harness = _harness_failures(tools, info, real)
     if harness:
         lines += [
-            f"**WARNING: {harness} failure{'s' if harness != 1 else ''} raised inside the benchmark "
-            "harness, not the tool; see Failures.**",
+            f"**WARNING: {harness} failure{'s were' if harness != 1 else ' was'} raised in "
+            "bench/convert_all.py (our benchmark runner), not in the tool; see Failures.**",
             "",
         ]
 

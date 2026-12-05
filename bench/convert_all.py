@@ -209,19 +209,24 @@ def _describe(exc: BaseException) -> str:
 def _origin(exc: BaseException) -> dict:
     """Where an exception was raised, so a harness bug is never published as a tool failure.
 
-    `where` is the innermost frame (`dir/file.py:line in func`); `harness` is True
-    when that frame is in this file; `trace` is the last three frames.
+    `where` is the innermost frame (`dir/file.py:line in func`); `trace` is the last
+    three frames. `harness` is True when that innermost frame is in this file. It looks
+    only at the innermost frame: a harness frame further out (our loader calling into
+    the tool, which then raises) counts as the tool's. For a Timeout, the alarm
+    handler's own frame is skipped, so `where` is the code the alarm interrupted.
     """
-    frames = traceback.extract_tb(exc.__traceback__)
+    frames = list(traceback.extract_tb(exc.__traceback__))
+    while frames and frames[-1].name == "_alarm":
+        frames.pop()
     if not frames:
-        return {"where": None, "harness": False, "trace": ""}
+        return {"where": "timeout" if isinstance(exc, Timeout) else None, "harness": False, "trace": ""}
     last = frames[-1]
     parts = Path(last.filename).parts
     where = f"{'/'.join(parts[-2:])}:{last.lineno} in {last.name}"
     trace = " <- ".join(f"{Path(f.filename).name}:{f.lineno} in {f.name}" for f in reversed(frames[-3:]))
     return {
         "where": where,
-        "harness": Path(last.filename).name == Path(__file__).name,
+        "harness": Path(last.filename).resolve() == Path(__file__).resolve(),
         "trace": trace[:600],
     }
 
@@ -238,8 +243,8 @@ def _worker(tool: str, conn, out: str) -> None:
     try:
         run = load(tool)
         signal.alarm(0)
-    except Timeout:
-        conn.send(("load_error", f"load timed out after {LOAD_LIMIT_S}s", ""))
+    except Timeout as exc:
+        conn.send(("load_error", f"load timed out after {LOAD_LIMIT_S}s", "", _origin(exc)))
         return
     except (Exception, SystemExit) as exc:
         signal.alarm(0)
@@ -401,11 +406,12 @@ def main() -> int:
     save()
 
     restart_error = None
+    restart_origin: dict | None = None
 
     def restart() -> None:
-        nonlocal worker, restart_error
+        nonlocal worker, restart_error, restart_origin
         state["restarts"] += 1
-        worker, restart_error, _ = start(tool, out)
+        worker, restart_error, restart_origin = start(tool, out)
 
     try:
         if worker is not None:
@@ -425,6 +431,7 @@ def main() -> int:
                 record["error"] = f"tool failed to load: {state['load_error']}"
             elif worker is None:
                 record["error"] = f"worker could not be restarted: {restart_error}"
+                record.update(restart_origin or {})
             else:
                 state["in_progress"] = path.name
                 save()

@@ -754,7 +754,7 @@ def test_a_load_error_records_where(convert_all, monkeypatch, tmp_path, fast_lim
 
 def test_the_report_warns_about_failures_raised_in_the_harness(report, score):
     text, data = report
-    assert "raised inside the benchmark harness" not in text
+    assert "raised in bench/convert_all.py" not in text
     data["tools"]["markitdown"]["load_error_harness"] = False
     doc = next(d for d in data["documents"] if not d["fuzz"] and d["tools"]["mineru"]["status"] != "n/a")
     entry = doc["tools"]["mineru"]
@@ -762,8 +762,8 @@ def test_the_report_warns_about_failures_raised_in_the_harness(report, score):
         ok=False, status="error", error="TypeError: boom", where="bench/convert_all.py:9 in run", harness=True
     )
     out = score.render(data)
-    assert "1 failure raised inside the benchmark harness, not the tool; see Failures" in out
-    assert out.index("raised inside the benchmark harness") < out.index("| ")
+    assert "1 failure was raised in bench/convert_all.py (our benchmark runner), not in the tool" in out
+    assert out.index("raised in bench/convert_all.py") < out.index("| ")
     assert "bench/convert_all.py:9 in run" in out.split("## Failures and timeouts", 1)[1]
 
 
@@ -775,7 +775,56 @@ def test_torch_and_torchvision_pins_are_a_matching_pair():
             for line in path.read_text().splitlines()
             if line.split("==")[0] in ("torch", "torchvision") and "==" in line
         )
+        if path.name == "docling.txt":
+            assert {"torch", "torchvision"} <= set(pins), "docling.txt must pin both"
         if "torchvision" in pins:
             assert "torch" in pins, f"{path.name} pins torchvision without torch"
             vision = ".".join(pins["torchvision"].split(".")[:2])
             assert pairing.get(vision) == ".".join(pins["torch"].split(".")[:2]), path.name
+
+
+def test_the_report_counts_a_harness_load_error(report, score):
+    _text, data = report
+    info = data["tools"]["mineru"]
+    info.update(
+        load_error="TypeError: x", load_error_where="bench/convert_all.py:5 in load", load_error_harness=True
+    )
+    out = score.render(data)
+    assert "1 failure was raised in bench/convert_all.py" in out
+    assert "bench/convert_all.py:5 in load" in out.split("## Failures and timeouts", 1)[1]
+
+
+def test_a_load_timeout_records_the_interrupted_frame(convert_all, monkeypatch, tmp_path, fast_limits):
+    def slow_load(tool):
+        time.sleep(5)
+
+    _run(convert_all, monkeypatch, tmp_path, "papyrus", None, loader=slow_load)
+    data = json.loads((tmp_path / "out" / "papyrus" / "results.json").read_text())
+    assert data["load_error"].startswith("load timed out")
+    assert data["load_error_where"].endswith("in slow_load"), data["load_error_where"]
+    assert data["load_error_harness"] is False
+
+
+def test_a_load_error_during_a_restart_is_recorded_on_the_files(
+    convert_all, monkeypatch, tmp_path, fast_limits
+):
+    calls = {"n": 0}
+
+    def flaky(tool):
+        calls["n"] += 1  # forked workers each see their own copy, so count via a file
+        marker = tmp_path / "loaded"
+        if marker.exists():
+            raise RuntimeError("cannot reload")
+        marker.write_text("x")
+
+        def run(path):
+            if path.name == "slow.pdf":
+                os._exit(1)  # kill the worker so it is restarted
+            return "# ok"
+
+        return run
+
+    data = _run(convert_all, monkeypatch, tmp_path, "marker-fast", None, loader=flaky)
+    failed = [f for f in data["files"] if "could not be restarted" in (f["error"] or "")]
+    assert failed
+    assert all(f["where"].endswith("in flaky") and f["harness"] is False for f in failed)
