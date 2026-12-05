@@ -32,13 +32,20 @@ jobs:
       - name: Test
         # Fixtures are generated, not committed — conftest builds them.
         run: pytest -q
-      - name: README formats table is current
+      - name: Formats tables (README and docs) are current
         if: matrix.python == '3.12'
         run: python scripts/render_formats_table.py --check
+      - name: CLI reference is current
+        if: matrix.python == '3.12'
+        run: python scripts/render_cli_docs.py --check
       - name: README commands
         # Every command the README shows, run against the fixtures.
         if: matrix.python == '3.12'
         run: bash scripts/readme_commands.sh
+      - name: Docs commands
+        # Every command the developer docs show, run against the fixtures.
+        if: matrix.python == '3.12'
+        run: bash scripts/doc_commands.sh
 
   package:
     name: Package (wheel smoke test)

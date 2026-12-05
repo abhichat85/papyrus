@@ -12,7 +12,7 @@ PyPI description, so the marker must be in the version that was uploaded.
 `name` in `server.json`, the marker, and the GitHub account used to log in
 must all agree (`io.github.abhichat85/...`).
 
-```bash
+```sh
 brew install mcp-publisher
 mcp-publisher validate          # checks server.json without publishing
 mcp-publisher login github      # device code; approve at github.com/login/device
@@ -49,7 +49,7 @@ file will cost before the tokens are spent.
 
 **Install:**
 
-```bash
+```sh
 claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp
 ```
 

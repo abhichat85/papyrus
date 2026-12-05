@@ -1,10 +1,11 @@
-"""Render the README's supported-formats table from the format matrix.
+"""Render the supported-formats table from the format matrix.
 
 `papyrus.formats.support_matrix()` is the single source for the claim.
 This script rewrites the block between the `formats:start` and
-`formats:end` markers in README.md, so the table cannot drift from it.
+`formats:end` markers in README.md and docs/formats.md, so neither table
+can drift from it.
 
-    python scripts/render_formats_table.py          # rewrite README.md
+    python scripts/render_formats_table.py          # rewrite README.md and docs/formats.md
     python scripts/render_formats_table.py --check  # exit 1 if it is stale
 """
 
@@ -16,7 +17,8 @@ from typing import Any
 
 START = "<!-- formats:start -->"
 END = "<!-- formats:end -->"
-README = Path(__file__).resolve().parent.parent / "README.md"
+ROOT = Path(__file__).resolve().parent.parent
+TARGETS = [ROOT / "README.md", ROOT / "docs" / "formats.md"]
 
 STATUS_LABEL = {
     "supported": "Supported",
@@ -68,14 +70,16 @@ def main(argv: list[str]) -> int:
     from papyrus.formats import support_matrix
 
     table = render_matrix_table(support_matrix())
-    text = README.read_text(encoding="utf-8")
-    if "--check" in argv:
-        if between_markers(text) != table:
-            print("README formats table is stale: run scripts/render_formats_table.py")
-            return 1
-        return 0
-    README.write_text(render_readme(text, table), encoding="utf-8")
-    return 0
+    stale = False
+    for path in TARGETS:
+        text = path.read_text(encoding="utf-8")
+        if "--check" in argv:
+            if between_markers(text) != table:
+                print(f"{path.relative_to(ROOT)} formats table is stale: run scripts/render_formats_table.py")
+                stale = True
+        else:
+            path.write_text(render_readme(text, table), encoding="utf-8")
+    return 1 if stale else 0
 
 
 if __name__ == "__main__":
