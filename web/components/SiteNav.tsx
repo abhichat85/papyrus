@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import GithubMark from "@/components/GithubMark";
 import Ico from "@/components/Ico";
 import ProductsMenu from "@/components/ProductsMenu";
+import { currentSession } from "@/auth";
 import { BENCHMARK_URL, CONVERT_HREF, DOCS_URL, GITHUB } from "@/lib/site";
 
 type Current = "core" | "cloud" | "dev" | "tools" | "pricing" | "convert";
@@ -27,7 +29,12 @@ function compact(n: number): string {
 
 /** The one navigation bar, the same on every page. */
 export default async function SiteNav({ current }: { current?: Current }) {
-  const count = await stars();
+  // The nav depends on the visitor's session cookie, so the page renders per
+  // request. Without this a page prerendered at build, before AUTH_SECRET is
+  // set, would show "Sign in" to a signed-in visitor.
+  await connection();
+  const [count, session] = await Promise.all([stars(), currentSession()]);
+  const signedIn = session !== null;
   const mark = (key: Current) => (current === key ? ("page" as const) : undefined);
   return (
     <nav className="nav" aria-label="Main">
@@ -36,7 +43,7 @@ export default async function SiteNav({ current }: { current?: Current }) {
           Papyrus
         </Link>
         <div className="nav-links">
-          <ProductsMenu />
+          <ProductsMenu signedIn={signedIn} />
           <Link href="/tools" className="hide-sm" aria-current={mark("tools")}>
             <Ico name="tools" />
             Tools
@@ -60,10 +67,11 @@ export default async function SiteNav({ current }: { current?: Current }) {
             <span className="optional">GitHub</span>
             {count ? <span className="gh-count">{compact(count)}</span> : null}
           </a>
-          {/* Papyrus Dev's sign-in; /dashboard sends a visitor without a session to /signin. */}
+          {/* Decided on the server from the session cookie, so there is no flash of "Sign in".
+              /dashboard sends a visitor without a session to /signin. */}
           <Link className="nav-signin" href="/dashboard">
-            <Ico name="signIn" />
-            Sign in
+            <Ico name={signedIn ? "dev" : "signIn"} />
+            {signedIn ? "Dashboard" : "Sign in"}
           </Link>
           <Link className="btn btn--small nav-convert" href={CONVERT_HREF} aria-current={mark("convert")}>
             <Ico name="upload" />

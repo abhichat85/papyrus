@@ -175,6 +175,18 @@ export function hostedLimitsFor(page: FormatPage): string {
 }
 
 /**
+ * The site's limit for one family of the support matrix, beside Papyrus
+ * Core's: null where the site does not take the format (scans and images
+ * need local OCR; legacy Office and audio are not converted).
+ */
+export function hostedLimitForFamily(family: Family): string | null {
+  if (family.status !== "supported") return null;
+  return family.family === "PDF (digital)"
+    ? `${HOSTED_FILE_LABEL} per file and the first ${HOSTED_PDF_PAGES} pages.`
+    : `${HOSTED_FILE_LABEL} per file.`;
+}
+
+/**
  * A family's limit in Papyrus Core on your own machine: the matrix text, or
  * its "Locally:" part when the matrix states hosted and local limits together.
  */
