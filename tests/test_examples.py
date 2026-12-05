@@ -68,3 +68,19 @@ def test_the_mcp_doc_names_the_five_tools_and_the_setup_line():
     assert "claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp" in text
     for tool in FIVE_TOOLS:
         assert tool in text
+
+
+def test_a_failed_file_does_not_reserve_its_stem_and_matches_the_cli(tmp_path, fixtures):
+    src = tmp_path / "in"
+    src.mkdir()
+    (src / "sample.docx").write_bytes(b"this is not a docx file at all")
+    shutil.copy(fixtures / "sample.pdf", src / "sample.pdf")
+
+    ours = tmp_path / "ours"
+    run([sys.executable, str(EXAMPLES / "folder_to_package.py"), str(src), str(ours)])
+    theirs = tmp_path / "theirs"
+    run([sys.executable, "-m", "papyrus.cli", "convert", str(src), "-o", str(theirs), "--chunk"])
+
+    assert (ours / "sample.md").exists()
+    names = lambda d: sorted(p.name for p in d.glob("*.md"))  # noqa: E731
+    assert names(ours) == names(theirs) == ["sample.md"]

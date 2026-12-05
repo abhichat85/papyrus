@@ -32,9 +32,11 @@ def main(argv: list[str]) -> int:
     failed = converted = 0
 
     for path in _collect([in_dir], recursive=False):
-        stem = _stem(path, [in_dir], used)
         try:
             result = converter.convert(path, options)
+            # Reserve the stem only after a successful convert, as the CLI does,
+            # so a file that fails does not take a name from one that works.
+            stem = _stem(path, [in_dir], used)
             result.write(out_dir, stem=stem)
         except PapyrusError as exc:
             failed += 1
