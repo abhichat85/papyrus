@@ -209,9 +209,9 @@ def test_an_unconvertible_file_explains_itself(session, tmp_path):
 def test_ocr_is_opt_in_and_degrades_to_a_warning(session):
     scan = str(FIXTURES / "hard" / "scanned.pdf")
     default = session.call("convert_document", path=scan)
-    assert "OCR requested" not in default
+    assert "OCR needs" not in default
     assert "ocr=true" in default  # the scanned-PDF warning names the MCP route
     asked = session.call("convert_document", path=scan, ocr=True)
     assert "Papyrus notes" in asked
-    assert "Re-run with OCR" not in asked  # already asked: no hint to ask again
-    assert "OCR requested" in asked  # fails if the `ocr` argument is ignored
+    assert "Run locally with OCR" not in asked  # already asked: no hint to ask again
+    assert "OCR needs" in asked  # fails if the `ocr` argument is ignored
