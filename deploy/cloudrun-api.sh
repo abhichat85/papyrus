@@ -25,6 +25,10 @@
 #       Documents of up to 50 pages can take minutes. The conversion budget
 #       stops 60 s before the request times out, so a slow one ends as a
 #       clean 504 timeout instead of a dropped connection.
+#   PAPYRUS_REQUEST_TIMEOUT=600
+#       The same 600 s, told to the app: a response that only arrives within
+#       10 s of it (the platform has sent the client its own 504) bills 0
+#       and is recorded as a 504.
 #   --max-instances 10
 #       The spend cap, and the ceiling on conversions in flight. The app
 #       also allows at most 3 Free conversions at once across the service.
@@ -71,7 +75,7 @@ gcloud run deploy "$SERVICE" \
   --cpu 4 --memory 4Gi \
   --concurrency 1 --min-instances 0 --max-instances 10 \
   --timeout 600 --execution-environment gen2 \
-  --set-env-vars "PAPYRUS_HOSTED=1,PAPYRUS_MAX_SECONDS=540,WEB_CONCURRENCY=1" \
+  --set-env-vars "PAPYRUS_HOSTED=1,PAPYRUS_MAX_SECONDS=540,PAPYRUS_REQUEST_TIMEOUT=600,WEB_CONCURRENCY=1" \
   --set-secrets "DATABASE_URL=papyrus-database-url:latest"
 
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"

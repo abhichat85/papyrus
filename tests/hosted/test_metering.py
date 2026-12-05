@@ -432,6 +432,56 @@ def test_an_unhandled_error_is_recorded_before_the_500_is_sent(world, monkeypatc
     assert _asgi(world) == ["recorded", "start 500", "response sent"]
 
 
+# ── a response the platform has already timed out ────────────────────
+
+
+def _slow_conversion(world: World, monkeypatch, seconds: float) -> None:
+    """The converter advances the gate's fake clock by ``seconds``."""
+    now = [1000.0]
+    world.app.state.hosted_gate.clock = lambda: now[0]
+    original = main._converter.convert_bytes
+
+    def slow(*args, **kwargs):
+        now[0] += seconds
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(main._converter, "convert_bytes", slow)
+
+
+def test_a_response_past_the_platform_timeout_bills_0_and_records_a_504(world, monkeypatch):
+    world.app.state.hosted_gate.request_timeout = 600.0
+    _slow_conversion(world, monkeypatch, 591)  # within 10 s of Cloud Run's 600 s
+    r = world.client.post("/v1/convert", files=_words(1200), headers=world.auth())
+    _shape(r, 504, "timeout")
+    assert "x-papyrus-pages" not in r.headers
+    assert period_pages(world) == 0
+    assert [(e["status"], e["pages"]) for e in world.store.events] == [(504, 0)]
+
+
+def test_a_response_before_the_margin_is_billed_as_usual(world, monkeypatch):
+    world.app.state.hosted_gate.request_timeout = 600.0
+    _slow_conversion(world, monkeypatch, 589)
+    r = world.client.post("/v1/convert", files=_words(1200), headers=world.auth())
+    assert r.status_code == 200 and r.headers["x-papyrus-pages"] == "3"
+    assert period_pages(world) == 3
+
+
+def test_without_papyrus_request_timeout_there_is_no_guard(world, monkeypatch):
+    monkeypatch.delenv("PAPYRUS_REQUEST_TIMEOUT", raising=False)
+    assert gate_module._request_timeout() is None
+    assert world.app.state.hosted_gate.request_timeout is None
+    _slow_conversion(world, monkeypatch, 10_000)
+    r = world.client.post("/v1/convert", files=_words(1200), headers=world.auth())
+    assert r.status_code == 200 and r.headers["x-papyrus-pages"] == "3"
+
+
+@pytest.mark.parametrize(("value", "expected"), [("600", 600.0), (" 600 ", 600.0), ("0", None), ("x", None)])
+def test_papyrus_request_timeout_is_read_from_the_environment(monkeypatch, value, expected):
+    monkeypatch.setenv("PAPYRUS_REQUEST_TIMEOUT", value)
+    assert gate_module._request_timeout() == expected
+    assert gate_module.Gate(MemoryStore(), main._limits).request_timeout == expected
+
+
 # ── two requests for the last pages at once ──────────────────────────
 
 

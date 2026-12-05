@@ -37,10 +37,17 @@ After the endpoint (design §6.4 steps 5-6):
   in the threadpool **before** the response is returned — on Cloud Run's
   request-based billing nothing runs once the response is sent — waiting
   at most :data:`RECORD_WAIT` seconds. A write still running then finishes
-  in the background and a log line says so; the response never waits
-  longer on the database. One retry, then a log line. Rate-limited and
+  in the background and a log line says so. With the hourly prune below,
+  one request an hour can wait up to :data:`RECORD_WAIT` +
+  :data:`PRUNE_WAIT` seconds on the database; no other waits longer than
+  :data:`RECORD_WAIT`. One retry, then a log line. Rate-limited and
   unauthenticated requests write nothing, so a flood of them costs no
   database writes.
+- With ``PAPYRUS_REQUEST_TIMEOUT`` set (the platform's request timeout, 600
+  on Cloud Run), a request that reaches the gate's billing within
+  :data:`TIMEOUT_MARGIN` seconds of it is answered and recorded as
+  ``504 timeout`` and bills 0: the platform has already sent the client its
+  own 504, so nobody receives the result. Unset, there is no such guard.
 - At most once every :data:`PRUNE_EVERY` seconds per process, a request
   also deletes ``usage_events`` older than :data:`USAGE_RETENTION` (in the
   threadpool, waiting at most :data:`PRUNE_WAIT` seconds, never failing
@@ -111,6 +118,20 @@ PRUNE_EVERY = 3600.0
 RECORD_WAIT = 2.0
 #: Seconds a request waits for the hourly prune before carrying on.
 PRUNE_WAIT = 2.0
+#: How close (seconds) to the platform's request timeout a response counts
+#: as one the platform has already answered with its own 504.
+TIMEOUT_MARGIN = 10.0
+
+
+def _request_timeout() -> float | None:
+    """``PAPYRUS_REQUEST_TIMEOUT``: the platform's request timeout in seconds, or ``None``."""
+    value = os.environ.get("PAPYRUS_REQUEST_TIMEOUT", "").strip()
+    try:
+        seconds = float(value)
+    except ValueError:
+        return None
+    return seconds if seconds > 0 else None
+
 
 # anyio 4.1 renamed ``cancellable`` to ``abandon_on_cancel``.
 _ABANDON = (
@@ -164,6 +185,8 @@ class _Call:
     path: str
     at: datetime
     started: float
+    #: ``Gate.clock`` at entry, for the platform-timeout guard.
+    entered: float = 0.0
     account: Account | None = None
     period: tuple[date, date] | None = None
     #: Pages used this period, read at the quota check (billable endpoints).
@@ -191,6 +214,8 @@ class Gate:
         self._flagged: set[int] = set()
         #: Seconds between prunes from the request path; ``None``: never.
         self.prune_every: float | None = PRUNE_EVERY
+        #: The platform's request timeout (``PAPYRUS_REQUEST_TIMEOUT``); ``None``: no guard.
+        self.request_timeout: float | None = _request_timeout()
         self._pruned_at: float | None = None
 
     # -- checks ---------------------------------------------------------------
@@ -225,7 +250,9 @@ class Gate:
     async def __call__(self, request: Request, call_next: Any) -> Response:
         if request.method != "POST" or not request.url.path.startswith("/v1/"):
             return await call_next(request)
-        call = _Call(path=request.url.path, at=datetime.now(UTC), started=time.perf_counter())
+        call = _Call(
+            path=request.url.path, at=datetime.now(UTC), started=time.perf_counter(), entered=self.clock()
+        )
         try:
             try:
                 response = await self._handle(request, call_next, call)
@@ -237,6 +264,12 @@ class Gate:
                     await self._record(work, request, call)
                 await self._maybe_prune()
                 raise
+            if self._past_platform_timeout(call):
+                # The platform has already sent the client its own 504: bill
+                # nothing for a result nobody receives, and record a 504.
+                response = _error(
+                    504, "timeout", "The request ran past the service's request timeout.", request
+                )
             status = response.status_code
             pages, entry = 0, None
             if call.token is not None and call.account is not None and 200 <= status < 300:
@@ -253,6 +286,10 @@ class Gate:
         finally:
             if call.token is not None:
                 self.ledger.close(call.token)  # a no-op once billed
+
+    def _past_platform_timeout(self, call: _Call) -> bool:
+        timeout = self.request_timeout
+        return timeout is not None and self.clock() - call.entered >= timeout - TIMEOUT_MARGIN
 
     async def _record(self, work: Callable[[], None], request: Request, call: _Call) -> None:
         """The usage write, waited for at most :data:`RECORD_WAIT` seconds."""

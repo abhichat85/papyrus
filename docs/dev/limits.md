@@ -68,8 +68,8 @@ Papyrus Dev never returns part of a document as if it were the whole.
   `timeout`, billed 0, rather than returned unfinished. Other formats are not
   checked against the budget while they convert: one that takes longer than
   the platform's 600-second request limit is cut off by the platform, which
-  answers `504` with its own response, not the error shape, and the
-  conversion may still be counted. Very long documents and heavy spreadsheets
+  answers `504` with its own response, not the error shape. That request
+  bills 0 too. Very long documents and heavy spreadsheets
   are the usual cause; send them in parts.
 
 ## Busy and slow uploads
