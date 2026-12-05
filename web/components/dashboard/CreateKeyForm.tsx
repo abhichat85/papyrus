@@ -17,7 +17,7 @@ export default function CreateKeyForm({ action }: { action: (state: State, form:
       <form action={submit} className="dash-form-row">
         <label className="tool-field">
           <span className="tool-label">Key name</span>
-          <input className="tool-input" name="name" type="text" maxLength={60} placeholder="laptop" autoComplete="off" required />
+          <input className="tool-input" name="name" type="text" placeholder="laptop" autoComplete="off" required />
         </label>
         <button type="submit" className="btn" disabled={pending}>
           <Ico name="add" />

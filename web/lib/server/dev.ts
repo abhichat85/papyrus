@@ -20,6 +20,9 @@ export const MAX_ACTIVE_KEYS = 5;
 export const MAX_NAME_LENGTH = 60;
 export const MAX_NOTE_LENGTH = 2000;
 
+// Control characters (incl. line breaks), format characters (bidi overrides
+// and isolates, zero-width marks) and the Unicode line/paragraph separators.
+const UNSAFE_NAME = /[\p{Cc}\p{Cf}\u2028\u2029]/u;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -48,6 +51,12 @@ export async function isInvited(email: string | null, env: Env = process.env): P
   return rows.length > 0;
 }
 
+/** Whether the account still exists: a session cookie outlives an account deleted on another device. */
+export async function accountExists(userId: number): Promise<boolean> {
+  const { rows } = await sql.query("select 1 from users where id = $1", [userId]);
+  return rows.length > 0;
+}
+
 export type KeyRow = { id: string; name: string; prefix: string; createdAt: string; lastUsedAt: string | null };
 
 /** The account's active keys, newest first. Never their hashes. */
@@ -65,7 +74,17 @@ export async function listKeys(userId: number): Promise<KeyRow[]> {
   }));
 }
 
-export type CreateKeyResult = { key: string } | { error: "not_invited" | "too_many_keys" | "name_required" };
+export type CreateKeyError = "not_invited" | "too_many_keys" | "name_required" | "name_too_long" | "name_invalid" | "no_account";
+export type CreateKeyResult = { key: string } | { error: CreateKeyError };
+
+/** A key name as given, trimmed; refused rather than cut when too long, and refused with characters that could disguise it. */
+export function checkKeyName(name: string): { name: string } | { error: "name_required" | "name_too_long" | "name_invalid" } {
+  const label = name.trim();
+  if (!label) return { error: "name_required" };
+  if ([...label].length > MAX_NAME_LENGTH) return { error: "name_too_long" };
+  if (UNSAFE_NAME.test(label)) return { error: "name_invalid" };
+  return { name: label };
+}
 
 /**
  * A new key for the account, returned once. `email` is the session's
@@ -74,8 +93,10 @@ export type CreateKeyResult = { key: string } | { error: "not_invited" | "too_ma
  * locked while its keys are counted.
  */
 export async function createKey(userId: number, name: string, email: string | null, env: Env = process.env): Promise<CreateKeyResult> {
-  const label = name.trim().slice(0, MAX_NAME_LENGTH);
-  if (!label) return { error: "name_required" };
+  const checked = checkKeyName(name);
+  if ("error" in checked) return checked;
+  const label = checked.name;
+  if (!(await accountExists(userId))) return { error: "no_account" };
   if (!(await isInvited(email, env))) return { error: "not_invited" };
 
   const key = newKey();
@@ -85,7 +106,7 @@ export async function createKey(userId: number, name: string, email: string | nu
     const owner = await client.query("select id from users where id = $1 for update", [userId]);
     if (owner.rows.length === 0) {
       await client.query("rollback");
-      return { error: "not_invited" };
+      return { error: "no_account" };
     }
     const active = await client.query("select count(*)::int as n from api_keys where user_id = $1 and revoked_at is null", [userId]);
     if (active.rows[0].n >= MAX_ACTIVE_KEYS) {
@@ -136,9 +157,15 @@ export async function recentCalls(userId: number, limit = 20): Promise<Call[]> {
   }));
 }
 
-export type AccessRequestResult = { ok: true } | { error: "email_invalid" | "pages_invalid" | "note_too_long" };
+export type AccessRequestResult =
+  | { ok: true }
+  | { error: "email_invalid" | "pages_invalid" | "note_too_long" | "already_requested" | "no_account" };
 
-/** Records a request for access or for more pages. Nothing is sent anywhere; the founder reads the table. */
+/**
+ * Records a request for access or for more pages: at most one per account
+ * a day, held under concurrent submits by locking the account's row.
+ * Nothing is sent anywhere; the founder reads the table.
+ */
 export async function requestAccess(userId: number, email: string, monthlyPages: number | null, note: string): Promise<AccessRequestResult> {
   const address = email.trim().toLowerCase();
   if (!EMAIL.test(address) || address.length > 255) return { error: "email_invalid" };
@@ -147,13 +174,34 @@ export async function requestAccess(userId: number, email: string, monthlyPages:
   }
   const text = note.trim();
   if (text.length > MAX_NOTE_LENGTH) return { error: "note_too_long" };
-  await sql.query("insert into access_requests (user_id, email, monthly_pages, note) values ($1, $2, $3, $4)", [
-    userId,
-    address,
-    monthlyPages,
-    text || null,
-  ]);
-  return { ok: true };
+
+  const client = await sql.connect();
+  try {
+    await client.query("begin");
+    const owner = await client.query("select id from users where id = $1 for update", [userId]);
+    if (owner.rows.length === 0) {
+      await client.query("rollback");
+      return { error: "no_account" };
+    }
+    const recent = await client.query("select 1 from access_requests where user_id = $1 and created_at > now() - interval '24 hours'", [userId]);
+    if (recent.rows.length > 0) {
+      await client.query("rollback");
+      return { error: "already_requested" };
+    }
+    await client.query("insert into access_requests (user_id, email, monthly_pages, note) values ($1, $2, $3, $4)", [
+      userId,
+      address,
+      monthlyPages,
+      text || null,
+    ]);
+    await client.query("commit");
+    return { ok: true };
+  } catch (error) {
+    await client.query("rollback").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 /** When the account last asked for access or more pages, or null. */
@@ -164,13 +212,19 @@ export async function latestAccessRequest(userId: number): Promise<string | null
 
 /**
  * Deletes the account: its keys, usage periods, usage events and GitHub
- * link go with the user row (foreign keys cascade), and its access requests
- * are deleted rather than kept without an owner.
+ * link go with the user row (foreign keys cascade); its access requests
+ * and its invite (by the session's verified email and the stored one,
+ * lower-cased) are deleted in the same transaction, so no email is kept.
  */
-export async function deleteAccount(userId: number): Promise<void> {
+export async function deleteAccount(userId: number, email: string | null): Promise<void> {
   const client = await sql.connect();
   try {
     await client.query("begin");
+    const stored = await client.query("select email from users where id = $1 for update", [userId]);
+    const emails = [email, stored.rows[0]?.email]
+      .filter((value): value is string => typeof value === "string" && value.trim() !== "")
+      .map((value) => value.trim().toLowerCase());
+    if (emails.length > 0) await client.query("delete from invites where email = any($1)", [emails]);
     await client.query("delete from access_requests where user_id = $1", [userId]);
     await client.query("delete from users where id = $1", [userId]);
     await client.query("commit");

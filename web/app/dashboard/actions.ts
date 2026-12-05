@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { currentSession, signOut } from "@/auth";
+import { currentAccount, signOut } from "@/auth";
 import { trackServer } from "@/lib/analytics";
 import { createKey, deleteAccount, requestAccess, revokeKey } from "@/lib/server/dev";
 
@@ -16,10 +16,12 @@ import { createKey, deleteAccount, requestAccess, revokeKey } from "@/lib/server
 const DELETE_PHRASE = "delete my account";
 
 async function viewer(): Promise<{ id: number; email: string | null }> {
-  const session = await currentSession();
-  const id = Number(session?.user.id);
-  if (!session || !Number.isSafeInteger(id) || id <= 0) redirect("/signin");
-  return { id, email: session.user.email ?? null };
+  const account = await currentAccount();
+  if (!account) redirect("/signin");
+  // A valid cookie for a deleted account: clear it rather than act on it.
+  if (account === "gone") await signOut({ redirectTo: "/signin" });
+  if (!account || account === "gone") redirect("/signin");
+  return { id: account.id, email: account.email };
 }
 
 const text = (form: FormData, field: string) => {
@@ -33,6 +35,9 @@ const CREATE_ERRORS = {
   not_invited: "Creating keys needs an invite. Request access below and we'll let you know when you're in.",
   too_many_keys: "You have 5 active keys, the most the Free plan allows. Revoke one to create another.",
   name_required: "Give the key a name, like “laptop” or “staging”.",
+  name_too_long: "Keep the key name to 60 characters or fewer.",
+  name_invalid: "Key names can't contain line breaks, control characters or text-direction marks.",
+  no_account: "This account no longer exists. Sign in again.",
 } as const;
 
 export async function createKeyAction(_previous: CreateKeyState, form: FormData): Promise<CreateKeyState> {
@@ -60,6 +65,8 @@ const ACCESS_ERRORS = {
   email_invalid: "Enter an email address we can reply to.",
   pages_invalid: "Expected pages a month should be a whole number, or left empty.",
   note_too_long: "Keep the note under 2,000 characters.",
+  already_requested: "We already have a request from you in the last day. We'll reply by email.",
+  no_account: "This account no longer exists. Sign in again.",
 } as const;
 
 export async function requestAccessAction(_previous: AccessRequestState, form: FormData): Promise<AccessRequestState> {
@@ -75,11 +82,11 @@ export async function requestAccessAction(_previous: AccessRequestState, form: F
 export type DeleteAccountState = { error?: string };
 
 export async function deleteAccountAction(_previous: DeleteAccountState, form: FormData): Promise<DeleteAccountState> {
-  const { id } = await viewer();
+  const { id, email } = await viewer();
   if (text(form, "confirm").trim().toLowerCase() !== DELETE_PHRASE) {
     return { error: `Type “${DELETE_PHRASE}” to confirm.` };
   }
-  await deleteAccount(id);
+  await deleteAccount(id, email);
   await signOut({ redirectTo: "/" });
   return {};
 }

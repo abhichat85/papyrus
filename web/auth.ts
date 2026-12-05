@@ -4,6 +4,7 @@ import NextAuth, { type DefaultSession } from "next-auth";
 import GitHub from "next-auth/providers/github";
 import { authConfigured, githubProfile, jwtCallback, sessionCallback, withoutTokens } from "@/lib/server/auth-setup";
 import { sql } from "@/lib/server/db";
+import { accountExists } from "@/lib/server/dev";
 
 declare module "next-auth" {
   interface Session {
@@ -48,4 +49,20 @@ export async function currentSession() {
   if (!authConfigured()) return null;
   const session = await auth();
   return session?.user?.id ? session : null;
+}
+
+export type Account = { id: number; email: string | null; name: string | null };
+
+/**
+ * The signed-in Papyrus Dev account: null with no session (or sign-in not
+ * configured); "gone" when the session is valid but its account is not,
+ * because it was deleted (perhaps on another device) or the token's id is
+ * malformed. A "gone" session should be signed out.
+ */
+export async function currentAccount(): Promise<Account | "gone" | null> {
+  const session = await currentSession();
+  if (!session) return null;
+  const id = Number(session.user.id);
+  if (!Number.isSafeInteger(id) || id <= 0 || !(await accountExists(id))) return "gone";
+  return { id, email: session.user.email ?? null, name: session.user.name ?? null };
 }

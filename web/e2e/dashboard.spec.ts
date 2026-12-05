@@ -75,6 +75,39 @@ test.describe("/dashboard, signed in", () => {
     expect(await page.content()).not.toContain(key);
   });
 
+  test("a valid cookie for a deleted account is signed out and sent to /signin", async ({ page }) => {
+    const { id } = await signedIn(page);
+    await pool!.query("delete from users where id = $1", [id]);
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/signin$/);
+    const cookies = await page.context().cookies(BASE);
+    expect(cookies.find((c) => c.name === "authjs.session-token")).toBeUndefined();
+  });
+
+  test("an action from a deleted account's open dashboard signs it out instead of failing", async ({ page }) => {
+    const { id } = await signedIn(page);
+    await page.goto("/dashboard");
+    await pool!.query("delete from users where id = $1", [id]); // deleted on another device
+    await page.getByLabel("Expected pages a month").fill("100");
+    await page.getByRole("button", { name: "Ask for more pages" }).click();
+    await expect(page).toHaveURL(/\/signin$/);
+    const { rows } = await pool!.query("select count(*)::int as n from access_requests where user_id = $1", [id]);
+    expect(rows[0].n).toBe(0);
+  });
+
+  test("refuses a key name over 60 characters, or one with a text-direction override", async ({ page }) => {
+    await signedIn(page);
+    await page.goto("/dashboard");
+    await page.getByLabel("Key name").fill("x".repeat(61));
+    await page.getByRole("button", { name: "Create key" }).click();
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText("Keep the key name to 60 characters or fewer.");
+    await page.getByLabel("Key name").fill("evil\u202Egnp.exe");
+    await page.getByRole("button", { name: "Create key" }).click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("text-direction marks");
+    await expect(page.getByTestId("new-key")).toHaveCount(0);
+    await expect(page.getByText("No active keys.")).toBeVisible();
+  });
+
   test("revokes a key", async ({ page }) => {
     await signedIn(page);
     await page.goto("/dashboard");
@@ -115,6 +148,12 @@ test.describe("/dashboard, signed in", () => {
     await expect(page.getByText("Thanks, we have your request.")).toBeVisible();
     const { rows } = await pool!.query("select email, monthly_pages, note from access_requests where user_id = $1", [id]);
     expect(rows).toEqual([{ email, monthly_pages: 5000, note: "Search over our handbook" }]);
+
+    // One a day: a second request the same day is refused, and says so.
+    await page.reload();
+    await expect(page.getByText(/We have your access request from/)).toBeVisible();
+    await page.getByRole("button", { name: "Request access" }).click();
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText("We already have a request from you in the last day. We'll reply by email.");
   });
 
   test("a session without a verified email is told why it can't create keys", async ({ page }) => {
@@ -124,8 +163,8 @@ test.describe("/dashboard, signed in", () => {
     await expect(page.getByLabel("Key name")).toHaveCount(0);
   });
 
-  test("deletes the account after the typed confirmation and signs out", async ({ page }) => {
-    const { id } = await signedIn(page);
+  test("deletes the account and its invite after the typed confirmation, and signs out", async ({ page }) => {
+    const { id, email } = await signedIn(page);
     await page.goto("/dashboard");
     const remove = page.getByRole("button", { name: "Delete account" });
     await expect(remove).toBeDisabled();
@@ -134,6 +173,8 @@ test.describe("/dashboard, signed in", () => {
     await expect(page).toHaveURL(`${BASE}/`);
     const { rows } = await pool!.query("select count(*)::int as n from users where id = $1", [id]);
     expect(rows[0].n).toBe(0);
+    const invites = await pool!.query("select count(*)::int as n from invites where email = $1", [email]);
+    expect(invites.rows[0].n).toBe(0);
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/signin$/);
   });

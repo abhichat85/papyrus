@@ -100,6 +100,25 @@ describe.skipIf(!DATABASE_URL)("Papyrus Dev data (Postgres)", () => {
       expect(await dev.createKey(id, "   ", email, closed)).toEqual({ error: "name_required" });
     });
 
+    it("refuses a name over 60 characters, counting code points, instead of cutting it", async () => {
+      const { id, email } = await user(true);
+      expect(await dev.createKey(id, "x".repeat(61), email, closed)).toEqual({ error: "name_too_long" });
+      // 60 emoji are 120 UTF-16 units but 60 characters: accepted, and never split mid-pair.
+      const sixty = "\u{1F511}".repeat(60);
+      expect("key" in (await dev.createKey(id, sixty, email, closed))).toBe(true);
+      expect((await dev.listKeys(id))[0].name).toBe(sixty);
+      expect(await dev.createKey(id, "\u{1F511}".repeat(61), email, closed)).toEqual({ error: "name_too_long" });
+    });
+
+    it("refuses control characters, line breaks and bidi overrides in a name", async () => {
+      const { id, email } = await user(true);
+      for (const name of ["lap\ntop", "lap\ttop", "lap\u0000top", "lap\u007ftop", "evil\u202Egnp.exe", "lap\u2066top", "lap\u200Btop", "lap\u2028top"]) {
+        expect(await dev.createKey(id, name, email, closed), JSON.stringify(name)).toEqual({ error: "name_invalid" });
+      }
+      expect(await dev.listKeys(id)).toEqual([]);
+      expect("key" in (await dev.createKey(id, "Ada's laptop — staging (2)", email, closed))).toBe(true);
+    });
+
     it("allows five active keys, refuses a sixth, and allows one again after a revoke", async () => {
       const { id, email } = await user(true);
       for (let i = 1; i <= 5; i++) expect("key" in (await dev.createKey(id, `key ${i}`, email, closed))).toBe(true);
@@ -120,6 +139,28 @@ describe.skipIf(!DATABASE_URL)("Papyrus Dev data (Postgres)", () => {
     it("sends api_key_created from the action, never from here", async () => {
       const { readFileSync } = await import("node:fs");
       expect(readFileSync(new URL("./dev.ts", import.meta.url), "utf8")).not.toContain("track");
+    });
+  });
+
+  describe("an account that no longer exists", () => {
+    it("is reported by accountExists", async () => {
+      const { id } = await user();
+      expect(await dev.accountExists(id)).toBe(true);
+      await dev.deleteAccount(id, null);
+      expect(await dev.accountExists(id)).toBe(false);
+    });
+
+    it("can't create a key, revoke one or request access, and nothing throws", async () => {
+      const { id, email } = await user(true);
+      await dev.createKey(id, "laptop", email, closed);
+      const [key] = await dev.listKeys(id);
+      await sql.query("delete from users where id = $1", [id]); // as another device deleting it would
+      expect(await dev.createKey(id, "again", email, closed)).toEqual({ error: "no_account" });
+      expect(await dev.createKey(id, "again", email, { PAPYRUS_API_OPEN: "1" })).toEqual({ error: "no_account" });
+      expect(await dev.revokeKey(id, key.id)).toBe(false);
+      expect(await dev.requestAccess(id, email, 100, "")).toEqual({ error: "no_account" });
+      const { rows } = await sql.query("select count(*)::int as n from access_requests where email = $1", [email]);
+      expect(rows[0].n).toBe(0);
     });
   });
 
@@ -203,6 +244,26 @@ describe.skipIf(!DATABASE_URL)("Papyrus Dev data (Postgres)", () => {
       expect(Date.parse((await dev.latestAccessRequest(id))!)).not.toBeNaN();
     });
 
+    it("takes one request a day per account, and says so", async () => {
+      const { id, email } = await user();
+      expect(await dev.requestAccess(id, email, 1000, "first")).toEqual({ ok: true });
+      expect(await dev.requestAccess(id, email, 2000, "second")).toEqual({ error: "already_requested" });
+      // A day later another is taken.
+      await sql.query("update access_requests set created_at = now() - interval '25 hours' where user_id = $1", [id]);
+      expect(await dev.requestAccess(id, email, 2000, "next day")).toEqual({ ok: true });
+      const { rows } = await sql.query("select note from access_requests where user_id = $1 order by created_at", [id]);
+      expect(rows.map((r) => r.note)).toEqual(["first", "next day"]);
+    });
+
+    it("holds one a day when requests arrive at once", async () => {
+      const { id, email } = await user();
+      const results = await Promise.all(Array.from({ length: 6 }, (_, i) => dev.requestAccess(id, email, 100, `try ${i}`)));
+      expect(results.filter((r) => "ok" in r)).toHaveLength(1);
+      expect(results.filter((r) => "error" in r && r.error === "already_requested")).toHaveLength(5);
+      const { rows } = await sql.query("select count(*)::int as n from access_requests where user_id = $1", [id]);
+      expect(rows[0].n).toBe(1);
+    });
+
     it("checks what it is given", async () => {
       const { id, email } = await user();
       expect(await dev.requestAccess(id, "not an email", 5000, "")).toEqual({ error: "email_invalid" });
@@ -214,7 +275,7 @@ describe.skipIf(!DATABASE_URL)("Papyrus Dev data (Postgres)", () => {
   });
 
   describe("deleteAccount", () => {
-    it("removes the account with its keys, usage, events, GitHub link and access requests", async () => {
+    it("removes the account with its keys, usage, events, GitHub link, access requests and invite", async () => {
       const { id, email } = await user(true);
       await dev.createKey(id, "laptop", email, closed);
       await sql.query("insert into usage_periods (user_id, period_start, period_end) values ($1, '2026-12-01', '2027-01-01')", [id]);
@@ -224,7 +285,7 @@ describe.skipIf(!DATABASE_URL)("Papyrus Dev data (Postgres)", () => {
       const other = await user(true);
       await dev.createKey(other.id, "theirs", other.email, closed);
 
-      await dev.deleteAccount(id);
+      await dev.deleteAccount(id, email.toUpperCase());
 
       for (const [table, column] of [
         ["users", "id"],
@@ -239,7 +300,16 @@ describe.skipIf(!DATABASE_URL)("Papyrus Dev data (Postgres)", () => {
       }
       const { rows } = await sql.query("select count(*)::int as n from access_requests where email = $1", [email]);
       expect(rows[0].n).toBe(0);
+      const invites = await sql.query("select email from invites where email = any($1)", [[email, other.email]]);
+      expect(invites.rows).toEqual([{ email: other.email }]);
       expect(await dev.listKeys(other.id)).toHaveLength(1);
+    });
+
+    it("removes the invite for the stored email too, when the session has none", async () => {
+      const { id, email } = await user(true);
+      await dev.deleteAccount(id, null);
+      const { rows } = await sql.query("select count(*)::int as n from invites where email = $1", [email]);
+      expect(rows[0].n).toBe(0);
     });
   });
 });

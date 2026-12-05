@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { currentSession } from "@/auth";
+import { currentAccount } from "@/auth";
 import AccessRequestForm from "@/components/dashboard/AccessRequestForm";
 import CreateKeyForm from "@/components/dashboard/CreateKeyForm";
 import DeleteAccountForm from "@/components/dashboard/DeleteAccountForm";
@@ -27,11 +27,12 @@ const at = (iso: string) => `${time.format(new Date(iso))} UTC`;
 
 export default async function DashboardPage() {
   await connection();
-  const session = await currentSession();
-  if (!session) redirect("/signin");
-  const userId = Number(session.user.id);
-  if (!Number.isSafeInteger(userId) || userId <= 0) redirect("/signin");
-  const email = session.user.email ?? null;
+  const account = await currentAccount();
+  if (!account) redirect("/signin");
+  // The cookie outlived its account: a route handler signs it out (a page can't set cookies).
+  if (account === "gone") redirect("/dashboard/signed-out");
+  const userId = account.id;
+  const email = account.email;
 
   const [usage, keys, calls, invited, requested] = await Promise.all([
     usageThisMonth(userId),
@@ -53,7 +54,7 @@ export default async function DashboardPage() {
             <span className="answer">Your keys and usage.</span>
           </h1>
           <p className="lede">
-            Signed in as <strong>{email ?? session.user.name ?? "your GitHub account"}</strong>. Papyrus Dev is in private
+            Signed in as <strong>{email ?? account.name ?? "your GitHub account"}</strong>. Papyrus Dev is in private
             beta, on the Free plan: {number.format(ALLOWANCE)} pages a month.
           </p>
           <form action={signOutAction}>
