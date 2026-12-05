@@ -26,12 +26,41 @@ jobs:
       - name: Install
         run: uv pip install --system -e ".[api,dev,mcp]"
       - name: Lint
-        run: ruff check src tests scripts api bench
+        run: ruff check src tests scripts api bench examples
       - name: Format check
-        run: ruff format --check src tests scripts api bench
+        run: ruff format --check src tests scripts api bench examples
       - name: Test
         # Fixtures are generated, not committed — conftest builds them.
         run: pytest -q
+
+  examples:
+    name: Examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install
+        run: uv pip install --system -e ".[api,dev,mcp]"
+      - name: Generate fixtures
+        run: python tests/make_fixtures.py
+      - name: Python and MCP examples
+        run: pytest tests/test_examples.py -q
+      - name: HTTP example against papyrus serve
+        run: |
+          papyrus serve --port 8787 &
+          for _ in $(seq 1 30); do
+            curl -fs http://127.0.0.1:8787/health && break
+            sleep 1
+          done
+          PAPYRUS_API=http://127.0.0.1:8787 node --experimental-strip-types examples/http_api.ts tests/fixtures/sample.pdf
 
   web:
     name: Web
