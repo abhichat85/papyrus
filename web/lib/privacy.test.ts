@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { EVENTS, EVENT_NAMES } from "./analytics";
 import { LINK_CACHE_HOURS } from "./server/convert-link";
-import { PRIVACY_TEXT, TERMS_TEXT } from "./privacy";
+import { PRIVACY_TEXT, PROPERTY_NOTES, TERMS_TEXT } from "./privacy";
 
 describe("/privacy", () => {
   it("states the link cache duration the code actually uses", () => {
@@ -19,6 +19,23 @@ describe("/privacy", () => {
       expect(PRIVACY_TEXT).toContain(name);
       for (const property of EVENTS[name]) expect(PRIVACY_TEXT).toContain(property);
     }
+  });
+
+  it("explains every declared analytics property", () => {
+    for (const name of EVENT_NAMES) {
+      for (const property of EVENTS[name]) expect(PROPERTY_NOTES[property], `${name}.${property}`).toBeTruthy();
+    }
+  });
+
+  it("states the link cache as freshness, not as a guaranteed deletion time", () => {
+    expect(PRIVACY_TEXT).toContain(`fresh for ${LINK_CACHE_HOURS} hours`);
+    expect(PRIVACY_TEXT).toContain("until the provider evicts it");
+    expect(PRIVACY_TEXT).not.toMatch(/up to \d+ hours after/);
+  });
+
+  it("does not claim no copy of a share link exists, and names the request logs", () => {
+    expect(PRIVACY_TEXT).not.toMatch(/no copy is kept/i);
+    expect(PRIVACY_TEXT).toContain("request logs");
   });
 
   it("never claims nothing is stored", () => {

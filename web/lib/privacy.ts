@@ -32,7 +32,7 @@ const EVENT_NOTES: Record<EventName, string> = {
   sponsor_clicked: "a sponsor link was followed",
 };
 
-const PROPERTY_NOTES: Record<string, string> = {
+export const PROPERTY_NOTES: Record<string, string> = {
   format: "the detected file format, such as pdf",
   size: "a size band (under 100 KB, 100 KB to 1 MB, 1 to 5 MB, over 5 MB), never the exact size",
   domain: "the website the link points to, such as arxiv.org, without the rest of the address",
@@ -73,7 +73,8 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     title: `A converted public link is cached for ${LINK_CACHE_HOURS} hours.`,
     paragraphs: [
       `When you put the site in front of a public link, Papyrus Cloud fetches that document and converts it. The converted result is cached for ${LINK_CACHE_HOURS} hours, keyed by the link, so a link shared widely converts once. Failures are never cached.`,
-      `The Markdown route also tells Vercel's edge it may keep the response for ${LINK_CACHE_HOURS} hours, and serve it for up to one hour more while it refreshes. So a public document can sit in a cache for up to ${LINK_CACHE_HOURS + 1} hours after the last conversion.`,
+      `The converted result is treated as fresh for ${LINK_CACHE_HOURS} hours and served from the cache. The next request after that converts it again. A stale entry is not deleted at that moment: it may stay in the hosting provider's cache storage until the provider evicts it.`,
+      "The address of a link you convert appears in Vercel's request logs, as any address does.",
       "This applies only to links. Uploaded files never pass through the link cache. The site refuses links to private addresses, so it cannot be used to fetch anything that is not on the public internet.",
     ],
   },
@@ -83,8 +84,8 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     icon: "share",
     title: "A share link carries its excerpt inside the address.",
     paragraphs: [
-      "A share link holds a short excerpt of a conversion: the file name (first 60 characters), the format, the title, a one-line headline, and a few lines before and after. It is compressed into the link itself, and no copy is kept on our side.",
-      "That means two things. There is no record for us to delete, and the link does not expire. Anyone who has the link can read the excerpt, so share it as you would share the text.",
+      "A share link holds a short excerpt of a conversion: the file name (first 60 characters), the format, the title, a one-line headline, and a few lines before and after. It is compressed into the link itself. We keep no database record or file copy of it.",
+      "Because the link contains the excerpt, the excerpt appears in the hosting provider's (Vercel's) request logs when the link is created and again whenever it is opened, as any address does. The link does not expire, and we have no record to delete. Anyone who has the link can read the excerpt, so share it as you would share the text.",
     ],
   },
   {
@@ -110,7 +111,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     title: "One log line per conversion, with numbers only.",
     paragraphs: [
       "For each upload, the Papyrus Cloud server writes one log line: the size in bytes, the engine's status code, and three timings in milliseconds (reading the upload, the engine's time, and relaying the answer). It never logs file names or content.",
-      "The engine writes one line per request: the method, the path, the status code, the duration and a request ID. The ID is how we match a report from you to a line in the log. The line carries no file name, because the file name travels in the request body and not in the path.",
+      "The engine application writes one log line per request: the method, the path, the status code, the duration and a request ID. The ID is how we match a report from you to a line in the log. The line carries no file name, because the file name travels in the request body and not in the path. The server software in front of it also writes its own access line, which shows the address of the connecting proxy.",
       "Vercel and Google Cloud, which host the site and the engine, keep their own infrastructure logs under their own policies.",
     ],
   },

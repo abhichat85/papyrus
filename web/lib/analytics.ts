@@ -28,7 +28,10 @@ export const EVENTS = {
 export type EventName = keyof typeof EVENTS;
 export const EVENT_NAMES = Object.keys(EVENTS) as EventName[];
 
-export function track(name: EventName, properties: Record<string, string | number | boolean> = {}) {
+/** Exactly the properties `EVENTS` declares for this event, so an undisclosed one fails tsc. */
+type EventProperties<N extends EventName> = { [K in (typeof EVENTS)[N][number]]: string | number | boolean };
+
+export function track<N extends EventName>(name: N, properties: EventProperties<N>) {
   try {
     vercelTrack(name, properties);
   } catch {
