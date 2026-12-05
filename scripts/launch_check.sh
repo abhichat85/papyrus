@@ -207,6 +207,8 @@ if [ -n "${PAPYRUS_API_URL:-}" ] && [ "$HAVE_KEY" -eq 1 ]; then
       fail "Free API: 50-page PDF expected 200 inside ${CONVERT_TIMEOUT}s, got ${code:-000}"
     elif [ -z "$pages" ]; then
       fail "Free API: 50-page PDF returned 200 without X-Papyrus-Pages"
+    elif [ "$pages" != "50" ]; then
+      fail "Free API: 50-page PDF reported X-Papyrus-Pages: $pages, expected 50"
     else
       pass "Free API: 50-page PDF converts inside ${CONVERT_TIMEOUT}s, X-Papyrus-Pages: $pages"
     fi

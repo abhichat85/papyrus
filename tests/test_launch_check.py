@@ -292,3 +292,12 @@ def test_script_never_puts_the_key_on_a_command_line():
     # Tracing is switched off before the first line that expands the key.
     first = uses[0]
     assert any("set +x" in line for line in lines[:first])
+
+
+def test_api_branch_with_a_capped_page_count_fails(stub):
+    config, url = stub
+    config["api_pages"] = "40"  # a Papyrus Dev deployment wrongly running the Cloud demo cap
+    result = _run(url, PAPYRUS_API_URL=url, PAPYRUS_TEST_KEY=KEY)
+    assert result.returncode == 1
+    assert "expected 50" in result.stdout
+    assert "TESTKEYSECRET" not in result.stdout + result.stderr
