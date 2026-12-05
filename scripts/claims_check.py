@@ -369,6 +369,46 @@ def rule_best_text_recall(res: Results) -> Check:
     return True, "RESULTS.md 'text recall' row: " + ", ".join(f"{t} {c}" for t, c in row.items())
 
 
+def rule_best_text_recall_of_complete(res: Results, figure: int, done: int, of: int) -> Check:
+    """Best text recall among the tools that converted every document they accept, with Marker
+    balanced's partial figure stated exactly."""
+    recall = _all_rows(res, r"text recall") or {}
+    converted = _all_rows(res, r"converted \(of \d+[^)]*\)") or {}
+    total = res.documents()
+
+    def complete(cell: str) -> bool:
+        m = re.fullmatch(r"(\d+)(?: of (\d+) accepted)?", cell.strip())
+        if not m:
+            return False
+        return int(m.group(1)) == (int(m.group(2)) if m.group(2) else total)
+
+    if "Papyrus" not in recall or not complete(converted.get("Papyrus", "")):
+        return False, "Papyrus did not convert every document"
+    mine = _numeric(recall["Papyrus"]) or 0
+    rivals = [
+        t
+        for t in recall
+        if t != "Papyrus" and complete(converted.get(t, "")) and (_numeric(recall[t]) or 0) >= mine
+    ]
+    if rivals:
+        return False, f"text recall: {', '.join(rivals)} converted every document and is not below Papyrus"
+    header = dict(zip(recall, res.tools, strict=False))  # row key -> full column name
+    balanced = next((t for t in recall if "balanced" in header[t].lower()), None)
+    if balanced is None:
+        return False, "RESULTS.md has no Marker balanced column"
+    if (
+        _numeric(recall[balanced]) != figure
+        or converted.get(balanced, "").strip() != f"{done} of {of} accepted"
+    ):
+        return False, (
+            f"Marker balanced: RESULTS.md says {recall[balanced]} on {converted.get(balanced)}, "
+            f"not {figure}% on {done} of {of}"
+        )
+    return True, "RESULTS.md 'text recall' and 'converted' rows: " + ", ".join(
+        f"{t} {recall[t]} ({converted.get(t)})" for t in recall
+    )
+
+
 def rule_markitdown_pdf_structure(res: Results) -> Check:
     secs = pdf_seconds(res) or {}
     heading = res.find_row(r"pdf heading recall") or {}
@@ -838,6 +878,16 @@ def check_text(
         body = body.replace(m.group(0), "")
 
     # Comparatives with a rule.
+    for m in list(
+        re.finditer(
+            r"the best text recall of the tools that converted every\s+document \(Marker balanced scores"
+            r"\s+(\d+)% on the (\d+)\s+of (\d+) documents it finished within the\s+time limit\)",
+            body,
+        )
+    ):
+        ok, ev = rule_best_text_recall_of_complete(ctx.res, int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        (claim.evidence if ok else claim.problems).append(ev)
+        body = body.replace(m.group(0), "")
     for m in list(re.finditer(r"(\d+)\s?×\s+faster than (\w+)(?: on PDFs)?", body)):
         ok, ev = rule_times_faster(ctx.res, m.group(2), int(m.group(1)))
         (claim.evidence if ok else claim.problems).append(ev)

@@ -347,19 +347,21 @@ Actions (`ubuntu-latest`, CPU only), every tool in its own job on a machine
 GitHub assigned; the CPUs differed, so speed comparisons are across different
 CPUs (Papyrus on an EPYC 7763, the others on the same or a newer CPU).
 
-| | Papyrus 0.1.0 | MarkItDown 0.1.9 | Docling 2.156.0 | Marker 2.2.1 fast | Marker balanced | MinerU 4.3.0 basic |
+| | Papyrus 0.1.0 | MarkItDown 0.1.9 | Docling 2.156.0 | Marker 2.2.1 fast | Marker 2.2.1 balanced | MinerU 4.3.0 basic |
 |---|---:|---:|---:|---:|---:|---:|
-| converted (of 37 real documents) | 37 | 36 | 34 | 28 of 35 accepted | 0 | 8 of 8 accepted |
-| text recall | **95%** | 91% | 94% | 92% | — | 94% |
-| heading recall | 94% | 62% | 91% | 80% | — | **99%** |
-| table cell recall | 87% | 94% | **96%** | 70% | — | — |
-| median seconds per document | **0.03** | 0.10 | 0.11 | 6.19 | — | 46.37 |
+| converted (of 37 real documents) | 37 | 36 | 34 | 28 of 35 accepted | 15 of 35 accepted | 8 of 8 accepted |
+| text recall | **95%** | 91% | 94% | 92% | 96% | 94% |
+| heading recall | 94% | 62% | 91% | 80% | 70% | **99%** |
+| table cell recall | 87% | **94%** | 95% | 66% | 69% | — |
+| median seconds per document | **0.03** | 0.10 | 0.11 | 6.19 | 3.42 | 46.37 |
 | seconds for all 7 PDFs | 80.2 | **22.3** | 464 | 446 | — (0 of 7 converted) | 553 |
 | seconds per PDF page | 0.42 | **0.12** | 2.46 | 2.36 | — | 2.93 |
-| failures / timeouts | 0 / 0 | 1 / 0 | 3 / 0 | 7 / 0 | no results | 0 / 0 |
+| failures / timeouts | 0 / 0 | 1 / 0 | 3 / 0 | 7 / 0 | 2 / 18 | 0 / 0 |
 
 Papyrus has the fastest median time per document of every tool in the
-benchmark, and the best text recall overall. MarkItDown is faster on PDFs
+benchmark, and the best text recall of the tools that converted every
+document (Marker balanced scores 96% on the 15 of 35 documents it finished within the
+time limit). MarkItDown is faster on PDFs
 (seconds for all 7 PDFs) but drops PDF structure: it finds 0% of PDF
 headings. Docling has the best table-cell recall and is about 6× slower than
 Papyrus on PDFs. Marker and MinerU are PDF-first and do best on the scanned

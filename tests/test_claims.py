@@ -752,3 +752,20 @@ def test_a_second_mode_of_a_tool_is_not_dropped_from_best_and_fastest_checks():
     assert not ok and "Marker balanced" in why
     ok, why = cc.rule_fastest_median(res)
     assert not ok and "Marker balanced" in why
+
+
+def test_best_text_recall_counts_only_tools_that_converted_every_document():
+    res = cc.parse_results(
+        "37 real public documents\n\n"
+        "| | Papyrus 1.0 | MarkItDown 1.1 | Marker 2.2.1 balanced | MinerU 4.3.0 basic |\n"
+        "|---|---:|---:|---:|---:|\n"
+        "| converted (of 37 real documents) | 37 | 36 | 15 of 35 accepted | 8 of 8 accepted |\n"
+        "| text recall | 95% | 97% | 96% | 94% |\n"
+    )
+    ok, why = cc.rule_best_text_recall_of_complete(res, 96, 15, 35)
+    assert ok, why  # MarkItDown missed a document; Marker balanced is stated as partial
+    ok, why = cc.rule_best_text_recall_of_complete(res, 96, 16, 35)
+    assert not ok and "15 of 35" in why
+    res.rows["text recall"][3] = "99%"  # MinerU converted all it accepts and beats Papyrus
+    ok, why = cc.rule_best_text_recall_of_complete(res, 96, 15, 35)
+    assert not ok and "MinerU" in why

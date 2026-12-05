@@ -74,10 +74,22 @@
       "label": "Marker 2.2.1 fast"
     },
     "marker-balanced": {
-      "status": "no results",
-      "version": null,
+      "status": "ok",
+      "version": "2.2.1",
       "mode": "balanced",
-      "label": "Marker balanced"
+      "runner": {
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cores": 4,
+        "memory_gb": 15.6,
+        "os": "Linux 7.0.0-1020-azure",
+        "python": "3.11.18"
+      },
+      "commit": "1c576f2db9da49b11ce4d0bacaf50b08a5f41bdf",
+      "time_limit_s": 300,
+      "load_error": null,
+      "load_error_where": null,
+      "load_error_harness": false,
+      "label": "Marker 2.2.1 balanced"
     },
     "mineru": {
       "status": "ok",
@@ -154,10 +166,13 @@
           "trace": "sectionheader.py:46 in __call__ <- pdf.py:217 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "error",
           "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "seconds": 174.513,
+          "error": "empty output",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -229,10 +244,17 @@
           "tables_found": 14
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 16.384,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.7107913669064748,
+          "heading_recall": null,
+          "cell_recall": 0.9530685920577617,
+          "tables_found": 14
         },
         "mineru": {
           "status": "n/a",
@@ -304,10 +326,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 2.93,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.9815986198964922,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
         },
         "mineru": {
           "status": "n/a",
@@ -379,10 +408,17 @@
           "tables_found": 7
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 2.752,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.7698863636363636,
+          "heading_recall": null,
+          "cell_recall": 0.7945945945945946,
+          "tables_found": 7
         },
         "mineru": {
           "status": "n/a",
@@ -454,10 +490,17 @@
           "tables_found": 49
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 56.887,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 49
         },
         "mineru": {
           "status": "n/a",
@@ -484,7 +527,7 @@
           "where": null,
           "harness": false,
           "trace": null,
-          "text_recall": 0.998330550918197,
+          "text_recall": 0.9991334488734835,
           "heading_recall": 1.0,
           "cell_recall": 1.0,
           "tables_found": 8
@@ -523,16 +566,23 @@
           "where": null,
           "harness": false,
           "trace": null,
-          "text_recall": 0.998330550918197,
+          "text_recall": 0.9965337954939342,
           "heading_recall": 1.0,
-          "cell_recall": 0.6666666666666666,
+          "cell_recall": 0.09523809523809523,
           "tables_found": 11
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 5.843,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.9965337954939342,
+          "heading_recall": 1.0,
+          "cell_recall": 0.09523809523809523,
+          "tables_found": 11
         },
         "mineru": {
           "status": "n/a",
@@ -604,10 +654,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.456,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
         },
         "mineru": {
           "status": "n/a",
@@ -679,10 +736,13 @@
           "tables_found": 18
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -754,10 +814,17 @@
           "tables_found": 4
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 4.547,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 4
         },
         "mineru": {
           "status": "n/a",
@@ -829,10 +896,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.785,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 0.5,
+          "cell_recall": null,
+          "tables_found": 0
         },
         "mineru": {
           "status": "n/a",
@@ -896,10 +970,13 @@
           "trace": "sectionheader.py:46 in __call__ <- pdf.py:217 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -967,10 +1044,13 @@
           "trace": "spreadsheet.py:46 in __init__ <- pdf.py:209 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "error",
           "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "seconds": 0.68,
+          "error": "RuntimeError: Failed to convert corpus/WithChartSheet.xlsx to PDF: 'Chartsheet' object has no attribute 'merged_cells'",
+          "where": "providers/spreadsheet.py:46 in __init__",
+          "harness": false,
+          "trace": "spreadsheet.py:46 in __init__ <- pdf.py:209 in build_document <- pdf.py:223 in __call__"
         },
         "mineru": {
           "status": "n/a",
@@ -1042,10 +1122,13 @@
           "tables_found": 11
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "ok",
@@ -1121,10 +1204,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 3.422,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 0.0,
+          "cell_recall": null,
+          "tables_found": 0
         },
         "mineru": {
           "status": "n/a",
@@ -1196,10 +1286,13 @@
           "tables_found": 14
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "ok",
@@ -1271,14 +1364,17 @@
           "trace": null,
           "text_recall": 1.0,
           "heading_recall": null,
-          "cell_recall": 1.0,
+          "cell_recall": 0.9906103286384976,
           "tables_found": 32
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -1350,10 +1446,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 3.102,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
         },
         "mineru": {
           "status": "n/a",
@@ -1425,10 +1528,13 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -1484,10 +1590,13 @@
           "trace": "powerpoint.py:58 in __init__ <- pdf.py:209 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "error",
           "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "seconds": 0.001,
+          "error": "ValueError: Error converting PPTX to PDF: Bad magic number for central directory",
+          "where": "providers/powerpoint.py:58 in __init__",
+          "harness": false,
+          "trace": "powerpoint.py:58 in __init__ <- pdf.py:209 in build_document <- pdf.py:223 in __call__"
         },
         "mineru": {
           "status": "n/a",
@@ -1543,10 +1652,13 @@
           "trace": "document.py:66 in __init__ <- pdf.py:209 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "error",
           "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "seconds": 0.001,
+          "error": "RuntimeError: Failed to convert corpus/clusterfuzz-testcase-minimized-POIXWPFFuzzer-6120975439364096.docx to PDF: Bad magic number for central directory",
+          "where": "providers/document.py:66 in __init__",
+          "harness": false,
+          "trace": "document.py:66 in __init__ <- pdf.py:209 in build_document <- pdf.py:223 in __call__"
         },
         "mineru": {
           "status": "n/a",
@@ -1618,10 +1730,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 3.539,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 0.0,
+          "tables_found": 0
         },
         "mineru": {
           "status": "n/a",
@@ -1693,10 +1812,13 @@
           "tables_found": 20
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "ok",
@@ -1742,7 +1864,7 @@
           "trace": null,
           "text_recall": 1.0,
           "heading_recall": 0.5,
-          "cell_recall": 0.9333333333333333,
+          "cell_recall": 0.9,
           "tables_found": 6
         },
         "docling": {
@@ -1755,7 +1877,7 @@
           "trace": null,
           "text_recall": 1.0,
           "heading_recall": 1.0,
-          "cell_recall": 0.9333333333333333,
+          "cell_recall": 0.9,
           "tables_found": 5
         },
         "marker-fast": {
@@ -1766,16 +1888,19 @@
           "where": null,
           "harness": false,
           "trace": null,
-          "text_recall": 1.0,
+          "text_recall": 0.9972826086956522,
           "heading_recall": 0.5,
-          "cell_recall": 0.26666666666666666,
+          "cell_recall": 0.36,
           "tables_found": 7
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -1843,10 +1968,13 @@
           "trace": null
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "n/a",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "format not accepted by this tool",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -1918,10 +2046,13 @@
           "tables_found": 78
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "ok",
@@ -1997,10 +2128,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 3.984,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
         },
         "mineru": {
           "status": "n/a",
@@ -2072,10 +2210,13 @@
           "tables_found": 3
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "ok",
@@ -2151,10 +2292,13 @@
           "tables_found": 8
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "ok",
@@ -2230,10 +2374,13 @@
           "tables_found": 21
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "ok",
@@ -2305,10 +2452,13 @@
           "trace": "sectionheader.py:46 in __call__ <- pdf.py:217 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -2372,10 +2522,13 @@
           "trace": "sectionheader.py:46 in __call__ <- pdf.py:217 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout after 300s",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -2443,10 +2596,13 @@
           "trace": null
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "n/a",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "format not accepted by this tool",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -2514,10 +2670,13 @@
           "trace": "sectionheader.py:46 in __call__ <- pdf.py:217 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -2589,10 +2748,13 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -2656,10 +2818,13 @@
           "trace": "sectionheader.py:46 in __call__ <- pdf.py:217 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -2727,10 +2892,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 150.4,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 3
         },
         "mineru": {
           "status": "ok",
@@ -2806,10 +2978,17 @@
           "tables_found": 1
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 2.853,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 1
         },
         "mineru": {
           "status": "n/a",
@@ -2881,10 +3060,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.421,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
         },
         "mineru": {
           "status": "n/a",
@@ -2956,10 +3142,13 @@
           "tables_found": 2
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",

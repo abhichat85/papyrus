@@ -1,23 +1,31 @@
 # What the benchmark says about Papyrus
 
-_Summary refreshed against the current run (2026-12-06, GitHub Actions `ubuntu-latest`, CPU only: Papyrus 0.1.0, MarkItDown 0.1.9, Docling 2.156.0, Marker 2.2.1 fast, MinerU 4.3.0 basic). Papyrus is labelled 0.1.0 because that is what ran: the run is the 1.0 engine code at commit 1c576f2, before the version string was bumped to 1.0.0. Each tool ran in its own job on a machine GitHub assigned, so the speed comparisons are across different CPUs: Papyrus ran on an AMD EPYC 7763, and every other tool on the same or a newer CPU (MinerU on the same EPYC 7763, MarkItDown on an EPYC 9V74, Docling on an EPYC 9V45, Marker on a Xeon 6975P-C), so Papyrus's speed lead is if anything understated. The sections below are written by hand against the previous laptop run (2026-12-05, MarkItDown 0.1.5) and kept as history. The current numbers are in [`RESULTS.md`](RESULTS.md)._
+_Summary refreshed against the current run (2026-12-06, GitHub Actions `ubuntu-latest`, CPU only: Papyrus 0.1.0, MarkItDown 0.1.9, Docling 2.156.0, Marker 2.2.1 fast and balanced, MinerU 4.3.0 basic). Papyrus is labelled 0.1.0 because that is what ran: the run is the 1.0 engine code at commit 1c576f2, before the version string was bumped to 1.0.0. Each tool ran in its own job on a machine GitHub assigned, so the speed comparisons are across different CPUs: Papyrus ran on an AMD EPYC 7763, and every other tool on the same or a newer CPU (MinerU and Marker balanced on the same EPYC 7763, MarkItDown on an EPYC 9V74, Docling on an EPYC 9V45, Marker fast on a Xeon 6975P-C), so Papyrus's speed lead is if anything understated. The sections below are written by hand against the previous laptop run (2026-12-05, MarkItDown 0.1.5) and kept as history. The current numbers are in [`RESULTS.md`](RESULTS.md)._
 
 ## Read it this way
 
 Papyrus has the fastest median time per document of every tool in the
-benchmark (0.03 s), and the best text recall overall (95%).
+benchmark (0.03 s), and the best text recall (95%) of the tools that
+converted every document. Marker balanced scores 96%, but only on the 15 of
+35 documents it finished within the time limit, none of them PDFs.
 
 - **MarkItDown is faster on PDFs** (22.3 s for all 7 PDFs against Papyrus's
   80.2 s) but drops PDF structure: 0% of PDF headings, and 71% of PDF text
   against Papyrus's 97%.
-- **Docling has the best table-cell recall** (96% against 87%) and is about
+- **Docling has the best table-cell recall** (95% against 87%, on the 34
+  documents it converted) and is about
   6× slower than Papyrus on PDFs (464 s against 80.2 s). It matches Papyrus
   on PDF headings (100%) and on Word.
 - **Marker and MinerU are PDF-first** and do best on the scanned PDF
   (Marker 100%, MinerU 98% of a hand-transcribed passage), because OCR is on
   by default for them. Papyrus's OCR is opt-in, so out of the box it reads
   0% of the scan. They are also slow: Marker fast took 446 s for the 7 PDFs
-  and MinerU 553 s. Marker balanced produced no results in this run.
+  and MinerU 553 s.
+- **Marker balanced needs a GPU.** Its Surya vision-language model, served by
+  llama.cpp on the runner's 4 CPU cores, took about 150 s per page: it read
+  the one-page scan perfectly (100%, in 150 s) but hit the 300 s limit on
+  every multi-page PDF, both HTML pages and several Office files. On a GPU it
+  would be a different tool; this column shows it on the same CPU as the rest.
 - **Papyrus's gaps** are Excel (83% text, 82% cells against MarkItDown's 91%
   and 96%), HTML tables, and scans without opt-in OCR, explained below.
 
