@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILL_DIR = ROOT / "integrations" / "claude-code"
 SKILL = SKILL_DIR / "skills" / "papyrus" / "SKILL.md"
 MCP_INSTALL = "claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp"
+MCP_INSTALL_GIT = "claude mcp add papyrus -- uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp"
 
 
 def _split(text: str) -> tuple[dict[str, str], str]:
@@ -41,7 +42,8 @@ def test_frontmatter():
 
 def test_body_installs_the_mcp_server_verbatim():
     _, body = _split(SKILL.read_text())
-    assert MCP_INSTALL in body
+    assert MCP_INSTALL in body  # kept in the "once published" note
+    assert MCP_INSTALL_GIT in body  # the line that works until PyPI is live
     assert "papyrus convert FILE -o out/" in body
 
 

@@ -12,6 +12,24 @@ follows [Semantic Versioning](https://semver.org/).
   LlamaIndex reader (`papyrus.integrations.llamaindex.PapyrusReader`), installed with the
   `langchain` and `llamaindex` extras. Each chunk becomes one document with its heading path,
   page and checksum as flat metadata.
+- PowerPoint speaker notes are plain text in the Document IR (`metadata.role = "speaker_notes"`);
+  the Markdown output is unchanged.
+- A Claude Code skill (`integrations/claude-code/skills/papyrus/`) that teaches Claude when to
+  use Papyrus's MCP tools.
+- Developer documentation in `docs/` (quickstart, CLI reference generated from the CLI, Python,
+  HTTP API, MCP, Docker, output package, formats, security, cloud, dev, integrations and
+  guides), with every shell command run in CI, and a Fumadocs docs app in `docs-site/`
+  (not yet deployed).
+- `/formats` and ten `/convert/[format]` pages on the site, generated from the support matrix,
+  and four new demo samples (HTML, CSV, JSON and EPUB).
+- Analytics events for the conversion funnel that never carry file names, URLs, domains or
+  content; `/privacy` lists each one.
+- A `/sponsor` page and clearly labelled sponsor placements on link results and format pages,
+  empty until a sponsor exists. Sponsor content never appears in converted output, the CLI,
+  MCP or the API.
+- `scripts/deploy_site.sh`, which rebuilds the samples, deploys the site and checks it live.
+- The homepage leads with the converter and Papyrus's positioning; every claim links to its
+  evidence.
 - `papyrus --version`, alongside the existing `papyrus version` command.
 - Versioned Document IR 1.0 with `schema_version`, a JSON Schema
   (`docs/ir.schema.json`) and a reference (`docs/IR.md`).
@@ -63,6 +81,10 @@ follows [Semantic Versioning](https://semver.org/).
   now return `400` with code `bad_request` instead of FastAPI's `422`. `422`
   remains for `parse_error` and `limit_exceeded`. Unknown routes return `404`
   and wrong methods `405`, in the same error shape.
+- Package file names: a file named `manifest.pdf` (or any `manifest.*`) no longer overwrites
+  `manifest.json`, and Windows device names (such as `con` or `nul`) get a trailing `_`. The site's "Download
+  package" follows the same rules.
+- `papyrus.compare` reads EPUB as text for its naive baseline, instead of the archive's bytes.
 - Long PDFs no longer time out or stall the hosted demo.
 - The package version has one source of truth.
 - CORS is the outermost layer, so error responses carry CORS headers.

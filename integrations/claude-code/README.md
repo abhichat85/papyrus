@@ -8,8 +8,11 @@ read PDFs, Office files, HTML, EPUB, email, notebooks and archives.
 Add the MCP server:
 
 ```sh
-claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp
+claude mcp add papyrus -- uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp
 ```
+
+PyPI is not live yet, so that line installs from source. Once `papyrus-engine`
+is published, the line becomes `claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp`.
 
 Copy the skill for all your projects:
 

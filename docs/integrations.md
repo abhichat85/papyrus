@@ -36,3 +36,64 @@ vector store accepts it:
 `mode="document"` gives one document holding the whole Markdown. A file
 Papyrus cannot read raises a `PapyrusError`; it never returns an empty list
 silently.
+
+## Submissions
+
+Ready-to-paste text for the LangChain and LlamaIndex integration lists. The
+maintainers of Papyrus open these themselves; nothing here is submitted
+automatically. Replace the install line with `pip install "papyrus-engine[langchain]"`
+(or `[llamaindex]`) once `papyrus-engine` is on PyPI.
+
+### LangChain
+
+```text
+Papyrus (document loader)
+
+Papyrus Core is an open-source (Apache-2.0) engine that converts PDF, Word,
+PowerPoint, Excel, HTML, EPUB, email, notebooks and ZIP archives into clean,
+structured Markdown, with no LLM in the conversion path. PapyrusLoader turns
+each heading-aware chunk into one LangChain Document, with its heading path,
+page and sha256 checksum as flat metadata, so answers can cite where a fact
+came from.
+
+Install:
+  pip install "papyrus-engine[langchain] @ git+https://github.com/abhichat85/papyrus"
+
+Example:
+  from papyrus.integrations.langchain import PapyrusLoader
+
+  docs = PapyrusLoader("report.pdf").load()
+  for doc in docs[:3]:
+      print(doc.metadata["heading_path"], doc.metadata["page"])
+      print(doc.page_content[:80])
+
+Repository: https://github.com/abhichat85/papyrus
+Guide: docs/guides/rag-langchain.md
+```
+
+### LlamaIndex
+
+```text
+Papyrus (reader)
+
+Papyrus Core is an open-source (Apache-2.0) engine that converts PDF, Word,
+PowerPoint, Excel, HTML, EPUB, email, notebooks and ZIP archives into clean,
+structured Markdown, with no LLM in the conversion path. PapyrusReader turns
+each heading-aware chunk into one LlamaIndex Document, with its heading path,
+page and sha256 checksum as flat metadata, and works as a file extractor for
+SimpleDirectoryReader.
+
+Install:
+  pip install "papyrus-engine[llamaindex] @ git+https://github.com/abhichat85/papyrus"
+
+Example:
+  from papyrus.integrations.llamaindex import PapyrusReader
+
+  docs = PapyrusReader().load_data("report.pdf")
+  for doc in docs[:3]:
+      print(doc.metadata["heading_path"], doc.metadata["page"])
+      print(doc.text[:80])
+
+Repository: https://github.com/abhichat85/papyrus
+Guide: docs/guides/rag-llamaindex.md
+```
