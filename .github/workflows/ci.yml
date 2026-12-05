@@ -133,6 +133,9 @@ jobs:
         run: uv pip install --system -e ".[dev,langchain,llamaindex]"
       - name: Test
         run: pytest -q tests/test_integrations.py
+      - name: Docs integration snippets
+        # The LangChain and LlamaIndex guides' Python, run for real.
+        run: bash scripts/doc_integration_snippets.sh
 
   web:
     name: Web

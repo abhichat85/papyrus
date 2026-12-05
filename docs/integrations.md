@@ -6,15 +6,16 @@ only when you ask for it.
 
 | Integration | Install | Guide |
 | --- | --- | --- |
-| LangChain loader (`PapyrusLoader`) | `pip install "papyrus-engine[langchain]"` | [RAG with LangChain](guides/rag-langchain.md) |
-| LlamaIndex reader (`PapyrusReader`) | `pip install "papyrus-engine[llamaindex]"` | [RAG with LlamaIndex](guides/rag-llamaindex.md) |
+| LangChain loader (`PapyrusLoader`) | `pip install "papyrus-engine[langchain] @ git+https://github.com/abhichat85/papyrus"` | [RAG with LangChain](guides/rag-langchain.md) |
+| LlamaIndex reader (`PapyrusReader`) | `pip install "papyrus-engine[llamaindex] @ git+https://github.com/abhichat85/papyrus"` | [RAG with LlamaIndex](guides/rag-llamaindex.md) |
 | MCP server (Claude Code, Claude Desktop, Cursor, VS Code) | `uvx`, see [MCP](mcp.md) | [Claude Code guide](guides/mcp-claude-code.md) |
 | Claude Code skill | copy a folder | [Claude Code guide](guides/mcp-claude-code.md) |
 | GitHub Actions and other CI | the CLI | [Papyrus in CI](guides/ci.md) |
 | Anything else | the [HTTP API](http-api.md) | |
 
-Until `papyrus-engine` is on PyPI, install from source, for example
-`pip install "papyrus-engine[langchain] @ git+https://github.com/abhichat85/papyrus"`.
+PyPI is not live yet, so the lines above install from source. Once
+`papyrus-engine` is published, they become `pip install "papyrus-engine[langchain]"`
+and `pip install "papyrus-engine[llamaindex]"`.
 
 ## Metadata
 

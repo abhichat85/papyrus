@@ -3,13 +3,12 @@
 #
 # tests/test_docs.py requires each line of a ```bash fence in docs/*.md and
 # docs/guides/*.md to appear here verbatim, and each ```python fence to appear
-# here as a whole, so a page cannot show a command CI never ran. Commands that
+# here or in scripts/doc_integration_snippets.sh (the LangChain and LlamaIndex
+# guides, which need those extras), so a page cannot show code CI never ran. Commands that
 # cannot run in CI (installing from git, `claude mcp add`, `docker compose up`,
 # calls to the live site) live in `sh` or `text` fences.
 #
 #   bash scripts/doc_commands.sh      # needs `papyrus` on PATH, with [api]
-#
-# The LangChain and LlamaIndex snippets run only when their extra is installed.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -37,9 +36,6 @@ printf '\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1%0512d' 0 > ancient.doc
 curl() { command curl -fsS "$@"; }
 
 step() { printf '\n==> %s\n' "$*"; }
-
-# Does this Python have the given module? (the extras are optional in CI)
-has() { python -c "import $1" > /dev/null 2>&1; }
 
 # ── quickstart.md ─────────────────────────────────────────────────────
 step "quickstart"
@@ -90,75 +86,6 @@ try:
 except PapyrusError as exc:
     print(type(exc).__name__, exc)
 PY
-
-# ── guides/rag-langchain.md ───────────────────────────────────────────
-step "rag-langchain"
-if has langchain_core; then
-python - <<'PY'
-from papyrus.integrations.langchain import PapyrusLoader
-
-docs = PapyrusLoader("report.pdf").load()
-
-for doc in docs[:3]:
-    print(doc.metadata["heading_path"], doc.metadata["page"])
-    print(doc.page_content[:80])
-PY
-python - <<'PY'
-from langchain_core.embeddings import DeterministicFakeEmbedding
-from langchain_core.vectorstores import InMemoryVectorStore
-
-from papyrus.integrations.langchain import PapyrusLoader
-
-store = InMemoryVectorStore(DeterministicFakeEmbedding(size=256))
-store.add_documents(PapyrusLoader("report.pdf").load())
-
-for hit in store.similarity_search("revenue growth", k=3):
-    print(hit.metadata["heading_path"], "p.", hit.metadata["page"])
-PY
-python - <<'PY'
-from pathlib import Path
-
-from papyrus.integrations.langchain import PapyrusLoader
-
-docs = []
-for path in sorted(Path("docs").glob("*.*")):
-    docs.extend(PapyrusLoader(path).load())
-PY
-else
-  echo "langchain-core not installed; skipping the LangChain snippets"
-fi
-
-# ── guides/rag-llamaindex.md ──────────────────────────────────────────
-step "rag-llamaindex"
-if has llama_index.core; then
-python - <<'PY'
-from papyrus.integrations.llamaindex import PapyrusReader
-
-docs = PapyrusReader().load_data("report.pdf")
-
-for doc in docs[:3]:
-    print(doc.metadata["heading_path"], doc.metadata["page"])
-    print(doc.text[:80])
-PY
-python - <<'PY'
-from llama_index.core import SimpleDirectoryReader
-
-from papyrus.integrations.llamaindex import PapyrusReader
-
-reader = SimpleDirectoryReader(
-    "docs",
-    file_extractor={".pdf": PapyrusReader(), ".docx": PapyrusReader(), ".pptx": PapyrusReader()},
-)
-docs = reader.load_data()
-PY
-python - <<'PY'
-from papyrus.integrations.llamaindex import PapyrusReader
-
-docs = PapyrusReader().load_data("report.pdf", extra_info={"team": "finance"})
-PY
-else
-  echo "llama-index-core not installed; skipping the LlamaIndex snippets"
-fi
 
 # ── http-api.md ───────────────────────────────────────────────────────
 step "http api"

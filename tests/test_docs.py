@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import re
 import subprocess
 import sys
@@ -75,13 +76,34 @@ def test_every_docs_command_runs_in_ci():
 
 
 def test_every_docs_python_block_runs_in_ci():
-    script = (ROOT / "scripts/doc_commands.sh").read_text()
+    scripts = "".join(
+        (ROOT / "scripts" / name).read_text() for name in ("doc_commands.sh", "doc_integration_snippets.sh")
+    )
     seen = 0
     for page in PAGES:
         for block in fenced(page.read_text(), "python"):
             seen += 1
-            assert block in script, f"{page.name}: {block.splitlines()[0]}"
+            assert block in scripts, f"{page.name}: {block.splitlines()[0]}"
     assert seen
+
+
+def test_the_integration_snippets_script_does_not_skip():
+    script = (ROOT / "scripts/doc_integration_snippets.sh").read_text()
+    assert "skipping" not in script and "if has" not in script
+    ci = (ROOT / ".github/workflows/ci.yml").read_text()
+    assert "scripts/doc_integration_snippets.sh" in ci
+
+
+def test_cli_docs_check_is_terminal_independent():
+    env = {k: v for k, v in os.environ.items() if k not in ("LINES", "COLUMNS")}
+    env.update(GITHUB_ACTIONS="true", FORCE_COLOR="1", TERM="dumb")
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/render_cli_docs.py"), "--check"],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
 
 
 def test_ci_runs_the_docs_checks():
