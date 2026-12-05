@@ -6,6 +6,9 @@ engine changes.
 
 from __future__ import annotations
 
+import warnings
+from importlib.metadata import entry_points
+
 from papyrus.detect import Detection
 from papyrus.errors import UnsupportedFormatError
 from papyrus.parsers.base import BaseParser
@@ -43,8 +46,44 @@ class ParserRegistry:
         return dict(sorted(out.items()))
 
 
+PLUGIN_GROUP = "papyrus.parsers"
+# Plugins resolve after every built-in (the highest is 70) and before TextParser (900).
+_PLUGIN_PRIORITY_RANGE = (100, 899)
+
+
+def load_plugin_parsers() -> list[BaseParser]:
+    """Parsers other packages register under the `papyrus.parsers` entry-point group.
+
+    Each entry point loads to a BaseParser subclass or a zero-argument factory.
+    One that fails to import, construct, or isn't a BaseParser is skipped with
+    a warning; it never stops the built-ins from loading.
+    """
+    out: list[BaseParser] = []
+    try:
+        eps = list(entry_points(group=PLUGIN_GROUP))
+    except Exception as exc:  # a broken environment must not take the engine down
+        warnings.warn(f"papyrus: could not read parser plugins: {type(exc).__name__}", stacklevel=2)
+        return out
+    for ep in eps:
+        try:
+            parser = ep.load()()
+            if not isinstance(parser, BaseParser):
+                raise TypeError("not a BaseParser")
+            low, high = _PLUGIN_PRIORITY_RANGE
+            parser.priority = min(max(parser.priority, low), high)
+        except Exception as exc:
+            warnings.warn(f"papyrus: skipped parser plugin {ep.name}: {type(exc).__name__}", stacklevel=2)
+            continue
+        out.append(parser)
+    return out
+
+
 def default_registry() -> ParserRegistry:
-    """Every parser Papyrus ships with, in resolution order."""
+    """Every parser Papyrus ships with, in resolution order.
+
+    Plugin parsers from other packages go after every built-in and before
+    `TextParser`, which stays last because it accepts everything.
+    """
     from papyrus.parsers.archive import ArchiveParser
     from papyrus.parsers.data import CSVParser, JSONLParser, JSONParser
     from papyrus.parsers.email import EmailParser
@@ -57,26 +96,24 @@ def default_registry() -> ParserRegistry:
     from papyrus.parsers.pdf import PDFParser
     from papyrus.parsers.text import CodeParser, MarkdownParser, TextParser
 
-    return ParserRegistry(
-        [
-            PDFParser(),
-            DocxParser(),
-            PptxParser(),
-            XlsxParser(),
-            EpubParser(),
-            NotebookParser(),
-            EmailParser(),
-            HTMLParser(),
-            XMLParser(),
-            JSONParser(),
-            JSONLParser(),
-            CSVParser(),
-            MarkdownParser(),
-            CodeParser(),
-            RTFParser(),
-            LegacyOfficeParser(),
-            ImageParser(),
-            ArchiveParser(),
-            TextParser(),  # last: the catch-all
-        ]
-    )
+    builtins: list[BaseParser] = [
+        PDFParser(),
+        DocxParser(),
+        PptxParser(),
+        XlsxParser(),
+        EpubParser(),
+        NotebookParser(),
+        EmailParser(),
+        HTMLParser(),
+        XMLParser(),
+        JSONParser(),
+        JSONLParser(),
+        CSVParser(),
+        MarkdownParser(),
+        CodeParser(),
+        RTFParser(),
+        LegacyOfficeParser(),
+        ImageParser(),
+        ArchiveParser(),
+    ]
+    return ParserRegistry([*builtins, *load_plugin_parsers(), TextParser()])  # TextParser last: catch-all

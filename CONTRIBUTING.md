@@ -62,6 +62,27 @@ to run anything by hand.
 6. Cover the unhappy paths: empty file, truncated file, malformed input,
    non-UTF-8 bytes, and something larger than the relevant limit.
 
+## Ship a parser as its own package
+
+A parser does not have to live in this repository. Another package can register
+one through the `papyrus.parsers` entry-point group, with no change to core:
+
+```toml
+# the plugin package's pyproject.toml
+[project.entry-points."papyrus.parsers"]
+toy = "papyrus_toy:ToyParser"
+```
+
+The entry point loads to a `BaseParser` subclass (or a zero-argument factory
+that returns one). Your `parse()` must return the Document IR from
+`papyrus.ir`, never Markdown; the renderer is the only thing that writes Markdown.
+
+Plugin parsers load after every built-in and before the plain-text catch-all
+(`TextParser`), so a plugin can claim a format Papyrus does not handle but cannot
+take over one it does. A plugin that fails to import, construct, or is not a
+`BaseParser` is skipped with a warning (`papyrus: skipped parser plugin <name>`);
+it never stops the built-ins from loading.
+
 ## Do not commit binary fixtures
 
 Never commit a generated binary: no PDFs, Office files, images, archives or
