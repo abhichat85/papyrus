@@ -23,15 +23,25 @@ SITE_URL="${SITE_URL:-https://papyrus-web.vercel.app}"
 SITE_URL="${SITE_URL%/}"
 SAMPLES_DIR="$ROOT/web/public/samples"
 
+# The names come from make_samples.py itself (every `save(OUT / "name.ext")`), so a
+# new sample is checked without editing this script.
+list_samples() {
+  sed -n 's/^[[:space:]]*[A-Za-z_]*\.save(OUT \/ "\([^"]*\)").*/\1/p' "$ROOT/scripts/make_samples.py"
+}
+
+# `deploy_site.sh --list-samples` prints the names and stops (used by tests).
+if [ "${1:-}" = "--list-samples" ]; then
+  list_samples
+  exit 0
+fi
+
 echo "Building samples"
 "$PYTHON" "$ROOT/scripts/make_samples.py"
 
-# The names come from make_samples.py itself (every `OUT / "name.ext"`), so a
-# new sample is checked without editing this script.
 SAMPLES=()
 while IFS= read -r name; do
   SAMPLES+=("$name")
-done < <(sed -n 's/.*OUT \/ "\([^"]*\)".*/\1/p' "$ROOT/scripts/make_samples.py")
+done < <(list_samples)
 
 if [ "${#SAMPLES[@]}" -eq 0 ]; then
   echo "No samples found in scripts/make_samples.py" >&2

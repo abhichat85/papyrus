@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+# Write every output as `.save(OUT / "name.ext")`: scripts/deploy_site.sh parses that.
 OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "samples"
 
 ROWS = [
