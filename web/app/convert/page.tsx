@@ -29,7 +29,7 @@ export default function ConvertPage() {
         </header>
 
         <div className="convert-app" id="convert">
-          <Converter />
+          <Converter entry="convert" />
         </div>
 
         <p className="convert-privacy">
