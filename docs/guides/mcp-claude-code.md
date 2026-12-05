@@ -17,6 +17,16 @@ Once `papyrus-engine` is published, the line becomes
 tools are `inspect_document`, `convert_document`, `convert_to_file`,
 `convert_to_chunks` and `list_supported_formats`; see [MCP](../mcp.md).
 
+To read scanned pages and images (`ocr=true`), the machine also needs the
+Tesseract program (`brew install tesseract` or `apt install tesseract-ocr`),
+and the line takes the OCR extra:
+
+```sh
+claude mcp add papyrus -- uvx --from "papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus" papyrus-mcp
+```
+
+Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp`.
+
 ## 2. Add the skill (optional)
 
 The skill tells Claude when to inspect first, when to write a large document

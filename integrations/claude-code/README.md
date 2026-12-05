@@ -14,6 +14,16 @@ claude mcp add papyrus -- uvx --from git+https://github.com/abhichat85/papyrus p
 PyPI is not live yet, so that line installs from source. Once `papyrus-engine`
 is published, the line becomes `claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp`.
 
+To read scanned pages and images (`ocr=true`), the machine also needs the
+Tesseract program (`brew install tesseract` or `apt install tesseract-ocr`),
+and the line takes the OCR extra:
+
+```sh
+claude mcp add papyrus -- uvx --from "papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus" papyrus-mcp
+```
+
+Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp`.
+
 Copy the skill for all your projects:
 
 ```sh

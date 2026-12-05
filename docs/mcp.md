@@ -19,8 +19,21 @@ extra to install.
 warning (a PDF warns when at least half its pages have no text; an image gives a
 placeholder). The three convert tools accept `ocr=true` to read scanned pages
 and images. It runs locally and needs `papyrus-engine[ocr]` and the Tesseract
-program; if either is missing you get a warning, not a failure. The command
+program; if either is missing you get one warning, not a failure. The command
 line does the same with `papyrus convert --ocr`.
+
+**OCR through MCP.** Install Tesseract on the machine (`brew install
+tesseract` or `apt install tesseract-ocr`), then add the OCR extra to the
+server line. `uvx` builds its own environment, so the extra has to be in the
+line, not installed afterwards:
+
+```sh
+claude mcp add papyrus -- uvx --from "papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus" papyrus-mcp
+```
+
+Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp`. In a JSON host config, use
+`"papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus"` as the
+`--from` value. Without OCR, the default line above stays the shortest way in.
 
 ## Claude Code
 

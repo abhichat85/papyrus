@@ -103,7 +103,7 @@ against the parser registry and the fixtures. Regenerate with
 | Format | Extensions | Status | Notes |
 | --- | --- | --- | --- |
 | PDF (digital) | `.pdf` | Supported | Headings, tables, columns, page anchors. Running headers and footers are removed. |
-| PDF (scanned) | `.pdf` | Local only, with OCR | Hosted conversion shows a clear "scanned: run locally with OCR" warning. |
+| PDF (scanned) | `.pdf` | Local only, with OCR | Hosted conversion shows a clear "run locally with OCR" warning. |
 | Word (DOCX) | `.docx`, `.docm` | Supported | Headings, lists, tables (merged cells), charts as tables, and tracked changes (as accepted). |
 | PowerPoint (PPTX) | `.pptx`, `.pptm` | Supported | Slides in reading order, tables and speaker notes. |
 | Spreadsheets (XLSX, CSV, TSV) | `.xlsx`, `.xlsm`, `.csv`, `.tsv`, `.tab` | Supported | Displayed or stored values, merged cells, comments. Hidden sheets are skipped unless asked for. |
@@ -115,7 +115,7 @@ against the parser registry and the fixtures. Regenerate with
 | Jupyter notebooks (IPYNB) | `.ipynb` | Supported | Markdown cells, code cells with their language, and text outputs. |
 | Rich Text (RTF) | `.rtf` | Supported | Text, paragraphs, bold and italic. |
 | ZIP archives | `.zip` | Supported | Converted file by file; each member keeps its own heading. |
-| Images | `.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.tif`, and more | Local only, with OCR | Hosted returns the image's facts without OCR, with a warning that text extraction needs local OCR. |
+| Images | `.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.tif`, and more | Local only, with OCR | Hosted returns the image's facts without OCR, with a "run locally with OCR" warning. |
 | Legacy Office (.doc, .xls, .ppt) | `.doc`, `.xls`, `.ppt` | Detected, not converted | Recognised and refused; the error says to save it as .docx, .xlsx or .pptx first. |
 | Audio and video | `.mp3`, `.wav`, `.m4a`, `.mp4`, `.mov`, `.webm` | Not in 1.0 | Not in 1.0. |
 <!-- formats:end -->
@@ -248,6 +248,13 @@ Nothing to install first: `uvx` fetches it on the agent's first call. Once
 `claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp`. Any MCP
 host works the same way: point it at the `uvx` command.
 
+To read scanned pages and images through MCP (`ocr=true`), install Tesseract
+on the machine and add the OCR extra to the line:
+
+```sh
+claude mcp add papyrus -- uvx --from "papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus" papyrus-mcp
+```
+
 Five tools: `inspect_document` (what is this, and what would reading it
 cost?), `convert_document`, `convert_to_file`, `convert_to_chunks`,
 `list_supported_formats`. Long documents paginate with the exact next call in
@@ -336,9 +343,9 @@ See [`AGENTS.md`](AGENTS.md) for the rules and
 
 37 real public documents, scored against ground truth taken from the source
 files themselves, never from any tool's output. Run 2026-12-06 on GitHub
-Actions (`ubuntu-latest`, CPU only), every tool in its own job on the same
-runner type. GitHub assigned different machines to the jobs, so compare
-times with that in mind.
+Actions (`ubuntu-latest`, CPU only), every tool in its own job on a machine
+GitHub assigned; the CPUs differed, so speed comparisons are across different
+CPUs (Papyrus on an EPYC 7763, the others on the same or a newer CPU).
 
 | | Papyrus 0.1.0 | MarkItDown 0.1.9 | Docling 2.156.0 | Marker 2.2.1 fast | Marker balanced | MinerU 4.3.0 basic |
 |---|---:|---:|---:|---:|---:|---:|
