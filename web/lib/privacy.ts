@@ -24,23 +24,40 @@ export type LegalSection = {
 };
 
 const EVENT_NOTES: Record<EventName, string> = {
-  file_converted: "a file was converted in the converter",
+  conversion_started: "a file began converting in the converter",
+  conversion_completed: "a file finished converting",
+  conversion_failed: "a file could not be converted",
+  output_copied: "Markdown was copied out of the converter or a link page",
+  output_downloaded: "a file's Markdown was downloaded",
+  batch_started: "two or more files began converting together",
+  batch_completed: "a batch of files finished converting",
+  zip_downloaded: "a ZIP of results was downloaded",
   url_converted: "a public link was converted on its own page",
-  copied_for_ai: "Markdown was copied out of the converter or a link page",
   share_created: "a before-and-after share link was built",
   tool_used: "a free tool was opened, once per page view",
   sponsor_clicked: "a sponsor link was followed",
+  docs_viewed: "a documentation page was viewed, sent by the docs site",
+  api_key_created: "an API key was created, recorded by the server when it is issued",
 };
 
 export const PROPERTY_NOTES: Record<string, string> = {
   format: "the detected file format, such as pdf",
   size: "a size band (under 100 KB, 100 KB to 1 MB, 1 to 5 MB, over 5 MB), never the exact size",
-  domain: "the website the link points to, such as arxiv.org, without the rest of the address",
+  duration: "how long the conversion took, in one of four bands (under 1 s, 1 to 5 s, 5 to 20 s, over 20 s)",
+  outcome: "whether the conversion finished cleanly or with warnings",
+  entry: "which page the converter was on: the home page, the convert page, or a format page",
+  signed_in: "whether the visitor was signed in; always false until accounts exist",
+  code: "the engine's error code, such as file_too_large",
   view: "which screen showed the result",
   source: "whether the copy came from the converter or a link page",
+  kind: "what was downloaded: a Markdown file, all results as a ZIP, or the agent package",
+  files: "how many files",
+  failed: "how many of the files failed",
   slug: "which tool, such as merge-pdf",
   sponsor: "the sponsor's name",
   slot: "where on the site the sponsor link sat",
+  page: "which documentation page, such as quickstart",
+  plan: "which plan the key belongs to",
 };
 
 export const PRIVACY_SECTIONS: LegalSection[] = [
@@ -92,10 +109,11 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     id: "analytics",
     rail: "Analytics",
     icon: "status",
-    title: "Page views, plus six counted events.",
+    title: `Page views, plus ${EVENT_NAMES.length} counted events.`,
     paragraphs: [
-      "The site uses Vercel Web Analytics for page views. Vercel documents it as cookieless, so the site shows no cookie banner. On top of that, the site sends the custom events below. Each carries the properties listed and nothing else: never a file name, never any of a file's content.",
-      "The events are about what was converted and how large, not who converted it. They do not record how long a conversion took or whether it succeeded.",
+      "The site uses Vercel Web Analytics for page views. Vercel documents it as cookieless, so the site shows no cookie banner. A page view records only the path of the site's own page, such as /convert/pdf, with any query string or fragment removed. The address of a public link you convert is reduced to the pattern /[link], and a share link to /s/[token], so neither the converted address nor a share excerpt reaches analytics.",
+      "On top of page views, the site sends the custom events below. Each records the same reduced page path and the properties listed, and nothing else: never a file name, never a web address you converted or its domain, never any of a file's content.",
+      "The events are about what was converted, how large it was and how it went, not who converted it. Durations and sizes are bands, never exact values.",
     ],
     items: EVENT_NAMES.map((name) => ({
       lead: name,

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { EVENTS, EVENT_NAMES } from "./analytics";
+import { EVENTS, EVENT_NAMES, analyticsUrl } from "./analytics";
 import { LINK_CACHE_HOURS } from "./server/convert-link";
 import { PRIVACY_TEXT, PROPERTY_NOTES, TERMS_TEXT } from "./privacy";
 
@@ -19,6 +19,13 @@ describe("/privacy", () => {
       expect(PRIVACY_TEXT).toContain(name);
       for (const property of EVENTS[name]) expect(PRIVACY_TEXT).toContain(property);
     }
+  });
+
+  it("states the page-path patterns analyticsUrl actually records", () => {
+    expect(analyticsUrl("https://p.test/https:/x.com/a.pdf")).toBe("https://p.test/[link]");
+    expect(analyticsUrl("https://p.test/s/abc")).toBe("https://p.test/s/[token]");
+    expect(PRIVACY_TEXT).toContain("reduced to the pattern /[link], and a share link to /s/[token]");
+    expect(PRIVACY_TEXT).toContain("with any query string or fragment removed");
   });
 
   it("explains every declared analytics property", () => {

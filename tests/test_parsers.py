@@ -114,6 +114,21 @@ def test_pptx_includes_speaker_notes(convert, fixtures):
     assert "Speaker notes" in convert(fixtures / "sample.pptx").markdown
 
 
+def test_pptx_notes_are_plain_text_in_ir(convert, fixtures):
+    doc = convert(fixtures / "sample.pptx").document
+    notes = [b for b in doc.blocks if b.metadata.get("role") == "speaker_notes"]
+    assert notes
+    for block in notes:
+        assert block.type == "quote"
+        assert "**" not in block.content
+
+
+def test_pptx_notes_markdown_unchanged(convert, fixtures):
+    result = convert(fixtures / "sample.pptx")
+    note = next(b for b in result.document.blocks if b.metadata.get("role") == "speaker_notes")
+    assert f"> **Speaker notes:** {note.content.split(chr(10))[0]}" in result.markdown
+
+
 def test_pptx_speaker_notes_can_be_suppressed(convert_bytes, fixtures):
     from papyrus import ConvertOptions
 

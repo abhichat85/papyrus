@@ -19,6 +19,7 @@ from papyrus.config import ConvertOptions
 from papyrus.detect import Detection, detect
 from papyrus.errors import FileTooLargeError, PapyrusError, ParseError
 from papyrus.ir import SCHEMA_VERSION, Document
+from papyrus.naming import sanitize_stem
 from papyrus.registry import ParserRegistry, default_registry
 from papyrus.renderers.markdown import MarkdownRenderer, utc_now
 from papyrus.utils.deadline import budget, stopped
@@ -129,7 +130,7 @@ class ConversionResult:
         """Write the bundle: Markdown, IR, chunks and extracted assets."""
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
-        stem = stem or Path(safe_name(self.document.source.filename, "document")).stem or "document"
+        stem = stem or sanitize_stem(Path(safe_name(self.document.source.filename, "document")).stem)
 
         written: dict[str, Path] = {}
         md_path = out_dir / f"{stem}.md"

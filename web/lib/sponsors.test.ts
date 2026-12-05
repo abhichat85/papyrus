@@ -1,5 +1,8 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { sponsorHref } from "./sponsors";
+import { FormatSponsorSlot, LinkSponsorSlot } from "../components/Sponsors";
+import { EXCLUDED_SPONSORS, FORMAT_SLOTS, LINK_SLOT, SLOTS, STRIP, sponsorHref } from "./sponsors";
 
 describe("sponsorHref", () => {
   it("adds UTM tags and keeps the sponsor's own parameters", () => {
@@ -12,5 +15,26 @@ describe("sponsorHref", () => {
 
   it("leaves a link it cannot parse alone", () => {
     expect(sponsorHref({ name: "Acme", line: "", href: "not a url" }, "x")).toBe("not a url");
+  });
+});
+
+describe("configured sponsors", () => {
+  it("never include a document-parsing competitor", () => {
+    const names = [
+      ...STRIP,
+      ...Object.values(SLOTS),
+      ...(LINK_SLOT ? [LINK_SLOT] : []),
+      ...Object.values(FORMAT_SLOTS),
+    ].map((sponsor) => sponsor!.name.toLowerCase());
+    for (const excluded of EXCLUDED_SPONSORS) {
+      expect(names).not.toContain(excluded.toLowerCase());
+    }
+  });
+});
+
+describe("empty slots", () => {
+  it("render nothing", () => {
+    expect(renderToStaticMarkup(createElement(LinkSponsorSlot))).toBe("");
+    expect(renderToStaticMarkup(createElement(FormatSponsorSlot, { slug: "pdf" }))).toBe("");
   });
 });

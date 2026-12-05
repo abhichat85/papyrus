@@ -79,6 +79,19 @@ describe("runQueue", () => {
     expect(sleeps.every((ms) => ms >= 1000)).toBe(true);
   });
 
+  it("keeps the engine's error code on a failed file, and \"network\" for a dropped connection", async () => {
+    const final = await runQueue([item("a"), item("b"), item("c")], {
+      convert: async (id) => {
+        if (id === "a") return fail(422, { error: "Encrypted.", code: "encrypted" });
+        if (id === "b") return fail(500, {});
+        throw new TypeError("fetch failed");
+      },
+      sleep: async () => {},
+      onChange: () => {},
+    });
+    expect(final.map((i) => i.code)).toEqual(["encrypted", "error", "network"]);
+  });
+
   it("fails a 200 whose body has no markdown", async () => {
     const final = await runQueue([item("a")], {
       convert: async () => ok({ warnings: [] }),

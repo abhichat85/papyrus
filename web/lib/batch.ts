@@ -4,6 +4,8 @@
  * can be tested without a browser.
  */
 
+import { HOSTED_FILE_BYTES } from "./limits";
+
 export type Chunk = {
   id: string;
   index: number;
@@ -43,6 +45,8 @@ export type BatchItem = {
   waitSeconds?: number;
   result?: ConvertResult;
   error?: string;
+  /** The engine's error code, or "network"; for analytics only. */
+  code?: string;
   requestId?: string;
   warnings: string[];
 };
@@ -64,7 +68,7 @@ function newId(): string {
  * site's 4 MB, which is also under Vercel's request-body cap, so an oversized
  * file still gets our message instead of a bare 413.
  */
-export const FALLBACK_UPLOAD_LIMIT_BYTES = 4 * 1024 * 1024;
+export const FALLBACK_UPLOAD_LIMIT_BYTES = HOSTED_FILE_BYTES;
 
 /** The ceiling the server reported, or the fallback when it did not send a usable number. */
 export function uploadLimitFrom(body: unknown): number {
@@ -150,14 +154,14 @@ export async function runQueue(items: BatchItem[], deps: Deps): Promise<BatchIte
     const current = items.find((i) => i.status === "waiting");
     if (!current) break;
     const id = current.id;
-    update(id, { status: "converting" }, ["error", "requestId"]);
+    update(id, { status: "converting" }, ["error", "code", "requestId"]);
 
     for (;;) {
       let response: Response;
       try {
         response = await deps.convert(id);
       } catch {
-        update(id, { status: "failed", error: NETWORK_MESSAGE }, ["waitSeconds"]);
+        update(id, { status: "failed", error: NETWORK_MESSAGE, code: "network" }, ["waitSeconds"]);
         break;
       }
 
@@ -177,11 +181,12 @@ export async function runQueue(items: BatchItem[], deps: Deps): Promise<BatchIte
       if (!response.ok || !body || (response.ok && typeof body.markdown !== "string")) {
         const message = typeof body?.error === "string" && body.error ? body.error : "Conversion failed.";
         const requestId = typeof body?.request_id === "string" ? body.request_id : response.headers.get("x-request-id") ?? undefined;
-        update(id, { status: "failed", error: message, ...(requestId ? { requestId } : {}) }, ["waitSeconds"]);
+        const code = typeof body?.code === "string" && body.code ? body.code : "error";
+        update(id, { status: "failed", error: message, code, ...(requestId ? { requestId } : {}) }, ["waitSeconds"]);
         break;
       }
       const warnings = Array.isArray(body.warnings) ? body.warnings.filter((w): w is string => typeof w === "string") : [];
-      update(id, { status: "done", result: body as unknown as ConvertResult, warnings }, ["waitSeconds", "error"]);
+      update(id, { status: "done", result: body as unknown as ConvertResult, warnings }, ["waitSeconds", "error", "code"]);
       break;
     }
   }

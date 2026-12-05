@@ -44,6 +44,7 @@ from papyrus.config import ConvertOptions, Limits
 from papyrus.converter import ConversionResult, Converter
 from papyrus.detect import detect
 from papyrus.errors import PapyrusError, UnsupportedFormatError
+from papyrus.naming import bundle_stem
 from papyrus.pages import billable_pages, count_pages
 from papyrus.registry import default_registry
 from papyrus.utils.files import safe_name
@@ -579,7 +580,7 @@ def _options(
 
 
 def _bundle(result: ConversionResult, filename: str) -> Response:
-    stem = filename.rsplit(".", 1)[0] or "document"
+    stem = bundle_stem(filename)
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr(f"{stem}.md", result.markdown)

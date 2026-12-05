@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { hexdump, humanBytes, structureMarks, tokenize } from "@/lib/markdown";
-import { sizeBucket, track } from "@/lib/analytics";
+import { durationBand, formatFromName, sizeBucket, track } from "@/lib/analytics";
 import { buildPayload } from "@/lib/share";
 import BatchList from "@/components/BatchList";
 import Ico from "@/components/Ico";
@@ -20,6 +20,7 @@ import {
   uploadLimitFrom,
 } from "@/lib/batch";
 import { markdownFile, packageZip, stemOf, zipAll } from "@/lib/package";
+import { withArticle } from "@/lib/words";
 
 type View = "markdown" | "chunks" | "before";
 
@@ -49,7 +50,17 @@ function save(data: Uint8Array, name: string, type: string) {
 
 type Said = { n: number; text: string };
 
-export default function Converter() {
+/** A format page's preset: the drop zone names the format and its sample leads the row. Every format still converts. */
+export type ConverterPreset = { label: string; sample?: { label: string; path: string } };
+
+export default function Converter({
+  preset,
+  entry = "home",
+}: {
+  preset?: ConverterPreset;
+  /** Where the converter sits, for analytics: "home", "convert" or "format:<slug>". */
+  entry?: string;
+} = {}) {
   // The queue's own array. runQueue mutates it in place and reads it live
   // (files added mid-batch join it), so it lives in a ref and is never
   // swapped out; React renders the copies onChange hands back.
@@ -61,6 +72,8 @@ export default function Converter() {
   const runningRef = useRef(false);
   const limitRef = useRef(FALLBACK_UPLOAD_LIMIT_BYTES);
   const saidRef = useRef(0);
+  // What the current run has converted, for the batch events.
+  const runRef = useRef({ files: 0, failed: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
   // Leaving the page ends the batch: no more uploads, events or analytics
   // from a converter that is no longer on screen.
@@ -128,16 +141,32 @@ export default function Converter() {
       // The hero's card model listens for these, so it can show the
       // structure of the visitor's own file rather than a fixed sample.
       if (item.status === "converting" && before !== "rate_limited") {
+        runRef.current.files += 1;
+        track("conversion_started", { format: formatFromName(item.name), size: sizeBucket(item.size), entry });
         window.dispatchEvent(new CustomEvent("papyrus:busy", { detail: { name: item.name } }));
       } else if (item.status === "done" && item.result) {
         const result = item.result;
-        track("file_converted", { format: result.format, size: sizeBucket(item.size) });
+        track("conversion_completed", {
+          format: result.format,
+          size: sizeBucket(item.size),
+          duration: durationBand(result.duration_ms),
+          outcome: item.warnings.length ? "warnings" : "ok",
+          entry,
+          signed_in: false,
+        });
         window.dispatchEvent(
           new CustomEvent("papyrus:converted", {
             detail: { name: result.filename, markdown: result.markdown, recovered: result.recovered },
           }),
         );
       } else if (item.status === "failed" && before) {
+        runRef.current.failed += 1;
+        track("conversion_failed", {
+          format: formatFromName(item.name),
+          size: sizeBucket(item.size),
+          code: item.code ?? "error",
+          entry,
+        });
         window.dispatchEvent(new CustomEvent("papyrus:converted", { detail: null }));
       }
     }
@@ -146,13 +175,17 @@ export default function Converter() {
       setSaid((prev) => [...prev, ...lines.map((text) => ({ n: ++saidRef.current, text }))].slice(-6));
     }
     setItems(next);
-  }, []);
+  }, [entry]);
 
   const start = useCallback(async () => {
     if (runningRef.current || !itemsRef.current.some((item) => item.status === "waiting")) return;
     const controller = new AbortController();
     abortRef.current = controller;
     runningRef.current = true;
+    runRef.current = { files: 0, failed: 0 };
+    // A batch is a run of two or more files; one file is just a conversion.
+    const batched = itemsRef.current.filter((item) => item.status === "waiting").length >= 2;
+    if (batched) track("batch_started", { files: itemsRef.current.filter((item) => item.status === "waiting").length, entry });
     setRunning(true);
     setStopping(false);
     try {
@@ -168,6 +201,9 @@ export default function Converter() {
         onChange: publish,
         signal: controller.signal,
       });
+      if (batched && mountedRef.current && !controller.signal.aborted) {
+        track("batch_completed", { files: runRef.current.files, failed: runRef.current.failed, entry });
+      }
     } finally {
       runningRef.current = false;
       abortRef.current = null;
@@ -176,7 +212,7 @@ export default function Converter() {
         setStopping(false);
       }
     }
-  }, [publish]);
+  }, [publish, entry]);
 
   const enqueue = useCallback(
     (files: File[]) => {
@@ -335,17 +371,22 @@ export default function Converter() {
     if (!item.result) return;
     const file = markdownFile(item.result);
     save(file.data, file.name, "text/markdown;charset=utf-8");
+    track("output_downloaded", { kind: "md", format: item.result.format });
   }, []);
 
   const downloadAll = useCallback(() => {
     const results = itemsRef.current.flatMap((item) => (item.status === "done" && item.result ? [item.result] : []));
-    if (results.length) save(zipAll(results), "papyrus-markdown.zip", "application/zip");
+    if (results.length) {
+      save(zipAll(results), "papyrus-markdown.zip", "application/zip");
+      track("zip_downloaded", { kind: "all", files: results.length });
+    }
   }, []);
 
   const downloadPackage = useCallback(() => {
     if (!result) return;
     // The engine's bundle names its zip the same way.
     save(packageZip(result), `${stemOf(result.filename)}-papyrus.zip`, "application/zip");
+    track("zip_downloaded", { kind: "package", files: 1 });
   }, [result]);
 
   const lines = useMemo(() => (result ? tokenize(result.markdown) : []), [result]);
@@ -366,9 +407,15 @@ export default function Converter() {
     },
   };
 
+  const presetSample = preset?.sample;
+  const samples = useMemo(
+    () => (presetSample ? [presetSample, ...SAMPLES.filter((sample) => sample.path !== presetSample.path)] : SAMPLES),
+    [presetSample],
+  );
+
   const sampleButtons = (
     <div className="samples">
-      {SAMPLES.map((sample) => (
+      {samples.map((sample) => (
         <button
           key={sample.path}
           className="btn btn--ghost btn--small"
@@ -423,7 +470,7 @@ export default function Converter() {
                 className="btn btn--ghost btn--small"
                 onClick={() => {
                   void navigator.clipboard?.writeText(result.markdown);
-                  track("copied_for_ai", { source: "converter", format: result.format });
+                  track("output_copied", { source: "converter", format: result.format });
                 }}
               >
                 <Ico name="copy" />
@@ -455,8 +502,12 @@ export default function Converter() {
 
           {items.length === 0 ? (
             <div className="drop" data-over={over} ref={emptyDropRef}>
-              <h2>Drop documents</h2>
-              <p>PDF, Word, PowerPoint, Excel, HTML, EPUB, notebooks, archives — 22 formats.</p>
+              <h2>{preset ? `Drop ${withArticle(preset.label)} file` : "Drop documents"}</h2>
+              <p>
+                {preset
+                  ? "Or any of 22 formats: PDF, Word, PowerPoint, Excel, HTML, EPUB, notebooks, archives."
+                  : "PDF, Word, PowerPoint, Excel, HTML, EPUB, notebooks, archives — 22 formats."}
+              </p>
               <p className="mono" style={{ fontSize: "0.68rem", letterSpacing: "0.04em" }}>
                 {limitLabel}
               </p>

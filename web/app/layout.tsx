@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Analytics } from "@vercel/analytics/next";
 import localFont from "next/font/local";
 import { SITE_URL } from "@/lib/site";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import "./globals.css";
 
 // Two faces. Archivo carries every word a person reads: its width axis
@@ -46,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" data-theme="light" className={`${sans.variable} ${mono.variable}`}>
       <body>
         {children}
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );

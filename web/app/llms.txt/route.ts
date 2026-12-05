@@ -1,7 +1,5 @@
-import { GITHUB, SITE_URL as BASE } from "@/lib/site";
-
-// Docs live on GitHub until docs.<domain> exists.
-const DOCS = `${GITHUB}/blob/main/docs`;
+import { docsSection, formatsSection } from "@/lib/llms";
+import { DOCS_SITE_URL, SITE_URL as BASE } from "@/lib/site";
 
 const BODY = `# Papyrus
 
@@ -16,6 +14,7 @@ const BODY = `# Papyrus
 - [Pricing](${BASE}/pricing): what is free and what is planned
 - [Convert a file](${BASE}/convert): upload a file, get Markdown
 
+${formatsSection(BASE)}
 ## Trust
 
 - [Benchmark](${BASE}/benchmark): how Papyrus's output compares, and how it is measured
@@ -23,12 +22,7 @@ const BODY = `# Papyrus
 - [Privacy](${BASE}/privacy): what is and is not collected or stored
 - [Security](${BASE}/security): how files are handled and how to report a problem
 
-## Docs
-
-- [Document IR](${DOCS}/IR.md): the intermediate representation every parser emits and every renderer reads
-- [Errors](${DOCS}/errors.md): every error code, what causes it, how to fix it
-- [Source and README](${GITHUB}): install, CLI and MCP server
-
+${docsSection(DOCS_SITE_URL)}
 ## Optional
 
 - [Terms](${BASE}/terms): terms of use

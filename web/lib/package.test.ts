@@ -35,13 +35,35 @@ function withoutKeys(value: Record<string, unknown>, keys: string[]) {
 const sample = golden.json as unknown as ConvertResult;
 const bundle = golden.bundle as Record<string, unknown>;
 
+// The same table is in tests/test_naming.py; keep them in step.
+const NAME_CASES: [string, string][] = [
+  ["report.pdf", "report"],
+  ["manifest.pdf", "manifest-document"],
+  ["MANIFEST.docx", "MANIFEST-document"],
+  ["con.txt", "con_"],
+  ["Lpt9.csv", "Lpt9_"],
+  [".pdf", "document"],
+  ["notes..md", "notes"],
+  ["résumé.docx", "résumé"],
+  ["README", "README"],
+  ["Q3 report.final.pdf", "Q3 report.final"],
+  ["com1", "com1_"],
+  ["console.txt", "console"],
+  ["manifest..pdf", "manifest-document"],
+  ["manifest .pdf", "manifest-document"],
+  ["con..txt", "con_"],
+];
+
 describe("stemOf", () => {
+  it.each(NAME_CASES)("%s -> %s", (filename, stem) => {
+    expect(stemOf(filename)).toBe(stem);
+  });
+
   it("names files the way the engine's bundle does", () => {
     expect(stemOf("Q3 report.final.pdf")).toBe("Q3 report.final");
     expect(stemOf("README")).toBe("README");
     expect(stemOf("../evil.pdf")).toBe("evil");
     expect(stemOf("a/b.docx")).toBe("b");
-    expect(stemOf(".hidden")).toBe("hidden");
     expect(stemOf("名前.pdf")).toBe("名前");
   });
   it("is always a safe single name", () => {
@@ -50,7 +72,7 @@ describe("stemOf", () => {
     expect(stemOf("bad\u0000na\u001fme.pdf")).toBe("badname");
     expect(stemOf("")).toBe("document");
     expect(stemOf("...")).toBe("document");
-    expect(stemOf(".pdf")).toBe("pdf");
+    expect(stemOf(".pdf")).toBe("document");
     expect(stemOf("dir/")).toBe("document");
   });
 });
@@ -68,6 +90,9 @@ describe("downloads", () => {
   it("treats names that differ only by case as clashing", () => {
     expect(names(zipAll([r("Report.pdf"), r("report.docx")]))).toEqual(["Report.md", "report (2).md"]);
   });
+  it("keeps Windows device names out of the entry names", () => {
+    expect(names(zipAll([r("con.txt"), r("NUL.pdf"), r("lpt1.md")]))).toEqual(["con_.md", "NUL_.md", "lpt1_.md"]);
+  });
   it("never lets a generated name collide with a real one", () => {
     expect(names(zipAll([r("a.pdf"), r("a (2).pdf"), r("a.docx")]))).toEqual(["a.md", "a (2).md", "a (3).md"]);
   });
@@ -75,7 +100,7 @@ describe("downloads", () => {
     const zip = zipAll(
       ["../evil.pdf", "a/b.docx", ".hidden", "名前.pdf", "noext"].map((n) => r(n)),
     );
-    expect(names(zip)).toEqual(["evil.md", "b.md", "hidden.md", "名前.md", "noext.md"]);
+    expect(names(zip)).toEqual(["evil.md", "b.md", "document.md", "名前.md", "noext.md"]);
     for (const n of names(zip)) expect(n).not.toMatch(/[\\/]|^\./);
   });
   it("makes an empty zip for no results", () => {

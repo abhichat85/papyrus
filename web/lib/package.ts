@@ -11,17 +11,29 @@ export type PackageFile = { name: string; data: Uint8Array };
 
 const ZIP_LEVEL = 6;
 
+const RESERVED = new Set(["con", "prn", "aux", "nul"]);
+for (let n = 1; n <= 9; n += 1) {
+  RESERVED.add(`com${n}`);
+  RESERVED.add(`lpt${n}`);
+}
+
 /**
- * The file's name without its extension, as the engine's bundle does (the
- * part before the last dot, or "document"), made a safe single name: only the
- * last path segment, no leading dots, no control characters. Unicode stays.
+ * The stem a package uses for a file, the same rules as the engine's
+ * `bundle_stem` (src/papyrus/naming.py): the last extension removed; empty
+ * becomes "document"; `manifest` would let `{stem}.json` overwrite
+ * `manifest.json`, so it becomes `manifest-document`; Windows device names get
+ * a trailing underscore; trailing dots and spaces go. Only the last path
+ * segment is kept and control characters dropped, so it is always one safe
+ * name. Unicode stays.
  */
 export function stemOf(filename: string): string {
-  const base = filename.split(/[\\/]/).pop() ?? "";
-  const clean = base.replace(/[\u0000-\u001f\u007f]/g, "").replace(/^[.\s]+/, "");
-  const dot = clean.lastIndexOf(".");
-  const stem = (dot === -1 ? clean : clean.slice(0, dot)).trim();
-  return stem.replace(/^\.+/, "") || "document";
+  const base = (filename.split(/[\\/]/).pop() ?? "").replace(/[\u0000-\u001f\u007f]/g, "");
+  const dot = base.lastIndexOf(".");
+  const stem = (dot === -1 ? base : base.slice(0, dot)).replace(/[. ]+$/, "");
+  if (stem === "") return "document";
+  const lower = stem.toLowerCase();
+  if (lower === "manifest") return `${stem}-document`;
+  return RESERVED.has(lower) ? `${stem}_` : stem;
 }
 
 export function markdownFile(result: ConvertResult): PackageFile {

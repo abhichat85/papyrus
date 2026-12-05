@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
 import { tokenize } from "@/lib/markdown";
+import { LinkSponsorSlot } from "@/components/Sponsors";
 import { downloadText } from "@/components/tools/kit";
 
 type Props = {
@@ -10,16 +11,15 @@ type Props = {
   baseline: string | null;
   filename: string;
   format: string;
-  host: string;
   rawHref: string;
 };
 
-export default function LinkResult({ markdown, baseline, filename, format, host, rawHref }: Props) {
+export default function LinkResult({ markdown, baseline, filename, format, rawHref }: Props) {
   const [view, setView] = useState<"markdown" | "before">("markdown");
   const [copied, setCopied] = useState(false);
   useEffect(() => {
-    track("url_converted", { domain: host, format, view: "page" });
-  }, [host, format]);
+    track("url_converted", { format, view: "page" });
+  }, [format]);
   const lines = tokenize(markdown);
   const stem = filename.replace(/\.[^.]+$/, "") || "document";
   return (
@@ -44,7 +44,7 @@ export default function LinkResult({ markdown, baseline, filename, format, host,
                 await navigator.clipboard.writeText(markdown);
                 setCopied(true);
                 window.setTimeout(() => setCopied(false), 1400);
-                track("copied_for_ai", { source: "link", format });
+                track("output_copied", { source: "link", format });
               } catch {
                 // Clipboard refused: the text is still selectable below.
               }
@@ -52,7 +52,10 @@ export default function LinkResult({ markdown, baseline, filename, format, host,
           >
             {copied ? "Copied" : "Copy for ChatGPT / Claude"}
           </button>
-          <button type="button" className="btn btn--ghost btn--small" onClick={() => downloadText(markdown, `${stem}.md`)}>
+          <button type="button" className="btn btn--ghost btn--small" onClick={() => {
+              downloadText(markdown, `${stem}.md`);
+              track("output_downloaded", { kind: "md", format });
+            }}>
             Download .md
           </button>
           <a className="btn btn--ghost btn--small" href={rawHref}>
@@ -72,6 +75,7 @@ export default function LinkResult({ markdown, baseline, filename, format, host,
       ) : (
         <pre tabIndex={0} className="out link-out loss">{baseline}</pre>
       )}
+      <LinkSponsorSlot />
     </div>
   );
 }

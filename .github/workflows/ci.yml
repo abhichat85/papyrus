@@ -32,13 +32,24 @@ jobs:
       - name: Test
         # Fixtures are generated, not committed — conftest builds them.
         run: pytest -q
-      - name: README formats table is current
+      - name: Formats tables (README and docs) are current
         if: matrix.python == '3.12'
         run: python scripts/render_formats_table.py --check
+      - name: CLI reference is current
+        if: matrix.python == '3.12'
+        run: python scripts/render_cli_docs.py --check
+      - name: Format pages' examples are current
+        # The before/after on /convert/[format], made by the engine from the demo samples.
+        if: matrix.python == '3.12'
+        run: python scripts/make_format_examples.py --check
       - name: README commands
         # Every command the README shows, run against the fixtures.
         if: matrix.python == '3.12'
         run: bash scripts/readme_commands.sh
+      - name: Docs commands
+        # Every command the developer docs show, run against the fixtures.
+        if: matrix.python == '3.12'
+        run: bash scripts/doc_commands.sh
 
   package:
     name: Package (wheel smoke test)
@@ -111,6 +122,25 @@ jobs:
           curl -fsS http://127.0.0.1:8787/health || { echo "papyrus serve never came up"; exit 1; }
           PAPYRUS_API=http://127.0.0.1:8787 node --experimental-strip-types examples/http_api.ts tests/fixtures/sample.pdf
 
+  integrations:
+    name: Integrations (LangChain, LlamaIndex)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install
+        run: uv pip install --system -e ".[dev,langchain,llamaindex]"
+      - name: Test
+        run: pytest -q tests/test_integrations.py
+      - name: Docs integration snippets
+        # The LangChain and LlamaIndex guides' Python, run for real.
+        run: bash scripts/doc_integration_snippets.sh
+
   web:
     name: Web
     runs-on: ubuntu-latest
@@ -131,6 +161,52 @@ jobs:
       - run: npm run build
         env:
           PAPYRUS_API_URL: http://127.0.0.1:8787
+
+  docs-site:
+    name: Docs site
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs-site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - run: npm ci
+      - run: npx vitest run
+      # fumadocs-mdx writes .source/, which tsc needs; next build does the same.
+      - run: npx fumadocs-mdx && npx tsc --noEmit
+      # SITE_URL makes the sitemap, canonicals and llms.txt point at this
+      # server, so every internal link is checked here, not on production.
+      - run: npm run build
+        env:
+          SITE_URL: http://127.0.0.1:3493
+      - name: Start the docs site
+        run: |
+          nohup npx next start -p 3493 > "$RUNNER_TEMP/docs.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -fs -o /dev/null http://127.0.0.1:3493/quickstart && break
+            sleep 1
+          done
+          curl -fsS -o /dev/null http://127.0.0.1:3493/quickstart || { cat "$RUNNER_TEMP/docs.log"; echo "the docs site never came up"; exit 1; }
+      - name: Pages to crawl (every sitemap entry, plus llms.txt)
+        id: pages
+        run: |
+          urls=$(curl -fsS http://127.0.0.1:3493/sitemap.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' | tr '\n' ' ')
+          echo "urls=$urls http://127.0.0.1:3493/llms.txt" >> "$GITHUB_OUTPUT"
+      - name: Internal links (any broken one fails the job)
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --include '^http://127\.0\.0\.1:3493' --include-fragments ${{ steps.pages.outputs.urls }}
+          output: lychee/docs-internal.md
+          fail: true
+      # lighthouserc.json audits three pages on the running server with the
+      # mobile preset and asserts accessibility and SEO >= 0.95.
+      - name: Lighthouse (accessibility, SEO >= 0.95)
+        run: npx -y @lhci/cli@0.15.1 autorun
 
   e2e:
     name: Web e2e (Chromium, WebKit iPhone 13)
@@ -176,7 +252,7 @@ jobs:
       - run: npm run build
         env:
           PAPYRUS_API_URL: http://127.0.0.1:9
-      # lighthouserc.json starts `next start` on 3492, audits seven pages
+      # lighthouserc.json starts `next start` on 3492, audits ten pages
       # with the mobile preset and asserts the two category scores.
       - run: npx -y @lhci/cli@0.15.1 autorun
         env:

@@ -137,8 +137,9 @@ Once `papyrus-engine` is published, `pip install papyrus-engine` will do the
 same, and `uvx --from papyrus-engine papyrus convert report.pdf` will try it
 without installing.
 
-Optional extras: `[api]` for the HTTP service and `[ocr]` for scanned PDFs
-and images (needs Tesseract on the host). To work on Papyrus itself, clone
+Optional extras: `[api]` for the HTTP service, `[ocr]` for scanned PDFs
+and images (needs Tesseract on the host), and `[langchain]` and `[llamaindex]`
+for the framework integrations below. To work on Papyrus itself, clone
 the repo and run `uv pip install -e ".[api,dev]"`; see
 [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
@@ -251,6 +252,18 @@ cost?), `convert_document`, `convert_to_file`, `convert_to_chunks`,
 `list_supported_formats`. Long documents paginate with the exact next call in
 the footer, so a 300-page report never blows the context window. See
 [`examples/mcp_claude_code.md`](examples/mcp_claude_code.md).
+
+### Integrations and docs
+
+- **LangChain and LlamaIndex.** `papyrus.integrations.langchain.PapyrusLoader` and
+  `papyrus.integrations.llamaindex.PapyrusReader` turn each heading-aware chunk into one
+  document, with its heading path, page and checksum as metadata. See
+  [`docs/integrations.md`](docs/integrations.md).
+- **Claude Code skill.** [`integrations/claude-code/`](integrations/claude-code/README.md)
+  teaches Claude when to reach for the MCP tools.
+- **Developer docs.** Start with [`docs/quickstart.md`](docs/quickstart.md); the CLI, Python,
+  HTTP API, MCP, Docker and output-package references and the guides are in
+  [`docs/`](docs/).
 
 ## Docker and self-hosting
 
@@ -366,6 +379,10 @@ how to add a parser, and how to ship one as its own package are in
 [`CONTRIBUTING.md`](CONTRIBUTING.md). Binary test fixtures and demo
 documents are built, not committed: `make fixtures` and `make samples`
 regenerate them. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+**Sponsors.** Papyrus has a small, clearly labelled sponsor slot on the website
+(never in converted output, the CLI, MCP or the API). Details are at
+[papyrus-web.vercel.app/sponsor](https://papyrus-web.vercel.app/sponsor).
 
 ## License
 

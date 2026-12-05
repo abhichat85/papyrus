@@ -6,6 +6,7 @@ import importlib.util
 import re
 from pathlib import Path
 
+from doc_helpers import bash_block_commands, fenced
 from papyrus.formats import support_matrix
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,25 +42,10 @@ def _renderer():
     return module
 
 
-def fenced(text: str, lang: str) -> list[str]:
-    """The bodies of every ```lang fence."""
-    return re.findall(rf"^```{lang}\n(.*?)^```", text, flags=re.S | re.M)
-
-
 def h2s(text: str) -> list[str]:
     """H2 headings, ignoring anything inside a fence."""
     outside = re.sub(r"^```.*?^```", "", text, flags=re.S | re.M)
     return re.findall(r"^## (.+)$", outside, flags=re.M)
-
-
-def bash_block_commands(text: str) -> list[str]:
-    commands = []
-    for body in fenced(text, "bash"):
-        for line in body.splitlines():
-            line = re.sub(r"\s+#.*$", "", line).strip()
-            if line and not line.startswith("#"):
-                commands.append(line)
-    return commands
 
 
 def test_readme_sections_in_order():

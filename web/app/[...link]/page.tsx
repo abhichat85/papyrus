@@ -120,7 +120,6 @@ export default async function LinkPage({ params, searchParams }: Props) {
         baseline={result.baseline}
         filename={result.filename}
         format={result.format}
-        host={host}
         rawHref={raw}
       />
       <LinkForm compact />

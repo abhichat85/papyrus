@@ -424,7 +424,7 @@ class PptxParser(BaseParser):
             if options.include_speaker_notes:
                 notes = _speaker_notes(slide)
                 if notes:
-                    doc.add(quote(f"**Speaker notes:** {notes}", page=index))
+                    doc.add(quote(notes, page=index, role="speaker_notes"))
 
         if not doc.blocks:
             doc.warn("Presentation contained no readable content.")

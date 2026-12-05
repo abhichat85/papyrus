@@ -1,4 +1,4 @@
-"""Copy the repo's own Markdown into web/content/.
+"""Copy the repo's own Markdown (and the format matrix) into web/content/.
 
 Vercel deploys web/ alone, so the site can't read bench/ or the repo root at
 build time. tests/test_web_content_sync.py fails when a copy drifts from its
@@ -17,6 +17,8 @@ SYNCED = [
     ("bench/PROFILE.md", "web/content/PROFILE.md"),
     ("CHANGELOG.md", "web/content/CHANGELOG.md"),
     ("SECURITY.md", "web/content/SECURITY.md"),
+    # The support matrix behind /formats and the /convert/[format] pages.
+    ("src/papyrus/formats.json", "web/content/formats.json"),
 ]
 
 

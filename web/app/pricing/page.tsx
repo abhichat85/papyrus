@@ -5,6 +5,7 @@ import Ico, { type IconName } from "@/components/Ico";
 import HostingTable from "@/components/HostingTable";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
+import { HOSTED_LIMITS_SHORT } from "@/lib/limits";
 import { CONVERT_HREF, DEV_ACCESS_URL, GITHUB, TEAMS_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 const PLANS = [
   {
     name: "Papyrus Core",
+    id: "plan-core",
     icon: "core" as IconName,
     price: "Free",
     per: "forever",
@@ -24,15 +26,17 @@ const PLANS = [
   },
   {
     name: "Papyrus Cloud",
+    id: "plan-cloud",
     icon: "cloud" as IconName,
     price: "Free",
     per: "no sign-up",
-    line: "Papyrus in your browser, plus free tools.",
-    points: ["4 MB, first 40 pages", "Convert any public link", "Uploads never stored"],
+    line: "Papyrus in your browser, plus free tools, built on the open-source engine.",
+    points: ["No account needed", HOSTED_LIMITS_SHORT, "Convert any public link", "Uploads never stored"],
     action: { label: "Convert a file", href: CONVERT_HREF, primary: true },
   },
   {
     name: "Papyrus Dev",
+    id: "plan-dev",
     icon: "dev" as IconName,
     price: "Free",
     per: "in the beta",
@@ -46,7 +50,7 @@ const QUESTIONS: [string, IconName, string][] = [
   [
     "Why is so much of it free?",
     "cost",
-    "Papyrus Core is open source, so running it yourself will always be free. Cloud is free to use and is paid for by sponsors on the free tools. Dev will have paid plans for people who need more pages than the free one.",
+    "Papyrus Core is open source, so running it yourself will always be free. Cloud is free to use; sponsor slots on the free tools will pay for it once sponsors sign on. Dev will have paid plans for people who need more pages than the free one.",
   ],
   [
     "What will Dev's paid plans cost?",
@@ -83,7 +87,7 @@ export default function PricingPage() {
 
         <section className="shell pricing-plans" aria-label="Plans">
           {PLANS.map((plan) => (
-            <article className="plan" key={plan.name}>
+            <article className="plan" key={plan.name} id={plan.id}>
               <h2 className="plan-name">
                 <Ico name={plan.icon} />
                 {plan.name}

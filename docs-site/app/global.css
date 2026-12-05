@@ -1,0 +1,203 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+/*
+ * The web site's tokens, copied from web/app/globals.css so the docs read
+ * as the same studio: mount board, ink, basswood for structure, the mat
+ * green only for actions, active and focus states (DESIGN.md). Light only.
+ */
+:root {
+  color-scheme: light;
+
+  --board: #f5f4f0;
+  --board-raised: #fbfaf7;
+  --board-sunk: #ebe9e3;
+  --shade: #e4e1d9;
+  --shade-deep: #d3cfc5;
+
+  --ink: #1b1c1e;
+  --ink-soft: #4a4c50;
+  --ink-faint: #646669;
+  --rule: rgba(27, 28, 30, 0.16);
+  --rule-soft: rgba(27, 28, 30, 0.08);
+
+  --bass: #d8b682;
+  --bass-front: #c49a60;
+  --bass-side: #b0864d;
+  --bass-ink: #7a5523;
+  --bass-wash: rgba(216, 182, 130, 0.22);
+
+  --mat: #22543d;
+  --mat-deep: #173b2a;
+  --mat-ink: #e9f1ec;
+  --mat-faint: #b9cfc2;
+  --mat-line: rgba(233, 241, 236, 0.16);
+  --mat-line-soft: rgba(233, 241, 236, 0.07);
+
+  --lift-1: 2px 3px 6px -2px rgba(27, 28, 30, 0.22);
+  --lift-2: 6px 10px 22px -10px rgba(27, 28, 30, 0.32);
+  --lift-3: 12px 20px 40px -18px rgba(27, 28, 30, 0.36);
+
+  --sans: var(--font-sans), "Helvetica Neue", Arial, sans-serif;
+  --mono: var(--font-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --gutter: clamp(1rem, 4vw, 4rem);
+  --band: clamp(3rem, 6.5vw, 5.5rem);
+
+  --sheet: #ffffff;
+  --edge: 1px 1px 0 var(--shade-deep);
+  --depth-card: var(--edge), 2px 3px 6px -2px rgba(27, 28, 30, 0.2), 8px 14px 26px -14px rgba(27, 28, 30, 0.3);
+  --depth-raise: var(--edge), 4px 7px 12px -5px rgba(27, 28, 30, 0.24), 14px 24px 40px -18px rgba(27, 28, 30, 0.38);
+  --depth-press: var(--edge), 1px 2px 3px -1px rgba(27, 28, 30, 0.22);
+  --well: inset 2px 2px 4px rgba(27, 28, 30, 0.13), inset 1px 1px 0 rgba(27, 28, 30, 0.1),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.75);
+}
+
+/* Fumadocs' palette, mapped onto the tokens. */
+:root {
+  --color-fd-background: var(--board);
+  --color-fd-foreground: var(--ink);
+  --color-fd-muted: var(--board-sunk);
+  --color-fd-muted-foreground: var(--ink-soft);
+  --color-fd-popover: var(--board-raised);
+  --color-fd-popover-foreground: var(--ink);
+  --color-fd-card: var(--board-raised);
+  --color-fd-card-foreground: var(--ink);
+  --color-fd-border: var(--rule);
+  --color-fd-primary: var(--mat);
+  --color-fd-primary-foreground: var(--mat-ink);
+  --color-fd-secondary: var(--board-raised);
+  --color-fd-secondary-foreground: var(--ink);
+  --color-fd-accent: var(--board-sunk);
+  --color-fd-accent-foreground: var(--ink);
+  --color-fd-ring: var(--mat);
+  --color-fd-overlay: rgba(27, 28, 30, 0.2);
+  --font-sans: var(--sans);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 80px;
+  scrollbar-color: var(--shade-deep) var(--board);
+  scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0 !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--board);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--bass); color: var(--ink); }
+
+:focus-visible {
+  outline: 2px solid var(--mat);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* No ligatures in code: `--` is shown as typed. */
+pre, code, kbd {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
+/* The wordmark: Archivo pushed wide and heavy, as on the web site's nav. */
+.docs-wordmark {
+  font-weight: 820;
+  font-stretch: 125%;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.docs-wordmark span {
+  font-weight: 500;
+  font-stretch: 100%;
+  color: var(--ink-soft);
+}
+
+/* Page title: Archivo on its width axis, not a second family. */
+#nd-page h1 {
+  font-weight: 760;
+  font-stretch: 112%;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+
+.docs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Reading surface: body copy at the site's size, headings widened. */
+.prose {
+  --tw-prose-body: var(--ink);
+  --tw-prose-headings: var(--ink);
+  --tw-prose-links: var(--ink);
+  --tw-prose-bold: var(--ink);
+  --tw-prose-code: var(--ink);
+  --tw-prose-quotes: var(--ink-soft);
+  --tw-prose-counters: var(--ink-faint);
+  --tw-prose-bullets: var(--ink-faint);
+  --tw-prose-hr: var(--rule);
+  --tw-prose-th-borders: var(--rule);
+  --tw-prose-td-borders: var(--rule-soft);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+.prose :where(h2, h3, h4):not(:where(.not-prose *)) {
+  font-weight: 720;
+  font-stretch: 108%;
+  letter-spacing: -0.01em;
+}
+.prose :where(a):not(:where(.not-prose *)) {
+  text-decoration-color: var(--ink-faint);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+.prose :where(a):not(:where(.not-prose *)):hover {
+  text-decoration-color: var(--ink);
+}
+/* Inline code: sunk board, square-ish (3px). */
+.prose :where(:not(pre) > code):not(:where(.not-prose *)) {
+  background: var(--board-sunk);
+  border: none;
+  border-radius: 3px;
+  padding: 0.05em 0.35em;
+  font-size: 0.86em;
+}
+/* Code blocks are wells cut into the board: one surface, no inner box. */
+.prose figure.shiki {
+  background: var(--board-sunk);
+  border-color: var(--rule);
+  border-radius: 3px;
+  box-shadow: var(--well);
+}
+.prose figure.shiki pre,
+.prose figure.shiki > div {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.prose table {
+  font-size: 0.92rem;
+}
+.prose th {
+  font-weight: 700;
+  font-stretch: 108%;
+}
