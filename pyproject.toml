@@ -51,6 +51,7 @@ api = [
     "uvicorn[standard]>=0.34.0",
     "python-multipart>=0.0.20",
 ]
+hosted = ["psycopg[binary]>=3.2"]
 # Kept so existing `[mcp]` installs keep working; mcp is now a core dependency.
 mcp = []
 ocr = [

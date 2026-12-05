@@ -15,7 +15,7 @@ COPY src ./src
 
 RUN python -m venv /opt/venv \
  && /opt/venv/bin/pip install --upgrade pip \
- && /opt/venv/bin/pip install ".[api]"
+ && /opt/venv/bin/pip install ".[api,hosted]"
 
 # ── runtime ──────────────────────────────────────────────────────────
 FROM python:3.12-slim
