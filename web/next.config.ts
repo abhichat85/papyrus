@@ -9,6 +9,13 @@ const nextConfig: NextConfig = {
   // machine's value into the bundle and make the deployed engine URL
   // impossible to change without a rebuild.
 
+  // Vercel's analytics script reports `document.referrer`, which `beforeSend`
+  // cannot rewrite. strict-origin sends other sites, and our own next page
+  // view, only the domain, so a converted address never leaves in a referrer.
+  async headers() {
+    return [{ source: "/:path*", headers: [{ key: "Referrer-Policy", value: "strict-origin" }] }];
+  },
+
   // The link trick's plain-Markdown mode: `/<link>?format=md`, or any
   // request for text/markdown, is answered by the raw route instead of
   // the page.

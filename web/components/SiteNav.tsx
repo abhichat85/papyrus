@@ -49,10 +49,10 @@ export default async function SiteNav({ current }: { current?: Current }) {
             <Ico name="pricing" />
             Pricing
           </Link>
-          <a href={BENCHMARK_URL} className="optional">
+          <Link href={BENCHMARK_URL} className="optional">
             <Ico name="benchmark" />
             Benchmark
-          </a>
+          </Link>
         </div>
         <div className="nav-end">
           <a className="gh" href={GITHUB} aria-label={count ? `GitHub, ${count} stars` : "GitHub"}>
