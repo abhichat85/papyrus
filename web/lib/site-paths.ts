@@ -5,4 +5,4 @@
  * path, so `privacy.example.com/a.pdf` is still a link.
  */
 export const SITE_PATHS =
-  "api/|_next/|tools(?:/|$)|(?:core|cloud|dev|pricing|convert|benchmark|changelog|privacy|terms|security)(?:/|$)|s/|sitemap\\.xml|robots\\.txt|llms\\.txt|opengraph-image|favicon\\.ico|samples/";
+  "api/|_next/|tools(?:/|$)|(?:core|cloud|dev|pricing|convert|formats|benchmark|changelog|privacy|terms|security)(?:/|$)|s/|sitemap\\.xml|robots\\.txt|llms\\.txt|opengraph-image|favicon\\.ico|samples/";

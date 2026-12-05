@@ -6,6 +6,9 @@
       "url": [
         "http://127.0.0.1:3492/",
         "http://127.0.0.1:3492/convert",
+        "http://127.0.0.1:3492/formats",
+        "http://127.0.0.1:3492/convert/pdf",
+        "http://127.0.0.1:3492/convert/website",
         "http://127.0.0.1:3492/core",
         "http://127.0.0.1:3492/pricing",
         "http://127.0.0.1:3492/tools",

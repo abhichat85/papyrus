@@ -42,7 +42,7 @@ export default function SiteFooter() {
             <h2>Resources</h2>
             <ul>
               <li><a href={BENCHMARK_URL}>Benchmark</a></li>
-              <li><Link href="/#formats">Formats</Link></li>
+              <li><Link href="/formats">Formats</Link></li>
               <li><Link href="/#faq">Questions</Link></li>
             </ul>
           </nav>

@@ -4,7 +4,7 @@ import { SITE_PATHS } from "./site-paths";
 const owns = (path: string) => new RegExp(`^(?:${SITE_PATHS})`).test(path);
 
 describe("SITE_PATHS", () => {
-  it.each(["convert", "benchmark", "changelog", "privacy", "terms", "security", "llms.txt"])(
+  it.each(["convert", "benchmark", "changelog", "privacy", "terms", "security", "llms.txt", "formats"])(
     "the link trick leaves /%s alone",
     (path) => {
       expect(owns(path)).toBe(true);
@@ -16,6 +16,12 @@ describe("SITE_PATHS", () => {
       expect(owns(path)).toBe(true);
     },
   );
+  it.each(["convert/pdf", "convert/chatgpt-claude", "convert/website", "convert/pdf/opengraph-image"])(
+    "the link trick leaves the format page /%s alone",
+    (path) => {
+      expect(owns(path)).toBe(true);
+    },
+  );
   it("the link trick still catches a URL", () => {
     expect(owns("https://example.com/a.pdf")).toBe(false);
     expect(owns("example.com/convert")).toBe(false);
@@ -23,5 +29,6 @@ describe("SITE_PATHS", () => {
   it("does not claim a host that merely starts like a site path", () => {
     expect(owns("privacy.example.com/a.pdf")).toBe(false);
     expect(owns("convert.io/x")).toBe(false);
+    expect(owns("formats.example.com/a.pdf")).toBe(false);
   });
 });

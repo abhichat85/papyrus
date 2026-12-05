@@ -20,6 +20,7 @@ import {
   uploadLimitFrom,
 } from "@/lib/batch";
 import { markdownFile, packageZip, stemOf, zipAll } from "@/lib/package";
+import { withArticle } from "@/lib/words";
 
 type View = "markdown" | "chunks" | "before";
 
@@ -49,7 +50,10 @@ function save(data: Uint8Array, name: string, type: string) {
 
 type Said = { n: number; text: string };
 
-export default function Converter() {
+/** A format page's preset: the drop zone names the format and its sample leads the row. Every format still converts. */
+export type ConverterPreset = { label: string; sample?: { label: string; path: string } };
+
+export default function Converter({ preset }: { preset?: ConverterPreset } = {}) {
   // The queue's own array. runQueue mutates it in place and reads it live
   // (files added mid-batch join it), so it lives in a ref and is never
   // swapped out; React renders the copies onChange hands back.
@@ -366,9 +370,15 @@ export default function Converter() {
     },
   };
 
+  const presetSample = preset?.sample;
+  const samples = useMemo(
+    () => (presetSample ? [presetSample, ...SAMPLES.filter((sample) => sample.path !== presetSample.path)] : SAMPLES),
+    [presetSample],
+  );
+
   const sampleButtons = (
     <div className="samples">
-      {SAMPLES.map((sample) => (
+      {samples.map((sample) => (
         <button
           key={sample.path}
           className="btn btn--ghost btn--small"
@@ -455,8 +465,12 @@ export default function Converter() {
 
           {items.length === 0 ? (
             <div className="drop" data-over={over} ref={emptyDropRef}>
-              <h2>Drop documents</h2>
-              <p>PDF, Word, PowerPoint, Excel, HTML, EPUB, notebooks, archives — 22 formats.</p>
+              <h2>{preset ? `Drop ${withArticle(preset.label)} file` : "Drop documents"}</h2>
+              <p>
+                {preset
+                  ? "Or any of 22 formats: PDF, Word, PowerPoint, Excel, HTML, EPUB, notebooks, archives."
+                  : "PDF, Word, PowerPoint, Excel, HTML, EPUB, notebooks, archives — 22 formats."}
+              </p>
               <p className="mono" style={{ fontSize: "0.68rem", letterSpacing: "0.04em" }}>
                 {limitLabel}
               </p>

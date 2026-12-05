@@ -2595,3 +2595,118 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
 .doc td:first-child { color: var(--ink); }
 .doc img { max-width: 100%; height: auto; }
 .htable code { font-family: var(--mono); font-size: 0.74rem; font-weight: 400; color: var(--ink-faint); }
+
+/* /convert/[format]: the /convert hero and app, then the example, the
+   matrix's word on the format, and the way to run it locally. */
+.format-page .convert-head { padding-top: 0; }
+.format-page .tool-crumbs { padding-bottom: clamp(0.8rem, 2vw, 1.25rem); }
+.format-app { padding-bottom: var(--band); }
+.format-link { max-width: 46rem; }
+.format-link .link-form { margin-top: 0; }
+.format-link-note { margin: 0.9rem 0 0; font-size: 0.88rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+.format-page code:not(pre code),
+.formats-page code:not(pre code) {
+  font-family: var(--mono);
+  font-size: 0.84em;
+  background: var(--board-sunk);
+  border-radius: 3px;
+  padding: 0.05em 0.35em;
+}
+.format-example pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.format-example pre:focus-visible { outline-offset: 6px; }
+
+.format-facts { max-width: 52rem; }
+.format-facts th,
+.format-ledger tbody th {
+  text-align: left;
+  vertical-align: top;
+  font-weight: 650;
+  font-stretch: 108%;
+  font-size: 0.86rem;
+  color: var(--ink);
+  padding: 0.7rem 1.2rem 0.7rem 0;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+.format-facts td { color: var(--ink-soft); padding-top: 0.7rem; padding-bottom: 0.7rem; overflow-wrap: anywhere; }
+/* On a phone each fact stacks: its name, then the matrix's words, full width. */
+@media (max-width: 560px) {
+  .format-facts, .format-facts tbody, .format-facts tr, .format-facts th, .format-facts td { display: block; }
+  .format-facts th { border-bottom: 0; padding-bottom: 0.15rem; }
+  .format-facts td { padding-top: 0; padding-right: 0; }
+}
+.format-exts { font-family: var(--mono); font-size: 0.8rem; overflow-wrap: anywhere; }
+.format-ledger { min-width: 40rem; }
+.format-ledger tbody th { white-space: normal; width: 13rem; }
+.format-ledger td:first-child { font-family: inherit; white-space: normal; }
+.format-ledger td { color: var(--ink-soft); font-size: 0.9rem; }
+
+.format-ocr { margin: 1.6rem 0 0; max-width: 52rem; padding: 0.8rem 1rem; }
+.format-ocr p { margin: 0.35rem 0 0.6rem; }
+.format-ocr-cmd {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.78rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--board-raised);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+
+.format-run { display: grid; gap: 0.8rem; max-width: 40rem; }
+.format-run .install { max-width: none; }
+.format-run .install code { overflow-wrap: anywhere; }
+.format-docs { list-style: none; margin: 1.6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; }
+.format-docs a { display: inline-flex; align-items: center; gap: 0.45em; color: var(--ink); font-weight: 600; text-underline-offset: 0.2em; }
+
+.format-others { padding-top: var(--band); }
+.format-others h2 { margin: 0 0 1rem; font-size: 1.1rem; font-weight: 720; font-stretch: 108%; }
+.format-others ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  border-top: 1px solid var(--rule);
+}
+.format-others li { border-bottom: 1px solid var(--rule); }
+.format-others a { display: flex; padding: 0.75rem 0; color: var(--ink-soft); text-decoration: none; min-height: 44px; }
+.format-others a:hover { color: var(--ink); text-decoration: underline; }
+
+/* /formats: the support matrix, scrolling inside its frame on a phone. */
+.matrix-scroll { overflow-x: auto; max-width: 100%; }
+.matrix-scroll:focus-visible { outline-offset: 4px; }
+.matrix { width: 100%; min-width: 50rem; table-layout: fixed; border-collapse: collapse; font-size: 0.9rem; }
+.matrix-col-format { width: 11rem; }
+.matrix-col-status { width: 7.5rem; }
+.matrix-col-limits { width: 13rem; }
+.matrix-col-pages { width: 9.5rem; }
+.matrix thead th {
+  text-align: left;
+  font-weight: 650;
+  font-stretch: 110%;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  padding: 0 1rem 0.6rem 0;
+  border-bottom: 1.5px solid var(--ink);
+  white-space: nowrap;
+}
+.matrix tbody th,
+.matrix td { padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; text-align: left; }
+.matrix tbody th { font-weight: 650; font-stretch: 106%; color: var(--ink); }
+.matrix td { color: var(--ink-soft); }
+.matrix-status { color: var(--ink); }
+.matrix tr[data-status="local_only"] .matrix-status,
+.matrix tr[data-status="detected_only"] .matrix-status,
+.matrix tr[data-status="not_supported"] .matrix-status { color: var(--ink-faint); }
+.matrix td, .matrix tbody th { overflow-wrap: anywhere; }
+.matrix-exts { display: block; margin-top: 0.3rem; font-family: var(--mono); font-size: 0.72rem; font-weight: 400; color: var(--ink-faint); }
+.matrix-pages { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.matrix-pages a { overflow-wrap: normal; }
+.matrix-pages a { color: var(--ink); text-underline-offset: 0.2em; }
+.matrix-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 2.2rem; margin: 0; }
+.matrix-legend dt { font-weight: 700; font-stretch: 108%; color: var(--ink); }
+.matrix-legend dd { margin: 0.3rem 0 0; color: var(--ink-soft); font-size: 0.95rem; }
+@media (max-width: 720px) { .matrix-legend { grid-template-columns: 1fr; } }

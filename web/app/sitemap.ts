@@ -1,11 +1,18 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL as BASE } from "@/lib/site";
+import { FORMAT_PAGES } from "@/lib/format-pages";
 import { TOOLS } from "@/lib/tools";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${BASE}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${BASE}/convert`, changeFrequency: "monthly", priority: 0.9 },
+    ...FORMAT_PAGES.map((page) => ({
+      url: `${BASE}/convert/${page.slug}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
+    { url: `${BASE}/formats`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/core`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/cloud`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/dev`, changeFrequency: "monthly", priority: 0.8 },
