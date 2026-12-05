@@ -13,8 +13,8 @@ sentence (or table row) with a figure (a number with a unit) or a comparative
 - a figure must equal a figure some source states: a constant in
   web/lib/limits.ts, a Python default, web/content/plans.json, a formats.json
   limit, or a RESULTS.md row;
-- a comparative must hold in bench/RESULTS.md (or bench/results/scores.json for
-  per-format speed);
+- a comparative must hold in bench/RESULTS.md, or in bench/results/results.json for
+  per-format speed (scores.json before the benchmark refresh renamed it);
 - a homepage claim links to a page that exists, and the page has the anchor.
 
 Benchmark numbers are read from bench/RESULTS.md at check time; nothing here
@@ -121,18 +121,40 @@ class Facts:
         self.items: list[tuple[float, str, str]] = []
         #: A fact with hints (a bare 60 seconds, say) backs only a claim that mentions one of its words.
         self.hints: dict[str, tuple[str, ...]] = {}
+        #: A fact with a domain (hosted, local, dev) backs only a claim about that domain.
+        self.domains: dict[str, str] = {}
 
-    def add(self, value: float, unit: str, evidence: str, hints: tuple[str, ...] = ()) -> None:
+    def add(
+        self,
+        value: float,
+        unit: str,
+        evidence: str,
+        hints: tuple[str, ...] = (),
+        domain: str | None = None,
+    ) -> None:
         self.items.append((float(value), unit, evidence))
         if hints:
             self.hints[evidence] = hints
+        if domain:
+            self.domains[evidence] = domain
 
-    def lookup(self, value: float, unit: str, text: str = "") -> list[str]:
+    def match(
+        self, value: float, unit: str, text: str = "", domains: frozenset[str] = frozenset()
+    ) -> tuple[list[str], list[str]]:
+        """``(evidence, held back)``: sources that back the figure, and same-figure sources of another domain."""
         found = {ev for v, u, ev in self.items if u == unit and math.isclose(v, value)}
         lowered = text.lower()
-        return sorted(
-            ev for ev in found if not self.hints.get(ev) or any(h in lowered for h in self.hints[ev])
-        )
+        backed, held = [], []
+        for ev in sorted(found):
+            hints = self.hints.get(ev)
+            if hints and not any(h in lowered for h in hints):
+                continue
+            domain = self.domains.get(ev)
+            if domain and domain not in domains:
+                held.append(ev)
+            else:
+                backed.append(ev)
+        return backed, held
 
     def values(self, unit: str) -> list[float]:
         return sorted({v for v, u, _ in self.items if u == unit})
@@ -300,35 +322,97 @@ def rule_more_words(res: Results) -> Check:
     return rule_pdf_text_leads(res)
 
 
-def fastest_every_format(res: Results, scores: dict | None) -> Check:
-    """Papyrus's median seconds is the lowest of every tool in every format family."""
-    if not scores:
-        return False, "bench/results/scores.json is missing"
-    by_family: dict[str, dict[str, list[float]]] = {}
+#: Where bench/score.py writes its JSON once the benchmark refresh lands, then the earlier committed name.
+SCORES_PATHS = ("bench/results/results.json", "bench/results/scores.json")
+
+#: score.py's tool ids and the names RESULTS.md's columns use for them.
+TOOL_NAMES = {
+    "papyrus": "Papyrus",
+    "markitdown": "MarkItDown",
+    "docling": "Docling",
+    "marker-fast": "Marker",
+    "marker-balanced": "Marker",
+    "mineru": "MinerU",
+}
+
+
+def load_scores(root: Path) -> tuple[dict | None, str]:
+    """The per-document scores, from results.json (the refresh) or scores.json (before it), and which."""
+    for rel in SCORES_PATHS:
+        text = read(root, rel)
+        if text:
+            return json.loads(text), rel
+    return None, " or ".join(SCORES_PATHS)
+
+
+def _tool_ids(scores: dict) -> set[str]:
+    tools = scores.get("tools", [])
+    ids = set(tools)  # a list of ids (scores.json) or score.py's {id: info}
     for doc in scores.get("documents", []):
-        if doc.get("fuzz"):
+        ids.update(doc.get("tools", {}))
+    return ids
+
+
+def fastest_every_format(res: Results, scores: dict | None, path: str = SCORES_PATHS[0]) -> Check:
+    """Papyrus has the lowest median seconds in every format family, among the tools with results.
+
+    The medians are over the documents Papyrus and the other tool both converted. A tool that converted
+    nothing in a family is named in the evidence, not silently counted as beaten.
+    """
+    if not scores:
+        return False, (
+            f"the per-document timings are missing: expected {path} (bench/score.py writes results.json; "
+            "the benchmark refresh renamed scores.json to results.json)"
+        )
+    ids = _tool_ids(scores)
+    names = {TOOL_NAMES.get(i, i) for i in ids}
+    missing = [t.split()[0] for t in res.tools if t.split()[0] not in names]
+    if missing:
+        return False, (
+            f"{path} has no timings for {', '.join(missing)}, a column of bench/RESULTS.md "
+            f"(it has {', '.join(sorted(ids))}): it is stale or partial"
+        )
+    if "papyrus" not in ids:
+        return False, f"{path} has no timings for Papyrus"
+    docs: dict[str, list[dict]] = {}
+    for doc in scores.get("documents", []):
+        if not doc.get("fuzz"):
+            docs.setdefault(doc["family"], []).append(doc)
+
+    def timed(doc: dict, tool: str) -> float | None:
+        entry = doc.get("tools", {}).get(tool) or {}
+        return entry["seconds"] if entry.get("ok") and entry.get("seconds") is not None else None
+
+    slower, notes = [], []
+    for family, family_docs in sorted(docs.items()):
+        if not any(timed(d, "papyrus") is not None for d in family_docs):
+            if any(timed(d, t) is not None for d in family_docs for t in ids if t != "papyrus"):
+                slower.append(f"{family}: Papyrus converted none")
             continue
-        for tool, entry in doc.get("tools", {}).items():
-            if entry.get("ok") and entry.get("seconds") is not None:
-                by_family.setdefault(doc["family"], {}).setdefault(tool, []).append(entry["seconds"])
-    if not by_family:
-        return False, "bench/results/scores.json has no timed documents"
-    slower = []
-    for family, tools in sorted(by_family.items()):
-        medians = {t: statistics.median(v) for t, v in tools.items()}
-        if "papyrus" not in medians:
-            slower.append(f"{family}: Papyrus converted none")
-            continue
-        faster = {t: m for t, m in medians.items() if t != "papyrus" and m < medians["papyrus"]}
-        if faster:
-            slower.append(
-                f"{family}: "
-                + ", ".join(f"{t} {m:g} s" for t, m in sorted(faster.items()))
-                + f" < Papyrus {medians['papyrus']:g} s"
-            )
+        for tool in sorted(ids - {"papyrus"}):
+            both = [(timed(d, "papyrus"), timed(d, tool)) for d in family_docs]
+            both = [(p, o) for p, o in both if p is not None and o is not None]
+            label = TOOL_NAMES.get(tool, tool)
+            if not both:
+                if any(timed(d, tool) is not None for d in family_docs):
+                    notes.append(f"{label} shares no converted {family} document with Papyrus")
+                else:
+                    notes.append(f"{label} converted no {family} document")
+                continue
+            mine = statistics.median(p for p, _ in both)
+            theirs = statistics.median(o for _, o in both)
+            if theirs < mine:
+                slower.append(
+                    f"{family}: {label} {theirs:g} s < Papyrus {mine:g} s over {len(both)} shared documents"
+                )
     if slower:
         return False, "Papyrus is not the fastest in every format: " + "; ".join(slower)
-    return True, f"bench/results/scores.json: lowest median seconds in all {len(by_family)} format families"
+    evidence = (
+        f"{path}: lowest median seconds in all {len(docs)} format families, on documents both tools converted"
+    )
+    if notes:
+        evidence += " (not compared: " + "; ".join(notes) + ")"
+    return True, evidence
 
 
 def laptop_check(text: str, res: Results) -> Check:
@@ -369,19 +453,37 @@ def safe_eval(expr: str) -> float | None:
         return None
 
 
+CONST_HINTS = {
+    "HOSTED_SECONDS": ("time budget", "budget"),
+    "HOSTED_ARCHIVE_MEMBERS": ("archive", "member"),
+    "HOSTED_RATE_PER_MINUTE": ("a minute", "per minute", "rate"),
+    "LINK_TIMEOUT_SECONDS": ("fetch",),
+    "LINK_MAX_REDIRECTS": ("redirect",),
+}
+
+
+def const_domain(name: str) -> str | None:
+    if name.startswith(("HOSTED_", "LINK_")):
+        return "hosted"
+    if name.startswith("CORE_"):
+        return "local"
+    return None
+
+
 def ts_constants(text: str, rel: str, facts: Facts) -> dict[str, float]:
     """``export const NAME = <number expression | "label">;`` as facts, and the numbers by name."""
     values: dict[str, float] = {}
     for m in re.finditer(r"^export const (?P<name>[A-Z][A-Z0-9_]*)\s*=\s*(?P<expr>[^;\n]+);", text, re.M):
         name, expr = m.group("name"), m.group("expr").strip()
         unit = unit_for_name(name)
+        meta = {"hints": CONST_HINTS.get(name, ()), "domain": const_domain(name)}
         if expr.startswith('"') and expr.endswith('"'):
             label = expr[1:-1]
             found = quantities(label)
             for _raw, v, u in found:
-                facts.add(v, u, f"{rel} {name} = {expr}")
+                facts.add(v, u, f"{rel} {name} = {expr}", **meta)
             if not found and unit and re.fullmatch(NUMBER, label):
-                facts.add(to_number(label), "pages" if unit == "pages" else unit, f"{rel} {name} = {expr}")
+                facts.add(to_number(label), unit, f"{rel} {name} = {expr}", **meta)
             continue
         resolved = expr
         for other, v in values.items():
@@ -391,9 +493,9 @@ def ts_constants(text: str, rel: str, facts: Facts) -> dict[str, float]:
             continue
         values[name] = value
         if unit == "mb":
-            facts.add(value / (1024 * 1024), "mb", f"{rel} {name} = {expr}")
+            facts.add(value / (1024 * 1024), "mb", f"{rel} {name} = {expr}", **meta)
         elif unit:
-            facts.add(value, unit, f"{rel} {name} = {expr}")
+            facts.add(value, unit, f"{rel} {name} = {expr}", **meta)
     return values
 
 
@@ -401,6 +503,15 @@ PY_ENV_UNITS = [
     ("BYTES", "mb"), ("PAGES", "pages"), ("SLIDES", "slides"), ("ROWS", "rows"), ("MEMBERS", "members"),
     ("ASSETS", "assets"), ("COLUMNS", "columns"), ("SECONDS", "seconds"),
 ]  # fmt: skip
+
+
+FAMILY_STOP = {"and", "digital", "data", "web", "pages", "the"}
+
+
+def family_hints(family: str) -> tuple[str, ...]:
+    """Words that say a sentence is about this format family: ``Spreadsheets (XLSX, CSV, TSV)`` -> spreadsheet, xlsx..."""
+    words = re.findall(r"[a-z0-9]+", family.lower())
+    return tuple(sorted({w.rstrip("s") if len(w) > 4 else w for w in words if w not in FAMILY_STOP}))
 
 
 def collect_facts(root: Path, res: Results) -> Facts:
@@ -415,11 +526,11 @@ def collect_facts(root: Path, res: Results) -> Facts:
     if plans:
         for name, plan in json.loads(plans).items():
             ev = f"web/content/plans.json {name}"
-            facts.add(plan["pages_per_month"], "pages", f"{ev}.pages_per_month")
-            facts.add(plan["max_file_bytes"] / (1024 * 1024), "mb", f"{ev}.max_file_bytes")
-            facts.add(plan["max_pages_per_document"], "pages", f"{ev}.max_pages_per_document")
-            facts.add(plan["requests_per_minute"], "requests", f"{ev}.requests_per_minute")
-            facts.add(plan["max_keys"], "keys", f"{ev}.max_keys")
+            facts.add(plan["pages_per_month"], "pages", f"{ev}.pages_per_month", domain="dev")
+            facts.add(plan["max_file_bytes"] / (1024 * 1024), "mb", f"{ev}.max_file_bytes", domain="dev")
+            facts.add(plan["max_pages_per_document"], "pages", f"{ev}.max_pages_per_document", domain="dev")
+            facts.add(plan["requests_per_minute"], "requests", f"{ev}.requests_per_minute", domain="dev")
+            facts.add(plan["max_keys"], "keys", f"{ev}.max_keys", domain="dev")
 
     config = read(root, "src/papyrus/config.py")
     for m in re.finditer(r'_int_env\("(?P<env>PAPYRUS_[A-Z_]+)",\s*(?P<expr>[\d\s*]+)\)', config):
@@ -429,7 +540,12 @@ def collect_facts(root: Path, res: Results) -> Facts:
             continue
         if unit == "mb":
             value /= 1024 * 1024
-        facts.add(value, unit, f"src/papyrus/config.py {m.group('env')} default {m.group('expr').strip()}")
+        facts.add(
+            value,
+            unit,
+            f"src/papyrus/config.py {m.group('env')} default {m.group('expr').strip()}",
+            domain="local",
+        )
 
     gate = read(root, "src/papyrus/hosted/gate.py")
     for name in ("UPLOAD_DEADLINE", "BUSY_RETRY_AFTER"):
@@ -498,7 +614,12 @@ def collect_facts(root: Path, res: Results) -> Facts:
     if formats:
         for fam in json.loads(formats).get("families", []):
             for _raw, v, u in quantities(plain(fam.get("limits", ""))):
-                facts.add(v, u, f'src/papyrus/formats.json "{fam["family"]}" limits')
+                facts.add(
+                    v,
+                    u,
+                    f'src/papyrus/formats.json "{fam["family"]}" limits',
+                    hints=family_hints(fam["family"]),
+                )
 
     documents, pdfs = res.documents(), res.pdfs()
     if documents is not None:
@@ -553,9 +674,33 @@ class Context:
     res: Results
     scores: dict | None
     facts: Facts
+    scores_path: str = ""
 
 
-def check_text(ctx: Context, claim: Claim, text: str, *, skip_quantities: bool = False) -> None:
+HOSTED_WORDS = re.compile(
+    r"\b(cloud|hosted|demo|this site|the site|serverless|public links?|each link|a link|links?'s?)\b", re.I
+)
+LOCAL_WORDS = re.compile(
+    r"\b(locally|local|papyrus core|your own machine|your machine|self-hosted)\b|PAPYRUS_[A-Z_]+", re.I
+)
+DEV_WORDS = re.compile(r"\b(papyrus dev|free plan|dashboard|api keys?)\b", re.I)
+
+
+def classify(text: str, default: str | None = None) -> frozenset[str]:
+    """Which product a sentence is about: hosted (Cloud), local (Core), dev. The page's default if it says nothing."""
+    found = {
+        name
+        for name, pattern in (("hosted", HOSTED_WORDS), ("local", LOCAL_WORDS), ("dev", DEV_WORDS))
+        if pattern.search(text)
+    }
+    if not found and default:
+        found.add(default)
+    return frozenset(found)
+
+
+def check_text(
+    ctx: Context, claim: Claim, text: str, *, skip_quantities: bool = False, default_domain: str | None = None
+) -> None:
     """Back every figure and comparative in ``text`` with evidence, or record why it has none."""
     body = plain(text)
 
@@ -585,7 +730,7 @@ def check_text(ctx: Context, claim: Claim, text: str, *, skip_quantities: bool =
         (claim.evidence if ok else claim.problems).append(ev)
         body = body.replace(m.group(0), "")
     for pattern, rule in (
-        (r"\bfastest on every format\b", lambda: fastest_every_format(ctx.res, ctx.scores)),
+        (r"\bfastest on every format\b", lambda: fastest_every_format(ctx.res, ctx.scores, ctx.scores_path)),
         (r"\bleads on PDF text\b", lambda: rule_pdf_text_leads(ctx.res)),
         (r"\bmatches Docling on PDF headings and on Word\b", lambda: rule_matches_docling(ctx.res)),
         (r"\bKeeps more of a PDF's words than MarkItDown or Docling\b", lambda: rule_more_words(ctx.res)),
@@ -612,10 +757,18 @@ def check_text(ctx: Context, claim: Claim, text: str, *, skip_quantities: bool =
         claim.problems.append(f"comparative '{m.group(0)}' has no rule that checks it against RESULTS.md")
     if skip_quantities:
         return
+    domains = classify(text, default_domain)
     for raw, value, unit in quantities(body):
-        sources = ctx.facts.lookup(value, unit, body)
+        sources, held = ctx.facts.match(value, unit, body, domains)
         if sources:
             claim.evidence.extend(sources[:2])
+            continue
+        if held:
+            said = ", ".join(sorted(domains)) or "nothing"
+            claim.problems.append(
+                f"'{raw}' matches a figure for another product ({held[0]}); this sentence is about {said}: "
+                "say Papyrus Cloud, Papyrus Core or Papyrus Dev, or cite its own source"
+            )
             continue
         known = ctx.facts.values(unit)
         if known:
@@ -693,7 +846,8 @@ def markdown_claims(
             if skip_table and kind == "row" and skip_table(piece):
                 continue
             claim = Claim(group, f"{rel}, {heading}" if heading else rel, piece)
-            check_text(ctx, claim, piece)
+            dev_page = rel == "docs/dev.md" or rel.startswith("docs/dev/")
+            check_text(ctx, claim, piece, default_domain="dev" if dev_page else None)
             claims.append(claim)
     return claims
 
@@ -953,7 +1107,9 @@ def homepage_claims(ctx: Context) -> list[Claim]:
 # -- format pages, /pricing, /cloud ----------------------------------------
 
 
-def ts_line_claims(ctx: Context, rel: str, group: str, constants: dict[str, float]) -> list[Claim]:
+def ts_line_claims(
+    ctx: Context, rel: str, group: str, constants: dict[str, float], default_domain: str | None = None
+) -> list[Claim]:
     """Lines of a web source file that state a figure, with ``${CONSTANT}`` filled in."""
     claims = []
     for line in read(ctx.root, rel).splitlines():
@@ -970,7 +1126,7 @@ def ts_line_claims(ctx: Context, rel: str, group: str, constants: dict[str, floa
         if not QUANTITY.search(plain(text)):
             continue
         claim = Claim(group, rel, text.strip(' ,"`'))
-        check_text(ctx, claim, text)
+        check_text(ctx, claim, text, default_domain=default_domain)
         claims.append(claim)
     return claims
 
@@ -978,7 +1134,7 @@ def ts_line_claims(ctx: Context, rel: str, group: str, constants: dict[str, floa
 def format_page_claims(ctx: Context, constants: dict[str, float]) -> list[Claim]:
     rel = "web/lib/format-pages.ts"
     source = read(ctx.root, rel)
-    claims = ts_line_claims(ctx, rel, "Format pages", constants)
+    claims = ts_line_claims(ctx, rel, "Format pages", constants, "hosted")
     families = {
         f["family"]
         for f in json.loads(read(ctx.root, "src/papyrus/formats.json") or "{}").get("families", [])
@@ -1001,7 +1157,7 @@ def format_page_claims(ctx: Context, constants: dict[str, float]) -> list[Claim]
             ok, ev = no_llm_evidence(ctx.root)
             (claim.evidence if ok else claim.problems).append(ev)
         if desc:
-            check_text(ctx, claim, desc.group(1))
+            check_text(ctx, claim, desc.group(1), default_domain="hosted")
         claims.append(claim)
     return claims
 
@@ -1070,13 +1226,57 @@ def plan_claims(ctx: Context) -> list[Claim]:
 # ---------------------------------------------------------------------------
 
 
+#: Source files the ledger reads. A missing one fails the check: a collection must never shrink silently.
+SOURCE_FILES = (
+    "README.md",
+    "web/lib/claims.ts",
+    "web/lib/format-pages.ts",
+    "web/lib/limits.ts",
+    "web/lib/plans.ts",
+    "web/content/plans.json",
+    "web/app/pricing/page.tsx",
+    "web/app/cloud/page.tsx",
+    "bench/RESULTS.md",
+    "src/papyrus/formats.json",
+)
+
+#: Homepage claims that must be collected (the benchmark and repo-backed ones). Others are read from claims.ts.
+REQUIRED_HOMEPAGE_IDS = ("speed", "pdf-text", "pdf-headings", "no-llm", "limits", "mcp-tools")
+
+#: Each ledger group, and what it must yield at least one claim from.
+REQUIRED_GROUPS = ("Homepage", "README", "Format pages", "/pricing", "/cloud", "Docs")
+
+
+def collection_problems(root: Path, claims: list[Claim]) -> list[str]:
+    """Reasons the collection itself is incomplete: a missing source, a lost claim, an empty group."""
+    problems = [f"source file {rel} is missing" for rel in SOURCE_FILES if not rel_exists(root, rel)]
+    if not (root / "docs").is_dir():
+        problems.append("docs/ is missing")
+    declared = re.findall(r'\bid:\s*"([\w-]+)"', read(root, "web/lib/claims.ts"))
+    parsed = [c.where.split("`")[1] for c in claims if c.where.startswith("web/lib/claims.ts, `")]
+    if sorted(declared) != sorted(parsed):
+        lost = sorted(set(declared) - set(parsed))
+        problems.append(
+            f"web/lib/claims.ts declares {len(declared)} claims but {len(parsed)} were collected (lost: {lost})"
+        )
+    for needed in REQUIRED_HOMEPAGE_IDS:
+        if needed not in parsed:
+            problems.append(f"homepage claim '{needed}' was not collected from web/lib/claims.ts")
+    for group in REQUIRED_GROUPS:
+        if not any(c.group == group for c in claims):
+            problems.append(f"no claims were collected for {group}")
+    if not any(c.where == "README.md, Benchmarks" and c.text.split(":")[0] for c in claims):
+        problems.append("the README's benchmark table yielded no claims")
+    return problems
+
+
 def collect(root: Path = ROOT) -> list[Claim]:
     results_text = read(root, "bench/RESULTS.md")
     if not results_text:
         raise SystemExit("bench/RESULTS.md is missing: nothing to check benchmark claims against")
     res = parse_results(results_text)
-    scores_text = read(root, "bench/results/scores.json")
-    ctx = Context(root, res, json.loads(scores_text) if scores_text else None, collect_facts(root, res))
+    scores, scores_path = load_scores(root)
+    ctx = Context(root, res, scores, collect_facts(root, res), scores_path)
     constants = ts_constants(read(root, "web/lib/limits.ts"), "", Facts())
     constants.update(ts_constants(read(root, "web/lib/server/convert-link.ts"), "", Facts()))
 
@@ -1089,9 +1289,9 @@ def collect(root: Path = ROOT) -> list[Claim]:
     claims += markdown_claims(ctx, "README.md", "README", skip_table=in_benchmark_table)
     claims += format_page_claims(ctx, constants)
     claims += plan_claims(ctx)
-    claims += ts_line_claims(ctx, "web/lib/plans.ts", "/pricing", constants)
+    claims += ts_line_claims(ctx, "web/lib/plans.ts", "/pricing", constants, "dev")
     claims += ts_line_claims(ctx, "web/app/pricing/page.tsx", "/pricing", constants)
-    claims += ts_line_claims(ctx, "web/app/cloud/page.tsx", "/cloud", constants)
+    claims += ts_line_claims(ctx, "web/app/cloud/page.tsx", "/cloud", constants, "hosted")
     docs = sorted(
         p.relative_to(root).as_posix()
         for pattern in ("docs/*.md", "docs/guides/*.md", "docs/dev/*.md")
@@ -1110,6 +1310,11 @@ def collect(root: Path = ROOT) -> list[Claim]:
             "web/content/RESULTS.md differs from bench/RESULTS.md: run scripts/sync_web_content.py"
         )
         claims.append(bad)
+
+    for problem in collection_problems(root, claims):
+        broken = Claim("Collection", "scripts/claims_check.py", "The ledger collected every claim source")
+        broken.problems.append(problem)
+        claims.append(broken)
     return claims
 
 
@@ -1120,6 +1325,7 @@ GROUPS = [
     ("/pricing", "Plans and figures on /pricing."),
     ("/cloud", "Papyrus Cloud's limits."),
     ("Docs", "Figures in the docs pages."),
+    ("Collection", "The checker's own collection. This section appears only when a source went missing."),
 ]
 
 

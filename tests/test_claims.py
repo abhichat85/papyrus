@@ -104,6 +104,10 @@ Papyrus is the fastest on every format.
 ## Limits
 
 Papyrus Cloud caps uploads at 4 MB.
+
+The Papyrus Cloud demo answers inside its 60-second window.
+
+Run it locally and the ceiling is 50 MB.
 """
 
 CLAIMS_TS = """
@@ -135,6 +139,52 @@ export const HOSTED_PDF_PAGES = 40;
 """
 
 
+FORMAT_PAGES_TS = """
+export const FORMAT_PAGES: FormatPage[] = [
+  {
+    slug: "pdf",
+    name: "PDF",
+    family: "PDF (digital)",
+    title: "PDF to Markdown",
+    description: "Convert a PDF to Markdown with its headings and tables.",
+    extensions: [".pdf"],
+    mode: "file",
+  },
+];
+"""
+
+PLANS = {
+    "free": {
+        "name": "free",
+        "pages_per_month": 1000,
+        "max_file_bytes": 10485760,
+        "max_pages_per_document": 50,
+        "requests_per_minute": 10,
+        "max_keys": 5,
+    }
+}
+
+CONFIG_PY = """
+    max_file_bytes: int = field(default_factory=lambda: _int_env("PAPYRUS_MAX_FILE_BYTES", 50 * 1024 * 1024))
+"""
+
+DEV_LIMITS_MD = """# Papyrus Dev limits
+
+| Limit | Free |
+| --- | --- |
+| Pages a month | 1,000 pages |
+
+Each file can be 10 MB per file, and 50 pages per document, with 10 requests a minute and up to 5 active keys.
+"""
+
+
+@pytest.fixture(autouse=True)
+def small_required_ids(request, monkeypatch):
+    """Synthetic trees carry two of the real homepage claims; the real tree keeps the real list."""
+    if "tmp_path" in request.fixturenames:
+        monkeypatch.setattr(cc, "REQUIRED_HOMEPAGE_IDS", ("speed", "pdf-text"))
+
+
 def make_tree(
     tmp: Path, *, results: str = RESULTS_OLD, readme: str = README, claims_ts: str = CLAIMS_TS
 ) -> Path:
@@ -151,6 +201,14 @@ def make_tree(
         "src/papyrus/formats.json": json.dumps(
             {"families": [{"family": "PDF (digital)", "limits": "Locally: 2,000 pages."}]}
         ),
+        "web/lib/format-pages.ts": FORMAT_PAGES_TS,
+        "web/lib/plans.ts": "export const FREE = 1;\n",
+        "web/content/plans.json": json.dumps(PLANS),
+        "web/app/pricing/page.tsx": "export default function Page() {}\n",
+        "web/app/cloud/page.tsx": "export default function Page() {}\n",
+        "web/app/api/convert/route.ts": "export const maxDuration = 60;\n",
+        "src/papyrus/config.py": CONFIG_PY,
+        "docs/dev/limits.md": DEV_LIMITS_MD,
         "docs/cloud.md": "# Papyrus Cloud\n\n## Limits\n\nThe hosted demo caps uploads at 4 MB and converts 40 pages of a PDF.\n",
     }
     for rel, text in files.items():
@@ -209,7 +267,7 @@ def test_a_figure_no_source_states_fails(tmp_path, capsys):
         "Papyrus Cloud caps uploads at 4 MB and converts in 3 seconds.",
     )
     err = problems(tree, capsys)
-    assert "3 seconds" in err and "no source" in err
+    assert "'3 seconds'" in err and "disagrees" in err
 
 
 def test_a_comparative_no_rule_checks_fails(tmp_path, capsys):
@@ -291,6 +349,143 @@ def test_fastest_on_every_format_needs_the_per_format_timings(tmp_path, capsys):
     (tree / "bench/results/scores.json").write_text(json.dumps(scores))
     err = problems(tree, capsys)
     assert "not the fastest" in err and "docx" in err
+
+
+# --- the per-format timings file: results.json (the refresh) or scores.json (before) ---
+
+
+def score_py_results(tools: dict[str, dict[str, float | None]]) -> dict:
+    """The shape bench/score.py writes: ``tools`` is {id: info}, each document has per-tool entries."""
+
+    def entry(seconds):
+        if seconds is None:
+            return {"status": "n/a", "ok": False, "seconds": None, "error": None}
+        return {"status": "ok", "ok": True, "seconds": seconds, "error": None}
+
+    documents = []
+    for family, name in (("pdf", "a.pdf"), ("docx", "b.docx")):
+        documents.append(
+            {
+                "name": name,
+                "family": family,
+                "fuzz": False,
+                "pages": None,
+                "tools": {t: entry(times.get(family)) for t, times in tools.items()},
+            }
+        )
+    return {
+        "generated": "2031-05-06",
+        "tools": {t: {"label": cc.TOOL_NAMES[t], "status": "ok"} for t in tools},
+        "documents": documents,
+        "missing": [],
+    }
+
+
+FAST = {
+    "papyrus": {"pdf": 1.0, "docx": 0.1},
+    "markitdown": {"pdf": 2.0, "docx": 0.2},
+    "docling": {"pdf": 9.0, "docx": 0.9},
+    "marker-fast": {"pdf": 5.0},
+    "mineru": {"pdf": 6.0},
+}
+
+
+def refreshed_tree(tmp_path, tools=FAST):
+    tree = make_tree(tmp_path, results=RESULTS_NEW, readme=README_NEW, claims_ts=CLAIMS_TS_NEW)
+    (tree / "bench/results/scores.json").unlink()
+    (tree / "bench/results/results.json").write_text(json.dumps(score_py_results(tools)))
+    return tree
+
+
+README_NEW = README.replace(
+    "Run 2030-01-02 on an Apple-silicon laptop (CPU only).",
+    "Run 2031-05-06 on GitHub Actions ubuntu-latest, CPU only.",
+)
+CLAIMS_TS_NEW = CLAIMS_TS.replace("on a laptop CPU", "on a CPU")
+
+
+def test_the_score_py_results_json_shape_works_and_marker_variants_map_to_marker(tmp_path):
+    written(refreshed_tree(tmp_path))
+    ok, why = cc.fastest_every_format(
+        cc.parse_results(RESULTS_NEW), score_py_results(FAST), "bench/results/results.json"
+    )
+    assert ok and "results.json" in why
+    assert "Marker converted no docx document" in why and "MinerU converted no docx document" in why
+
+
+def test_balanced_marker_counts_as_the_marker_column(tmp_path):
+    tools = {k: v for k, v in FAST.items() if k != "marker-fast"} | {"marker-balanced": {"pdf": 7.0}}
+    written(refreshed_tree(tmp_path, tools))
+
+
+def test_results_json_is_read_before_a_stale_scores_json(tmp_path):
+    tree = refreshed_tree(tmp_path)
+    stale = {
+        "tools": ["papyrus"],
+        "documents": [{"family": "pdf", "tools": {"papyrus": {"ok": True, "seconds": 99.0}}}],
+    }
+    (tree / "bench/results/scores.json").write_text(json.dumps(stale))
+    written(tree)
+
+
+def test_a_stale_tools_file_next_to_results_with_extra_tools_fails(tmp_path, capsys):
+    tree = written(make_tree(tmp_path))
+    for rel in ("bench/RESULTS.md", "web/content/RESULTS.md"):
+        (tree / rel).write_text(RESULTS_NEW)
+    (tree / "README.md").write_text(README_NEW)
+    (tree / "web/lib/claims.ts").write_text(CLAIMS_TS_NEW)
+    err = problems(tree, capsys)  # scores.json still lists three tools
+    assert "no timings for Marker, MinerU" in err and "stale or partial" in err
+
+
+def test_a_partial_results_json_fails_naming_the_missing_tool(tmp_path, capsys):
+    tools = {k: v for k, v in FAST.items() if k != "mineru"}
+    tree = refreshed_tree(tmp_path, tools)
+    err = problems(tree, capsys)
+    assert "no timings for MinerU" in err
+
+
+def test_a_missing_timings_file_fails_with_the_expected_paths(tmp_path, capsys):
+    tree = written(make_tree(tmp_path))
+    (tree / "bench/results/scores.json").unlink()
+    err = problems(tree, capsys)
+    assert "bench/results/results.json" in err and "renamed scores.json to results.json" in err
+
+
+def test_a_tool_that_beats_papyrus_in_a_family_fails_but_one_with_no_results_there_is_named():
+    res = cc.parse_results(RESULTS_NEW)
+    faster = {**FAST, "marker-fast": {"pdf": 0.5}}
+    ok, why = cc.fastest_every_format(res, score_py_results(faster), "bench/results/results.json")
+    assert not ok and "pdf: Marker 0.5 s < Papyrus 1 s" in why
+
+
+def test_medians_compare_only_documents_both_tools_converted():
+    res = cc.parse_results(RESULTS_OLD)
+    data = {
+        "tools": ["papyrus", "markitdown", "docling"],
+        "documents": [
+            {
+                "family": "pdf",
+                "tools": {
+                    "papyrus": {"ok": True, "seconds": 5.0},
+                    "markitdown": {"ok": True, "seconds": 1.0},
+                    "docling": {"ok": True, "seconds": 9.0},
+                },
+            },
+            {
+                "family": "pdf",
+                "tools": {
+                    "papyrus": {"ok": True, "seconds": 0.1},
+                    "markitdown": {"ok": False, "seconds": None},
+                    "docling": {"ok": True, "seconds": 9.0},
+                },
+            },
+        ],
+    }
+    ok, why = cc.fastest_every_format(res, data)
+    assert (
+        not ok and "over 1 shared documents" in why
+    )  # MarkItDown only shared the slow one, and beat Papyrus there
 
 
 # --- RESULTS.md in its old and its new shape --------------------------------
@@ -406,3 +601,90 @@ def test_ci_runs_the_claims_check_in_the_examples_job():
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
     examples = ci[ci.index("\n  examples:") :]
     assert "python scripts/claims_check.py" in examples
+
+
+# --- figures match only their own product's constants -----------------------
+
+
+def test_a_hosted_cap_changed_to_the_local_figure_fails(tmp_path, capsys):
+    tree = written(make_tree(tmp_path))
+    edit(tree, "README.md", "Papyrus Cloud caps uploads at 4 MB.", "Papyrus Cloud caps uploads at 50 MB.")
+    err = problems(tree, capsys)
+    assert "'50 MB'" in err and "another product" in err and "config.py" in err
+
+
+def test_a_hosted_window_changed_to_another_figure_fails(tmp_path, capsys):
+    tree = written(make_tree(tmp_path))
+    edit(tree, "README.md", "60-second window", "40-second window")
+    assert "'40-second'" in problems(tree, capsys)
+
+
+def test_a_local_sentence_with_the_hosted_figure_fails(tmp_path, capsys):
+    tree = written(make_tree(tmp_path))
+    edit(tree, "README.md", "the ceiling is 50 MB", "the ceiling is 4 MB")
+    err = problems(tree, capsys)
+    assert "'4 MB'" in err and "another product" in err
+
+
+def test_a_figure_with_no_stated_product_cannot_borrow_a_constant(tmp_path, capsys):
+    tree = written(make_tree(tmp_path))
+    edit(tree, "README.md", "Run it locally and the ceiling is 50 MB.", "Uploads are capped at 4 MB.")
+    err = problems(tree, capsys)
+    assert "'4 MB'" in err and "say Papyrus Cloud, Papyrus Core or Papyrus Dev" in err
+
+
+def test_the_reviewer_mutations_fail_against_the_real_facts():
+    res = cc.parse_results((ROOT / "bench" / "RESULTS.md").read_text())
+    ctx = cc.Context(ROOT, res, None, cc.collect_facts(ROOT, res))
+    readme = (ROOT / "README.md").read_text()
+    hosted = next(s for s in re.split(r"(?<=[.!?])\s+", " ".join(readme.split())) if "caps uploads at" in s)
+
+    def problems_of(sentence: str) -> list[str]:
+        claim = cc.Claim("README", "README.md", sentence)
+        cc.check_text(ctx, claim, sentence)
+        return claim.problems
+
+    assert problems_of(hosted) == []
+    assert problems_of(hosted.replace("**4 MB**", "**50 MB**"))
+    assert problems_of(hosted.replace("60-second", "40-second"))
+
+
+# --- the collection cannot shrink silently ----------------------------------
+
+
+def test_a_missing_named_source_file_fails(tmp_path, capsys):
+    tree = written(make_tree(tmp_path))
+    (tree / "web/lib/plans.ts").unlink()
+    assert "source file web/lib/plans.ts is missing" in problems(tree, capsys)
+
+
+def test_a_homepage_claim_the_parser_cannot_read_fails(tmp_path, capsys):
+    tree = written(make_tree(tmp_path))
+    edit(
+        tree,
+        "web/lib/claims.ts",
+        '    { id: "formats",',
+        '    { text: "Late id", id: "late", href: "/formats" },\n    { id: "formats",',
+    )
+    err = problems(tree, capsys)
+    assert "declares 4 claims but 3 were collected" in err and "late" in err
+
+
+def test_a_required_homepage_claim_that_goes_missing_fails(tmp_path, capsys, monkeypatch):
+    tree = written(make_tree(tmp_path))
+    monkeypatch.setattr(cc, "REQUIRED_HOMEPAGE_IDS", ("speed", "pdf-text", "no-llm"))
+    assert "homepage claim 'no-llm' was not collected" in problems(tree, capsys)
+
+
+def test_the_real_required_homepage_ids_are_in_claims_ts():
+    assert cc.REQUIRED_HOMEPAGE_IDS == ("speed", "pdf-text", "pdf-headings", "no-llm", "limits", "mcp-tools")
+    declared = set(re.findall(r'\bid:\s*"([\w-]+)"', (ROOT / "web/lib/claims.ts").read_text()))
+    assert set(cc.REQUIRED_HOMEPAGE_IDS) <= declared
+
+
+def test_a_source_that_yields_no_claims_fails(tmp_path, capsys):
+    tree = written(make_tree(tmp_path))
+    (tree / "README.md").write_text("# Papyrus\n\nA converter.\n")
+    err = problems(tree, capsys)
+    assert "no claims were collected for README" in err
+    assert "benchmark table yielded no claims" in err
