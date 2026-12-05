@@ -8,6 +8,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A LangChain document loader (`papyrus.integrations.langchain.PapyrusLoader`) and a
+  LlamaIndex reader (`papyrus.integrations.llamaindex.PapyrusReader`), installed with the
+  `langchain` and `llamaindex` extras. Each chunk becomes one document with its heading path,
+  page and checksum as flat metadata.
 - `papyrus --version`, alongside the existing `papyrus version` command.
 - Versioned Document IR 1.0 with `schema_version`, a JSON Schema
   (`docs/ir.schema.json`) and a reference (`docs/IR.md`).
