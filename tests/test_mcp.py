@@ -18,6 +18,10 @@ pytest.importorskip("mcp")
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
+# Run the server from this checkout, not whichever copy is installed.
+_ENV = {"PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
+
+
 @pytest.fixture(scope="module")
 def session():
     """A live MCP session against `papyrus-mcp` over stdio.
@@ -38,7 +42,7 @@ def session():
     state: dict[str, object] = {}
 
     async def serve():
-        params = StdioServerParameters(command=sys.executable, args=["-m", "papyrus.mcp.server"], env=None)
+        params = StdioServerParameters(command=sys.executable, args=["-m", "papyrus.mcp.server"], env=_ENV)
         stop = asyncio.Event()
         state["stop"] = stop
         try:
@@ -197,3 +201,13 @@ def test_an_unconvertible_file_explains_itself(session, tmp_path):
     payload = json.loads(session.call("inspect_document", path=str(legacy)))
     assert payload["convertible"] is False
     assert "docx" in payload["error"]
+
+
+def test_ocr_is_opt_in_and_degrades_to_a_warning(session):
+    scan = str(FIXTURES / "hard" / "scanned.pdf")
+    default = session.call("convert_document", path=scan)
+    assert "OCR requested" not in default
+    assert "ocr=true" in default  # the scanned-PDF warning names the MCP route
+    asked = session.call("convert_document", path=scan, ocr=True)
+    assert "Papyrus notes" in asked
+    assert "ocr" in asked.lower()

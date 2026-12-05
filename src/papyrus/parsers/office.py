@@ -31,6 +31,7 @@ from papyrus.ir import (
     table,
 )
 from papyrus.parsers.base import BaseParser
+from papyrus.parsers.numfmt import format_number
 from papyrus.utils.files import safe_name
 from papyrus.utils.tables import alignments, split_header, trim  # noqa: F401
 from papyrus.utils.text import clean, slugify
@@ -859,6 +860,9 @@ def _cell(cell: Any, stored: bool = False) -> str:
             scaled = value * 100
             decimals = _format_decimals(fmt)
             return f"{scaled:.{decimals}f}%".replace(".00%", "%") if decimals else f"{scaled:g}%"
+        shown = format_number(value, getattr(cell, "number_format", "") or "")
+        if shown is not None:
+            return shown
         symbol = _currency_symbol(fmt)
         magnitude = abs(value)
         number = str(int(magnitude)) if float(magnitude).is_integer() else f"{magnitude:g}"

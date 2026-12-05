@@ -15,11 +15,12 @@ extra to install.
 | `convert_to_chunks` | Get heading-aware chunks with page numbers, for a retrieval index. |
 | `list_supported_formats` | List every format Papyrus reads. |
 
-**The MCP tools never turn OCR on.** A scanned PDF or an image still converts,
-with a warning (a PDF warns when at least half its pages have no text; an
-image gives a placeholder). To OCR, convert from the command line with
-`papyrus convert --ocr`, which needs `papyrus-engine[ocr]` and the Tesseract
-program, then let the agent read the Markdown.
+**OCR is off by default.** A scanned PDF or an image still converts, with a
+warning (a PDF warns when at least half its pages have no text; an image gives a
+placeholder). The three convert tools accept `ocr=true` to read scanned pages
+and images. It runs locally and needs `papyrus-engine[ocr]` and the Tesseract
+program; if either is missing you get a warning, not a failure. The command
+line does the same with `papyrus convert --ocr`.
 
 ## Claude Code
 
