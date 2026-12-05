@@ -13,6 +13,7 @@ from .plans import PLANS, Plan, period_for
 from .store import (
     Account,
     CachedStore,
+    CommitUnknown,
     HostedStore,
     MemoryStore,
     PostgresStore,
@@ -40,6 +41,7 @@ __all__ = [
     "PLANS",
     "Account",
     "CachedStore",
+    "CommitUnknown",
     "HostedStore",
     "MemoryStore",
     "Plan",

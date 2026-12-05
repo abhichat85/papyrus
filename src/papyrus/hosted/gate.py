@@ -24,6 +24,25 @@ Then ``request.state.account``, ``.plan`` and ``.limits`` are set and the
 endpoint runs. Any store failure answers ``500 internal``: a request is
 never served on a key, quota or slot that could not be checked.
 
+After the endpoint (design §6.4 steps 5-6):
+
+- A 2xx from a billable endpoint is billed
+  :func:`~papyrus.hosted.billing.billed` pages — what the endpoint counted in
+  ``X-Papyrus-Pages``, capped by the plan's pages per document and by what
+  was left at the quota check (less what this process billed meanwhile, see
+  :class:`~papyrus.hosted.billing.Ledger`) — and ``X-Papyrus-Pages`` is
+  rewritten to that number. Anything else bills 0.
+- Every request that passed the rate limit on a known endpoint is recorded
+  (``usage_events`` row, ``usage_periods`` requests + 1 and pages + billed)
+  by a background task that runs only once the response has been sent, so
+  the response never waits on the database. One retry, then a log line.
+  Rate-limited and unauthenticated requests write nothing, so a flood of
+  them costs no database writes.
+- One log line per request: ``account= key= endpoint= status= pages= ms=
+  request_id=`` (the key's display prefix only; never a file name), and
+  ``unusual_usage account= pages_today=`` once a day per process when a Free
+  account's pages today pass three times its daily share of the allowance.
+
 Every value comes from the account's :class:`~papyrus.hosted.plans.Plan`.
 """
 
@@ -36,10 +55,11 @@ import threading
 import time
 from collections import deque
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import anyio
+from starlette.background import BackgroundTask, BackgroundTasks
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware import Middleware
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -48,9 +68,10 @@ from starlette.responses import Response
 
 from papyrus.config import Limits
 
+from .billing import Billed, Ledger, Token, record_usage
 from .keys import hash_key, is_well_formed, read_key
 from .plans import Plan, period_for
-from .store import Account, CachedStore, HostedStore, PostgresStore, SlotLease, StoreError
+from .store import Account, CachedStore, HostedStore, PostgresStore, SlotLease, StoreError, UsageEvent
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -60,6 +81,12 @@ log = logging.getLogger("papyrus.api.hosted")
 
 #: Endpoints that convert, bill pages and need a Free slot.
 BILLABLE = frozenset({"/v1/convert", "/v1/chunk", "/v1/compare"})
+#: Endpoints whose calls are recorded. Any other path is client-chosen text
+#: and never reaches the usage tables.
+RECORDED = BILLABLE | {"/v1/detect", "/v1/inspect"}
+#: A Free account whose pages today pass this many days' share of its
+#: monthly allowance (``pages_per_month / 30``) is logged as unusual.
+UNUSUAL_DAILY_SHARES = 3
 #: ``Content-Length`` covers the whole multipart body, not just the file, so
 #: the early check allows this much on top of the plan's file size; the body
 #: read enforces the exact limit.
@@ -88,16 +115,48 @@ def _internal(request: Request, what: str, exc: BaseException) -> Response:
     return _error(500, "internal", "Internal error.", request)
 
 
+def _safe(text: str) -> str:
+    """A path as one log token: no spaces, newlines or escapes."""
+    return "".join(ch if ch.isprintable() and not ch.isspace() else f"\\x{ord(ch):02x}" for ch in text)
+
+
+def _pages_header(response: Response) -> int:
+    value = response.headers.get("x-papyrus-pages", "")
+    return int(value) if value.isdigit() else 0
+
+
+@dataclasses.dataclass
+class _Call:
+    """What the gate learns about one request on its way through."""
+
+    path: str
+    at: datetime
+    started: float
+    account: Account | None = None
+    period: tuple[date, date] | None = None
+    #: Pages used this period, read at the quota check (billable endpoints).
+    used: int = 0
+    token: Token | None = None
+    #: Passed the rate limit and nothing failed in the store: write a usage row.
+    recordable: bool = False
+
+
 class Gate:
-    """The middleware's state: the store, the engine's base limits, the rate windows."""
+    """The middleware's state: the store, the engine's base limits, the rate windows,
+    the billing ledger and today's pages per account."""
 
     def __init__(self, store: HostedStore, limits: Limits, *, clock: Callable[[], float] = time.monotonic):
         self.store = store
         self.limits = limits
         self.clock = clock
+        self.today: Callable[[], date] = lambda: datetime.now(UTC).date()
         self.upload_deadline = UPLOAD_DEADLINE
+        self.ledger = Ledger()
         self._windows: dict[int, deque[float]] = {}
         self._lock = threading.Lock()
+        self._day: date | None = None
+        self._pages_today: dict[int, int] = {}
+        self._flagged: set[int] = set()
 
     # -- checks ---------------------------------------------------------------
 
@@ -131,7 +190,113 @@ class Gate:
     async def __call__(self, request: Request, call_next: Any) -> Response:
         if request.method != "POST" or not request.url.path.startswith("/v1/"):
             return await call_next(request)
-        path = request.url.path
+        call = _Call(path=request.url.path, at=datetime.now(UTC), started=time.perf_counter())
+        try:
+            try:
+                response = await self._handle(request, call_next, call)
+            except Exception:
+                # The request-ID middleware turns this into a 500; record it
+                # as one, off the request path.
+                work = self._finish(request, call, 500, 0, None)
+                if work is not None:
+                    threading.Thread(target=work, name="papyrus-hosted-record", daemon=True).start()
+                raise
+            status = response.status_code
+            pages, entry = 0, None
+            if call.token is not None and call.account is not None and 200 <= status < 300:
+                counted = _pages_header(response)
+                pages, entry = self.ledger.bill(call.token, counted, call.account.plan, call.used)
+                response.headers["x-papyrus-pages"] = str(pages)
+            work = self._finish(request, call, status, pages, entry)
+            if work is not None:
+                # Runs after the last body message is sent: the response
+                # never waits on the database.
+                task = BackgroundTask(work)
+                response.background = (
+                    task if response.background is None else BackgroundTasks([response.background, task])
+                )
+            return response
+        finally:
+            if call.token is not None:
+                self.ledger.close(call.token)  # a no-op once billed
+
+    def _finish(
+        self, request: Request, call: _Call, status: int, pages: int, entry: Billed | None
+    ) -> Callable[[], None] | None:
+        """Log the request; return the usage write to run after the response, if any."""
+        ms = int((time.perf_counter() - call.started) * 1000)
+        request_id = getattr(request.state, "request_id", "")
+        account = call.account
+        log.info(
+            "account=%s key=%s endpoint=%s status=%d pages=%d ms=%d request_id=%s",
+            account.user_id if account else "-",
+            account.key_prefix if account else "-",
+            _safe(call.path),
+            status,
+            pages,
+            ms,
+            request_id,
+        )
+        if account is not None and pages > 0:
+            self._count_today(account, pages)
+        if account is None or not call.recordable or call.path not in RECORDED:
+            if entry is not None:
+                self.ledger.settle(entry, recorded=False)
+            return None
+        usage = getattr(request.state, "hosted_usage", None) or (0, None)
+        event = UsageEvent(
+            endpoint=call.path,
+            format=usage[1],
+            bytes=usage[0],
+            pages=pages,
+            duration_ms=ms,
+            status=status,
+            at=call.at,
+        )
+        period = call.period or period_for(account.plan, call.at)
+
+        def work() -> None:
+            outcome: bool | None = None
+            try:
+                outcome = record_usage(
+                    self.store, account.user_id, account.key_id, period, event, request_id=request_id
+                )
+            finally:
+                if entry is not None:
+                    # Unknown (a commit that may have landed) counts as recorded:
+                    # later requests are billed less, never more.
+                    self.ledger.settle(entry, recorded=outcome is not False)
+
+        return work
+
+    def _count_today(self, account: Account, pages: int) -> None:
+        """Track this process's billed pages per account today; flag unusual use once a day.
+
+        In process, from the billed amounts, so it costs no query. With
+        several instances each sees its own share, so the signal can come
+        late or not at all for traffic spread thin — fine for a heuristic
+        log line; the allowance itself is enforced from the database.
+        """
+        plan = account.plan
+        if plan.name != "free":
+            return
+        today = self.today()
+        with self._lock:
+            if today != self._day:
+                self._day, self._pages_today, self._flagged = today, {}, set()
+            total = self._pages_today.get(account.user_id, 0) + pages
+            self._pages_today[account.user_id] = total
+            flag = (
+                total > UNUSUAL_DAILY_SHARES * plan.pages_per_month / 30
+                and account.user_id not in self._flagged
+            )
+            if flag:
+                self._flagged.add(account.user_id)
+        if flag:
+            log.warning("unusual_usage account=%d pages_today=%d", account.user_id, total)
+
+    async def _handle(self, request: Request, call_next: Any, call: _Call) -> Response:
+        path = call.path
         billable = path in BILLABLE
 
         # 1. The key.
@@ -149,6 +314,7 @@ class Gate:
         if account.revoked:
             return _error(401, "key_revoked", "This API key has been revoked.", request)
         plan = account.plan
+        call.account = account
 
         # 2. Requests per minute, per account.
         retry = self._rate_limited(account)
@@ -161,13 +327,20 @@ class Gate:
                 headers={"retry-after": str(retry)},
             )
 
-        # 3. This period's pages (billable endpoints only).
+        call.recordable = True
+        call.period = period_for(plan, call.at)
+
+        # 3. This period's pages (billable endpoints only). The ledger token
+        # is taken before the read: see billing.Ledger.
         if billable:
-            start, end = period_for(plan, datetime.now(UTC))
+            start, end = call.period
+            call.token = self.ledger.open((account.user_id, start))
             try:
                 used = await run_in_threadpool(self.store.pages_used, account.user_id, start)
             except Exception as exc:
+                call.recordable = False
                 return _internal(request, "quota check", exc)
+            call.used = used
             if used >= plan.pages_per_month:
                 return _error(
                     402,
@@ -197,6 +370,7 @@ class Gate:
             try:
                 lease = await run_in_threadpool(self.store.try_slot)
             except Exception as exc:
+                call.recordable = False
                 return _internal(request, "slot", exc)
             if lease is None:
                 return _error(
