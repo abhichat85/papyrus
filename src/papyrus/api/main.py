@@ -516,7 +516,9 @@ async def compare_endpoint(
     result = _converter.convert_bytes(data, filename, options)
     _hosted_check(request, result)
     comparison = build_comparison(data, result)
-    response.headers["X-Papyrus-Pages"] = str(billable_pages(result))
+    if _hosted(request):
+        # Billed only on Papyrus Dev; without it /v1/compare sends no such header, as before.
+        response.headers["X-Papyrus-Pages"] = str(billable_pages(result))
 
     return CompareResponse(
         **comparison.to_dict(),
