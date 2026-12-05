@@ -1,0 +1,31 @@
+# Papyrus skill for Claude Code
+
+A Claude Code skill that teaches Claude when to use Papyrus's MCP tools to
+read PDFs, Office files, HTML, EPUB, email, notebooks and archives.
+
+## Install
+
+Add the MCP server:
+
+```sh
+claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp
+```
+
+Copy the skill for all your projects:
+
+```sh
+mkdir -p ~/.claude/skills
+cp -R skills/papyrus ~/.claude/skills/
+```
+
+Or for one project only:
+
+```sh
+mkdir -p .claude/skills
+cp -R skills/papyrus .claude/skills/
+```
+
+Run both from this directory (`integrations/claude-code`). Claude Code picks
+the skill up on its next start.
+
+Scanned PDFs and images need local OCR: install `papyrus-engine[ocr]`.
