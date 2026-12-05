@@ -88,12 +88,19 @@ def test_ci_runs_the_readme_script():
     assert "scripts/render_formats_table.py --check" in ci
 
 
-def test_install_is_honest_while_pypi_is_not_live():
-    # `pip install papyrus-engine` is prose until it is published, never a runnable block.
-    for lang in ("bash", "sh"):
-        for body in fenced(README, lang):
-            assert "pip install papyrus-engine" not in body
+def test_install_is_the_pypi_line_and_git_is_the_from_source_note():
+    # PyPI lines sit in `sh` fences (CI runs every `bash` fence against the local
+    # package, and the PyPI line is covered by pypi-smoke.yml instead).
+    for body in fenced(README, "bash"):
+        assert "pip install papyrus-engine" not in body
+        assert "uvx --from papyrus-engine" not in body
+    sh = "\n".join(fenced(README, "sh"))
+    assert "pip install papyrus-engine\n" in sh + "\n"
+    assert "claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp" in sh
+    # Git is the "from source" alternative, in prose, never a primary install line.
     assert "git+https://github.com/abhichat85/papyrus" in README
+    assert "git+https" not in sh
+    assert "PyPI is not live" not in README and "Once `papyrus-engine` is" not in README
 
 
 def test_wording():

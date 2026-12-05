@@ -31,7 +31,7 @@ try:
 
     __version__ = _dist_version("papyrus-engine")
 except PackageNotFoundError:  # running from a source tree that was never installed
-    __version__ = "0.1.0"
+    __version__ = "1.0.0"
 
 __all__ = [
     "Block",

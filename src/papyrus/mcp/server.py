@@ -349,8 +349,16 @@ def build_server(converter: Converter | None = None) -> Any:
     return server
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     """Console entry point: `papyrus-mcp`."""
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        prog="papyrus-mcp",
+        description="Papyrus MCP server. Speaks MCP over stdio; add it to an MCP host "
+        "rather than running it by hand.",
+    )
+    parser.parse_args(argv)
     build_server().run(transport="stdio")
 
 

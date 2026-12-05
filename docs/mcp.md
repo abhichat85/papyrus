@@ -37,14 +37,13 @@ Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engi
 
 ## Claude Code
 
-PyPI is not live yet, so the line uses the GitHub source:
-
 ```sh
-claude mcp add papyrus -- uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp
+claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp
 ```
 
-Once `papyrus-engine` is published the line becomes
-`claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp`. Nothing to
+To run the development version from source, use
+`uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp` in place of
+`uvx --from papyrus-engine papyrus-mcp`. Nothing to
 install first: `uvx` fetches it on the first call. There is also a skill that
 tells Claude Code when to use each tool; see
 [Claude Code guide](guides/mcp-claude-code.md).
@@ -61,7 +60,7 @@ Config), then restart Claude Desktop:
   "mcpServers": {
     "papyrus": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/abhichat85/papyrus", "papyrus-mcp"]
+      "args": ["--from", "papyrus-engine", "papyrus-mcp"]
     }
   }
 }
@@ -79,7 +78,7 @@ for every project:
   "mcpServers": {
     "papyrus": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/abhichat85/papyrus", "papyrus-mcp"]
+      "args": ["--from", "papyrus-engine", "papyrus-mcp"]
     }
   }
 }
@@ -97,7 +96,7 @@ Add it to `.vscode/mcp.json`. VS Code uses `servers`, not `mcpServers`:
     "papyrus": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/abhichat85/papyrus", "papyrus-mcp"]
+      "args": ["--from", "papyrus-engine", "papyrus-mcp"]
     }
   }
 }
@@ -107,7 +106,6 @@ Tested on: pending
 
 ## Any other host
 
-Point it at the command `uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp`
-(`uvx --from papyrus-engine papyrus-mcp` once published). It speaks MCP over
+Point it at the command `uvx --from papyrus-engine papyrus-mcp`. It speaks MCP over
 stdio. `examples/mcp_check.py` starts the server and asserts it offers
 exactly these five tools; CI runs it.

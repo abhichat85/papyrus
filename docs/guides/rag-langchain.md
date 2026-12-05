@@ -7,10 +7,10 @@ with no LLM, so the same file always gives the same chunks.
 ## Install
 
 ```sh
-pip install "papyrus-engine[langchain] @ git+https://github.com/abhichat85/papyrus"
+pip install "papyrus-engine[langchain]"
 ```
 
-(`pip install "papyrus-engine[langchain]"` once it is published.)
+(From source: `pip install "papyrus-engine[langchain] @ git+https://github.com/abhichat85/papyrus"`.)
 
 ## Load a file
 

@@ -127,16 +127,16 @@ as `.docx`, `.xlsx` or `.pptx` first. Audio and video are not in 1.0.
 
 ## Installation
 
-PyPI is not live yet, so install from source. This gets the CLI, the Python
-library and the MCP server:
+This gets the CLI, the Python library and the MCP server:
 
 ```sh
-pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"
+pip install papyrus-engine
 ```
 
-Once `papyrus-engine` is published, `pip install papyrus-engine` will do the
-same, and `uvx --from papyrus-engine papyrus convert report.pdf` will try it
-without installing.
+To try it without installing, run
+`uvx --from papyrus-engine papyrus convert report.pdf`. To install the
+development version from source instead:
+`pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"`.
 
 Optional extras: `[api]` for the HTTP service, `[ocr]` for scanned PDFs
 and images (needs Tesseract on the host), and `[langchain]` and `[llamaindex]`
@@ -240,13 +240,14 @@ Give your agent eyes on any file. Your agent can already read `.txt` and
 `.md`; this lets it read the PDF, the deck and the spreadsheet too.
 
 ```sh
-claude mcp add papyrus -- uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp
+claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp
 ```
 
-Nothing to install first: `uvx` fetches it on the agent's first call. Once
-`papyrus-engine` is on PyPI the line becomes
-`claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp`. Any MCP
-host works the same way: point it at the `uvx` command.
+Nothing to install first: `uvx` fetches it on the agent's first call. To run
+the development version from source, use
+`uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp` in place of
+`uvx --from papyrus-engine papyrus-mcp`. Any MCP host works the same way: point
+it at the `uvx` command.
 
 To read scanned pages and images through MCP (`ocr=true`), install Tesseract
 on the machine and add the OCR extra to the line:
@@ -385,8 +386,8 @@ To report a vulnerability, follow [`SECURITY.md`](SECURITY.md).
 
 ## Roadmap
 
-Papyrus is at 0.1.0, heading for 1.0. Next up: publishing `papyrus-engine` to
-PyPI, and Papyrus Dev, a hosted API. Changes are recorded in
+Papyrus is at 1.0.0 and on PyPI as `papyrus-engine`. Next up: Papyrus Dev, a
+hosted API, now in private beta. Changes are recorded in
 [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Contributing

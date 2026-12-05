@@ -4,10 +4,13 @@ All notable changes to Papyrus are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.0] — 2026-12-06
 
 ### Added
 
+- `papyrus-engine` is on PyPI: `pip install papyrus-engine`, and
+  `uvx --from papyrus-engine papyrus-mcp` for the MCP server. Installing from
+  GitHub still works for the development version.
 - The MCP tools `convert_document`, `convert_to_file` and `convert_to_chunks` take an optional
   `ocr` argument (default false), so an agent can act on a "re-run with OCR" warning. Without
   `papyrus-engine[ocr]` and Tesseract it gets the same clear warning as the CLI, not a crash.

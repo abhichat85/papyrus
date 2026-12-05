@@ -4,10 +4,10 @@ Papyrus Core is a library first; the CLI, the HTTP server and the MCP server
 are thin layers over it.
 
 ```sh
-pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"
+pip install papyrus-engine
 ```
 
-(`pip install papyrus-engine` once it is published.)
+(From source: `pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"`.)
 
 ## Convert a file
 
