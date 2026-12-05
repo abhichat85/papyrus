@@ -94,15 +94,15 @@ export default function DevPage() {
           action={
             <>
               <div className="phero-row">
-                <a className="btn btn--large" href={DEV_ACCESS_URL} id="access">
+                <Link className="btn btn--large" href={DEV_ACCESS_URL} id="access">
                   <Ico name="key" />
                   Request beta access
-                </a>
+                </Link>
                 <Link className="text-link" href="/core">
                   Or run it yourself, free
                 </Link>
               </div>
-              <p className="phero-fine">Invite-only while we open it up. The engine is the same open source as Papyrus Core.</p>
+              <p className="phero-fine">Private beta: sign in with GitHub to request access. The engine is the same open source as Papyrus Core.</p>
             </>
           }
           floors={[

@@ -52,7 +52,7 @@ jobs:
         run: bash scripts/doc_commands.sh
 
   hosted:
-    name: Hosted (Postgres schema)
+    name: Hosted (Postgres schema, engine, dashboard)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -84,6 +84,40 @@ jobs:
           DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/papyrus_ci python scripts/migrate.py
       - name: Test
         run: pytest -q tests/hosted
+      # The site's Papyrus Dev data layer and dashboard, against this job's
+      # Postgres: Neon's driver reaches it through web/e2e/fixtures/db-proxy.ts.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Web database
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:5432/postgres" -c "create database papyrus_web_ci"
+          DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/papyrus_web_ci python scripts/migrate.py
+      - name: Web install
+        working-directory: web
+        run: npm ci
+      - name: Web data layer (vitest, Postgres)
+        working-directory: web
+        run: npx vitest run lib/server/dev.test.ts
+        env:
+          PAPYRUS_WEB_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/papyrus_web_ci
+      - name: Dashboard e2e (Chromium, Postgres)
+        working-directory: web
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test e2e/dashboard.spec.ts --project=chromium
+        env:
+          PAPYRUS_WEB_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/papyrus_web_ci
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: dashboard-playwright-report
+          path: |
+            web/playwright-report/
+            web/test-results/
+          retention-days: 7
 
   package:
     name: Package (wheel smoke test)

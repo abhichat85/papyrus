@@ -48,6 +48,20 @@ export function track<N extends EventName>(name: N, properties: EventProperties<
   }
 }
 
+/**
+ * The same, sent from the server with `@vercel/analytics/server` (for
+ * events with no page to fire them, like a key being issued). Imported
+ * lazily so the client bundle never carries it. Never throws.
+ */
+export async function trackServer<N extends EventName>(name: N, properties: EventProperties<N>): Promise<void> {
+  try {
+    const { track: serverTrack } = await import("@vercel/analytics/server");
+    await serverTrack(name, properties);
+  } catch {
+    // Analytics must never break the action that sent it.
+  }
+}
+
 /** Coarse on purpose: enough to see what people convert, never the file. */
 export function sizeBucket(bytes: number): string {
   if (bytes < 100 * 1024) return "<100KB";

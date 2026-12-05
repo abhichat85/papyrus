@@ -3,6 +3,9 @@ import { SITE_URL as BASE } from "@/lib/site";
 import { FORMAT_PAGES } from "@/lib/format-pages";
 import { TOOLS } from "@/lib/tools";
 
+// Papyrus Dev's /signin and /dashboard are left out on purpose: one is a
+// form, the other is behind sign-in, and neither has anything to index.
+// e2e/pages.ts reads this list, so they get their own checks in signin.spec.ts.
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${BASE}/`, changeFrequency: "weekly", priority: 1 },
