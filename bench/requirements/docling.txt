@@ -1,0 +1,5 @@
+# Docling for bench/convert_all.py (one tool per venv), CPU only.
+# PyTorch's CPU wheels (local version "+cpu") sort above PyPI's CUDA build of
+# the same version, so pip takes them and skips gigabytes of CUDA libraries.
+--extra-index-url https://download.pytorch.org/whl/cpu
+docling==2.156.0

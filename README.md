@@ -348,9 +348,10 @@ Apple-silicon laptop (CPU only).
 | seconds for all 7 PDFs | **43** | 129 | 740 |
 
 Papyrus matches Docling on PDF headings and on Word, leads on PDF text, and
-is the fastest on every format. Its gaps are Excel and HTML, which the full
-write-up explains, along with the four bugs the benchmark found and the fixes
-that followed: [`bench/RESULTS.md`](bench/RESULTS.md).
+is the fastest on every format. Its gaps are Excel and HTML, which
+[`bench/ANALYSIS.md`](bench/ANALYSIS.md) explains, along with the four bugs the
+benchmark found and the fixes that followed. Full results, method and versions:
+[`bench/RESULTS.md`](bench/RESULTS.md).
 
 ## Privacy and security
 
