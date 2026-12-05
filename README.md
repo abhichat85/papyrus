@@ -25,8 +25,8 @@ It comes in three parts:
   CLI, a Python library, an HTTP API and an MCP server.
 - **Papyrus Cloud** is the hosted web app, a live converter built on the same
   engine, at <https://papyrus-web.vercel.app>.
-- **Papyrus Dev** is the engine as a hosted API, in private beta: request
-  access from the site (see [docs/dev.md](docs/dev.md)). Until you are in, run
+- **Papyrus Dev** is the engine as a hosted API, in private beta, request access:
+  ask at <https://papyrus-web.vercel.app/dev> (see [docs/dev.md](docs/dev.md)). Until you are in, run
   the HTTP API yourself (see [REST API](#rest-api)).
 
 ## Why Papyrus
