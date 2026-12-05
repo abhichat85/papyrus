@@ -98,7 +98,7 @@ Form fields (`multipart/form-data`):
 | `tables` | string | no | `pipe` | pipe \| html \| csv |
 | `chunk` | boolean | no | `false` |  |
 | `chunk_size` | integer | no | `1200` |  |
-| `ocr` | boolean | no | `false` |  |
+| `ocr` | boolean | no | `false` | Papyrus Core only. The hosted service does not run OCR and returns a warning. |
 | `include` | string | no | empty | Extras from the same parse, comma-separated: chunks, compare, ir, manifest |
 | `spreadsheet_values` | string | no | `displayed` | displayed (5%) \| stored (0.05) |
 

@@ -32,7 +32,9 @@ an environment variable.
 | Slides | 1,000 | `PAPYRUS_MAX_SLIDES` |
 | Spreadsheet rows / columns | 20,000 / 256 | `PAPYRUS_MAX_SHEET_ROWS`, `PAPYRUS_MAX_SHEET_COLS` |
 | Table cells | 1,000,000 | `PAPYRUS_MAX_TABLE_CELLS` |
+| CSV rows | 50,000 | `PAPYRUS_MAX_CSV_ROWS` |
 | Archive members / expansion ratio / expanded size | 500 / 200 / 400 MB | `PAPYRUS_MAX_ARCHIVE_MEMBERS`, `PAPYRUS_MAX_ARCHIVE_RATIO`, `PAPYRUS_MAX_ARCHIVE_BYTES` |
+| Extracted assets | 500 | `PAPYRUS_MAX_ASSETS` |
 | Time per conversion | none | `PAPYRUS_MAX_SECONDS` |
 
 A tripped limit is a clear error (`file_too_large`, `limit_exceeded`; see

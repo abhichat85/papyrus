@@ -5,6 +5,15 @@ import Ico from "@/components/Ico";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
 import { linkBaseFor, readContent, splitTitle } from "@/lib/content";
+import {
+  CORE_FILE_LABEL,
+  CORE_PDF_PAGES_LABEL,
+  HOSTED_ARCHIVE_MEMBERS,
+  HOSTED_FILE_LABEL,
+  HOSTED_PDF_PAGES,
+  HOSTED_RATE_PER_MINUTE,
+  HOSTED_SECONDS,
+} from "@/lib/limits";
 import { GITHUB } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -17,10 +26,10 @@ export const metadata: Metadata = {
 // Engine column: Limits defaults in src/papyrus/config.py.
 // Hosted column: the settings in deploy/cloudrun.sh (Papyrus Cloud's demo).
 const LIMITS: [string, string, string, string][] = [
-  ["PAPYRUS_MAX_FILE_BYTES", "File size", "50 MB", "4 MB"],
-  ["PAPYRUS_MAX_PDF_PAGES", "PDF pages", "2,000", "40"],
-  ["PAPYRUS_MAX_SECONDS", "Time for one conversion", "none", "40 seconds"],
-  ["PAPYRUS_MAX_ARCHIVE_MEMBERS", "Files in an archive", "500", "100"],
+  ["PAPYRUS_MAX_FILE_BYTES", "File size", CORE_FILE_LABEL, HOSTED_FILE_LABEL],
+  ["PAPYRUS_MAX_PDF_PAGES", "PDF pages", CORE_PDF_PAGES_LABEL, String(HOSTED_PDF_PAGES)],
+  ["PAPYRUS_MAX_SECONDS", "Time for one conversion", "none", `${HOSTED_SECONDS} seconds`],
+  ["PAPYRUS_MAX_ARCHIVE_MEMBERS", "Files in an archive", "500", String(HOSTED_ARCHIVE_MEMBERS)],
   ["PAPYRUS_MAX_ARCHIVE_BYTES", "Archive size once unpacked", "400 MB", "400 MB"],
   ["PAPYRUS_MAX_ARCHIVE_RATIO", "Archive expansion ratio", "200 to 1", "200 to 1"],
   ["PAPYRUS_MAX_SLIDES", "Slides", "1,000", "1,000"],
@@ -30,7 +39,7 @@ const LIMITS: [string, string, string, string][] = [
   ["PAPYRUS_MAX_CSV_ROWS", "CSV rows", "50,000", "50,000"],
   ["PAPYRUS_MAX_ASSETS", "Extracted images", "500", "500"],
   ["(fixed)", "Nesting depth, archives in archives", "3", "3"],
-  ["PAPYRUS_RATE_LIMIT_PER_MINUTE", "Requests per visitor, per minute", "off", "20"],
+  ["PAPYRUS_RATE_LIMIT_PER_MINUTE", "Requests per visitor, per minute", "off", String(HOSTED_RATE_PER_MINUTE)],
 ];
 
 const FETCH: [string, string][] = [

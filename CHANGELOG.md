@@ -8,6 +8,21 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The MCP tools `convert_document`, `convert_to_file` and `convert_to_chunks` take an optional
+  `ocr` argument (default false), so an agent can act on a "re-run with OCR" warning. Without
+  `papyrus-engine[ocr]` and Tesseract it gets the same clear warning as the CLI, not a crash.
+- A claims ledger (`docs/claims.md`) that lists every public statement next to its evidence,
+  checked in CI by `scripts/claims_check.py`, which also fails when a figure no longer matches
+  `bench/RESULTS.md` or the support matrix.
+- `scripts/check_privacy_evidence.py`, which fails when a statement on `/privacy` cites code that
+  has moved, and `scripts/launch_check.sh`, a live check of the deployed site's headers and
+  links that never prints a key.
+- The benchmark harness runs Marker (fast and balanced modes) and MinerU on the same GitHub
+  Actions runner as every other tool, adds a scanned-PDF row and per-page speed, survives a tool
+  that hangs or crashes, and reports each failure with where it was raised. Hand-written
+  analysis moved to `bench/ANALYSIS.md`.
+- The site's navigation shows "Dashboard" instead of "Sign in" for a signed-in visitor, from a
+  small cookie that carries no identity.
 - A LangChain document loader (`papyrus.integrations.langchain.PapyrusLoader`) and a
   LlamaIndex reader (`papyrus.integrations.llamaindex.PapyrusReader`), installed with the
   `langchain` and `llamaindex` extras. Each chunk becomes one document with its heading path,
@@ -96,6 +111,15 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Excel numbers keep their formatting.** A cell shown as `$1,234.50` or `#,##0.00` in Excel
+  now converts with its thousands separators and decimals, rounded half away from zero as Excel
+  does (2.5 with format `0` is 3). Huge or non-finite values fall back to General formatting
+  instead of failing the sheet.
+- The site sends `Referrer-Policy` and `X-Content-Type-Options: nosniff`, and its in-site links
+  no longer carry a converted address, so analytics never receives one in a page URL or referrer.
+- The hosted limits shown on `/formats`, `/pricing` and `/terms` come from one source, and the
+  `/terms` and homepage limit wording match the Free plan and the site's actual 40-page demo limit.
+- Dependency updates (vitest, vite) that clear all known advisories in `web/`.
 - `docs/errors.md` is corrected to the codes the API returns, including the hosted ones
   (`unauthorized`, `key_revoked`, `rate_limited`, `quota_exceeded`, `file_too_large`,
   `too_many_pages`, `busy`, `timeout`).

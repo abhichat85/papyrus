@@ -11,6 +11,7 @@ from __future__ import annotations
 from papyrus.config import ConvertOptions
 from papyrus.detect import Detection
 from papyrus.ir import Asset, Document, heading, image, key_values
+from papyrus.parsers import ocr_notes
 from papyrus.parsers.base import BaseParser
 from papyrus.parsers.text import text_to_blocks
 from papyrus.utils.files import human_bytes, safe_name
@@ -59,7 +60,7 @@ class ImageParser(BaseParser):
                 doc.extend(text_to_blocks(text))
                 doc.metadata["ocr"] = True
         else:
-            doc.warn("Image has no text layer — re-run with OCR to transcribe it.")
+            doc.warn(f"Image has no text layer. {ocr_notes.RUN_LOCALLY}")
         return doc
 
     def _ocr(self, data: bytes, doc: Document) -> str:
@@ -67,12 +68,15 @@ class ImageParser(BaseParser):
             import pytesseract
             from PIL import Image as PILImage
         except ImportError:
-            doc.warn("OCR requested but `papyrus-engine[ocr]` is not installed.")
+            doc.warn(ocr_notes.UNAVAILABLE)
             return ""
         try:
             with PILImage.open(_buffer(data)) as img:
                 return clean(pytesseract.image_to_string(img))
         except Exception as exc:
+            if ocr_notes.tesseract_missing(exc):
+                doc.warn(ocr_notes.UNAVAILABLE)
+                return ""
             doc.warn(f"OCR failed: {exc}")
             return ""
 

@@ -21,6 +21,16 @@ claude mcp add papyrus -- uvx --from git+https://github.com/abhichat85/papyrus p
 PyPI is not live yet, so that line installs from source. Once `papyrus-engine`
 is published, the line becomes `claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp`.
 
+To read scanned pages and images (`ocr=true`), the machine also needs the
+Tesseract program (`brew install tesseract` or `apt install tesseract-ocr`),
+and the line takes the OCR extra:
+
+```sh
+claude mcp add papyrus -- uvx --from "papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus" papyrus-mcp
+```
+
+Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp`.
+
 ## Which tool to use
 
 - `inspect_document`: start here when the file's type or size is unknown. It
@@ -47,13 +57,16 @@ is published, the line becomes `claude mcp add papyrus -- uvx --from papyrus-eng
 
 ## Scanned PDFs and images
 
-OCR is not available through the MCP tools; they never turn it on. Without
-OCR, a PDF with no text layer converts to little or nothing (Papyrus warns
+OCR is off by default. Without OCR, a PDF with no text layer converts to little or nothing (Papyrus warns
 when at least half of the pages have no extractable text), and an image converts to a
 placeholder plus a warning. Do not guess at the contents of a scanned page.
 
-For scanned PDFs or images, use the CLI with OCR. This needs
-`papyrus-engine[ocr]` and the Tesseract binary installed on the machine:
+For scanned PDFs or images, ask for OCR: pass `ocr=true` to
+`convert_document`, `convert_to_file` or `convert_to_chunks`. OCR runs locally
+and needs `papyrus-engine[ocr]` and the Tesseract binary installed on the
+machine; if either is missing you get one warning, not a failure. In that case
+tell the user to install Tesseract and re-add the server with the OCR line from
+the Install section. The CLI does the same with `--ocr`:
 
 ```sh
 papyrus convert FILE -o out/ --ocr

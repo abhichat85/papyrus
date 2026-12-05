@@ -75,3 +75,17 @@ def test_support_matrix_returns_a_fresh_copy():
     first = support_matrix()
     first[0]["family"] = "changed"
     assert support_matrix()[0]["family"] != "changed"
+
+
+def test_hosted_ocr_notes_match_the_engine_warning():
+    """The matrix, README and docs promise the same hint the engine gives."""
+    from pathlib import Path
+
+    from papyrus.parsers import ocr_notes
+
+    assert ocr_notes.RUN_LOCALLY.lower().startswith("run locally with ocr")
+    notes = [e["notes"] for e in support_matrix() if e["family"] in ("PDF (scanned)", "Images")]
+    assert len(notes) == 2 and all("run locally with OCR" in n for n in notes)
+    root = Path(__file__).resolve().parent.parent
+    for page in ("README.md", "docs/formats.md"):
+        assert (root / page).read_text().count('"run locally with OCR" warning') == 2, page

@@ -103,7 +103,7 @@ against the parser registry and the fixtures. Regenerate with
 | Format | Extensions | Status | Notes |
 | --- | --- | --- | --- |
 | PDF (digital) | `.pdf` | Supported | Headings, tables, columns, page anchors. Running headers and footers are removed. |
-| PDF (scanned) | `.pdf` | Local only, with OCR | Hosted conversion shows a clear "scanned: run locally with OCR" warning. |
+| PDF (scanned) | `.pdf` | Local only, with OCR | Hosted conversion shows a clear "run locally with OCR" warning. |
 | Word (DOCX) | `.docx`, `.docm` | Supported | Headings, lists, tables (merged cells), charts as tables, and tracked changes (as accepted). |
 | PowerPoint (PPTX) | `.pptx`, `.pptm` | Supported | Slides in reading order, tables and speaker notes. |
 | Spreadsheets (XLSX, CSV, TSV) | `.xlsx`, `.xlsm`, `.csv`, `.tsv`, `.tab` | Supported | Displayed or stored values, merged cells, comments. Hidden sheets are skipped unless asked for. |
@@ -115,7 +115,7 @@ against the parser registry and the fixtures. Regenerate with
 | Jupyter notebooks (IPYNB) | `.ipynb` | Supported | Markdown cells, code cells with their language, and text outputs. |
 | Rich Text (RTF) | `.rtf` | Supported | Text, paragraphs, bold and italic. |
 | ZIP archives | `.zip` | Supported | Converted file by file; each member keeps its own heading. |
-| Images | `.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.tif`, and more | Local only, with OCR | Hosted returns the image's facts without OCR, with a warning that text extraction needs local OCR. |
+| Images | `.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.tif`, and more | Local only, with OCR | Hosted returns the image's facts without OCR, with a "run locally with OCR" warning. |
 | Legacy Office (.doc, .xls, .ppt) | `.doc`, `.xls`, `.ppt` | Detected, not converted | Recognised and refused; the error says to save it as .docx, .xlsx or .pptx first. |
 | Audio and video | `.mp3`, `.wav`, `.m4a`, `.mp4`, `.mov`, `.webm` | Not in 1.0 | Not in 1.0. |
 <!-- formats:end -->
@@ -248,10 +248,17 @@ Nothing to install first: `uvx` fetches it on the agent's first call. Once
 `claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp`. Any MCP
 host works the same way: point it at the `uvx` command.
 
+To read scanned pages and images through MCP (`ocr=true`), install Tesseract
+on the machine and add the OCR extra to the line:
+
+```sh
+claude mcp add papyrus -- uvx --from "papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus" papyrus-mcp
+```
+
 Five tools: `inspect_document` (what is this, and what would reading it
 cost?), `convert_document`, `convert_to_file`, `convert_to_chunks`,
 `list_supported_formats`. Long documents paginate with the exact next call in
-the footer, so a 300-page report never blows the context window. See
+the footer, so a long report never blows the context window. See
 [`examples/mcp_claude_code.md`](examples/mcp_claude_code.md).
 
 ### Integrations and docs
@@ -334,23 +341,35 @@ See [`AGENTS.md`](AGENTS.md) for the rules and
 
 ## Benchmarks
 
-35 real public documents, scored against ground truth taken from the source
-files themselves, never from any tool's output. Run 2026-12-05 on an
-Apple-silicon laptop (CPU only).
+37 real public documents, scored against ground truth taken from the source
+files themselves, never from any tool's output. Run 2026-12-06 on GitHub
+Actions (`ubuntu-latest`, CPU only), every tool in its own job on a machine
+GitHub assigned; the CPUs differed, so speed comparisons are across different
+CPUs (Papyrus on an EPYC 7763, the others on the same or a newer CPU).
 
-| | Papyrus 0.1.0 | MarkItDown 0.1.5 | Docling 2.156.0 |
-|---|---:|---:|---:|
-| converted (of 35) | **35** | **35** | 31 |
-| text recall | 95% | **96%** | 94% |
-| heading recall | 94% | 62% | **100%** |
-| table cell recall | 87% | 94% | **96%** |
-| median seconds per document | **0.01** | 0.29 | 0.21 |
-| seconds for all 7 PDFs | **43** | 129 | 740 |
+| | Papyrus 0.1.0 | MarkItDown 0.1.9 | Docling 2.156.0 | Marker 2.2.1 fast | Marker 2.2.1 balanced | MinerU 4.3.0 basic |
+|---|---:|---:|---:|---:|---:|---:|
+| converted (of 37 real documents) | 37 | 36 | 34 | 28 of 35 accepted | 15 of 35 accepted | 8 of 8 accepted |
+| text recall | **95%** | 91% | 94% | 92% | 96% | 94% |
+| heading recall | 94% | 62% | 91% | 80% | 70% | **99%** |
+| table cell recall | 87% | **94%** | 95% | 66% | 69% | — |
+| median seconds per document | **0.03** | 0.10 | 0.11 | 6.19 | 3.42 | 46.37 |
+| seconds for all 7 PDFs | 80.2 | **22.3** | 464 | 446 | — (0 of 7 converted) | 553 |
+| seconds per PDF page | 0.42 | **0.12** | 2.46 | 2.36 | — | 2.93 |
+| failures / timeouts | 0 / 0 | 1 / 0 | 3 / 0 | 7 / 0 | 2 / 18 | 0 / 0 |
 
-Papyrus matches Docling on PDF headings and on Word, leads on PDF text, and
-is the fastest on every format. Its gaps are Excel and HTML, which the full
-write-up explains, along with the four bugs the benchmark found and the fixes
-that followed: [`bench/RESULTS.md`](bench/RESULTS.md).
+Papyrus has the fastest median time per document of every tool in the
+benchmark, and the best text recall of the tools that converted every
+document (Marker balanced scores 96% on the 15 of 35 documents it finished within the
+time limit). MarkItDown is faster on PDFs
+(seconds for all 7 PDFs) but drops PDF structure: it finds 0% of PDF
+headings. Docling has the best table-cell recall and is about 6× slower than
+Papyrus on PDFs. Marker and MinerU are PDF-first and do best on the scanned
+PDF, where OCR is on by default; Papyrus's OCR is opt-in, so out of the box
+it reads nothing from a scan. Papyrus's gaps are Excel, HTML tables and scans
+without opt-in OCR, which [`bench/ANALYSIS.md`](bench/ANALYSIS.md) explains,
+along with the four bugs the benchmark found and the fixes that followed.
+Full results, method and versions: [`bench/RESULTS.md`](bench/RESULTS.md).
 
 ## Privacy and security
 

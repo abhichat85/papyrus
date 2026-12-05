@@ -37,6 +37,7 @@ from papyrus.ir import (
     paragraph,
     table,
 )
+from papyrus.parsers import ocr_notes
 from papyrus.parsers.base import BaseParser
 from papyrus.utils.deadline import expired, mark_stopped
 from papyrus.utils.tables import split_header, trim
@@ -135,10 +136,10 @@ class PDFParser(BaseParser):
                         )
                     )
 
-            if empty_pages and empty_pages >= max(1, pages // 2):
+            if not options.ocr and empty_pages and empty_pages >= max(1, pages // 2):
                 doc.warn(
                     f"{empty_pages} of {pages} pages had no extractable text — "
-                    "this looks like a scanned PDF. Re-run with OCR enabled."
+                    f"this looks like a scanned PDF. {ocr_notes.RUN_LOCALLY}"
                 )
         finally:
             pdf.close()
@@ -492,11 +493,13 @@ def _extract_images(page: Any, number: int, options: ConvertOptions, doc: Docume
 
 def _ocr_page(page: Any, doc: Document) -> str:
     """OCR a page image. Requires Tesseract; degrades to a warning."""
+    if ocr_notes.UNAVAILABLE in doc.warnings:
+        return ""  # already said once for this document
     try:
         import pytesseract
         from PIL import Image
     except ImportError:
-        doc.warn("OCR requested but `papyrus-engine[ocr]` is not installed.")
+        doc.warn(ocr_notes.UNAVAILABLE)
         return ""
     try:
         import io as _io
@@ -507,6 +510,9 @@ def _ocr_page(page: Any, doc: Document) -> str:
         img = Image.open(_io.BytesIO(pix.tobytes("png")))
         return clean(pytesseract.image_to_string(img))
     except Exception as exc:
+        if ocr_notes.tesseract_missing(exc):
+            doc.warn(ocr_notes.UNAVAILABLE)
+            return ""
         doc.warn(f"OCR failed on page {page.number + 1}: {exc}")
         return ""
 

@@ -143,7 +143,7 @@ def test_a_datetime_keeps_its_time_component(convert):
 
 def test_currency_and_percent_formats_are_honoured(convert):
     markdown = convert(HARD / "hard.xlsx").markdown
-    assert "$1234.50" in markdown or "$1234.5" in markdown
+    assert "$1,234.50" in markdown
     assert "7.5%" in markdown
     assert "-$890" in markdown
 
@@ -728,3 +728,67 @@ def test_xml_mixed_content_keeps_words_apart(convert_bytes):
     xml = b"<root><e>Name:<first>Ada</first><last>Reed</last></e><e>x</e></root>"
     r = convert_bytes(xml, "p.xml")
     assert "Name: Ada Reed" in r.markdown
+
+
+def test_the_scanned_pdf_warning_says_to_run_locally_with_ocr(convert):
+    warning = next(w for w in convert(HARD / "scanned.pdf").warnings if "OCR" in w)
+    assert "Run locally with OCR" in warning
+    assert "`--ocr`" in warning and "`ocr=true`" in warning and "papyrus serve" in warning
+    assert "hosted services do not run OCR" in warning
+
+
+def test_ocr_that_cannot_run_warns_once_per_document(convert, monkeypatch):
+    import builtins
+
+    from papyrus.config import ConvertOptions
+    from papyrus.parsers import ocr_notes
+
+    real_import = builtins.__import__
+
+    def no_pytesseract(name, *args, **kwargs):
+        if name == "pytesseract":
+            raise ImportError(name)
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", no_pytesseract)
+    result = convert(HARD / "scanned.pdf", ConvertOptions(ocr=True))
+    ocr_warnings = [w for w in result.warnings if "OCR" in w]
+    assert ocr_warnings == [ocr_notes.UNAVAILABLE]
+    assert "papyrus-engine[ocr]" in ocr_notes.UNAVAILABLE and "Tesseract" in ocr_notes.UNAVAILABLE
+
+
+def test_a_missing_tesseract_program_warns_once_and_names_it(convert, monkeypatch):
+    import sys
+    import types
+
+    from papyrus.config import ConvertOptions
+    from papyrus.parsers import ocr_notes
+
+    class TesseractNotFoundError(EnvironmentError):
+        pass
+
+    def image_to_string(_img):
+        raise TesseractNotFoundError("tesseract is not installed or it's not in your PATH")
+
+    fake = types.SimpleNamespace(image_to_string=image_to_string)
+    monkeypatch.setitem(sys.modules, "pytesseract", fake)
+    result = convert(HARD / "scanned.pdf", ConvertOptions(ocr=True))
+    ocr_warnings = [w for w in result.warnings if "OCR" in w]
+    assert ocr_warnings == [ocr_notes.UNAVAILABLE]
+
+
+def test_no_ocr_hint_when_ocr_was_already_requested(convert):
+    from papyrus.config import ConvertOptions
+
+    result = convert(HARD / "scanned.pdf", ConvertOptions(ocr=True))
+    assert not any("Run locally with OCR" in w for w in result.warnings)
+
+
+def test_image_hint_only_without_ocr(convert):
+    from papyrus.config import ConvertOptions
+
+    image = HARD / "photo.png"
+    plain = convert(image).warnings
+    asked = convert(image, ConvertOptions(ocr=True)).warnings
+    assert any("`ocr=true`" in w for w in plain)
+    assert not any("Run locally with OCR" in w for w in asked)

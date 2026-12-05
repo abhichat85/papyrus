@@ -20,7 +20,7 @@ DEV_PAGES = [DOCS / "dev.md", *sorted((DOCS / "dev").glob("*.md"))]
 
 EXPECTED = [
     "quickstart", "cli", "python", "http-api", "mcp", "docker", "formats", "security",
-    "cloud", "dev", "integrations", "output", "guides/rag-langchain", "guides/rag-llamaindex",
+    "cloud", "claims", "dev", "integrations", "output", "guides/rag-langchain", "guides/rag-llamaindex",
     "guides/mcp-claude-code", "guides/ci", "dev/keys", "dev/limits", "dev/api-reference",
 ]  # fmt: skip
 

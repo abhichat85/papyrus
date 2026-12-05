@@ -13,7 +13,7 @@ same bytes (apart from PDF metadata dates, which are fixed here).
     python bench/make_long_pdf.py OUT.pdf --pages 12 --header "Acme Corp — Annual Report"
 
 `build()` is also imported by `tests/make_hard_fixtures.py` (the 12-page
-financial fixture) and `bench/profile.py`.
+financial fixture) and `bench/profile_pdf.py`.
 """
 
 from __future__ import annotations

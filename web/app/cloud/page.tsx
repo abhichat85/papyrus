@@ -7,6 +7,7 @@ import LinkForm from "@/components/LinkForm";
 import ProductHero from "@/components/ProductHero";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
+import { HOSTED_FILE_LABEL, HOSTED_PDF_PAGES } from "@/lib/limits";
 import { CONVERT_HREF, TEAMS_URL } from "@/lib/site";
 import { TOOLS } from "@/lib/tools";
 
@@ -46,7 +47,7 @@ export default function CloudPage() {
                   Or try a free tool
                 </Link>
               </div>
-              <p className="phero-fine">Up to 4 MB, and the first 40 pages of a PDF.</p>
+              <p className="phero-fine">Up to {HOSTED_FILE_LABEL}, and the first {HOSTED_PDF_PAGES} pages of a PDF.</p>
             </>
           }
           floors={[

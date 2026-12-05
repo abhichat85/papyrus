@@ -166,13 +166,13 @@ def test_xlsx_respects_number_formats(convert, fixtures):
     """0.05 formatted as a percentage must not render as 0.05."""
     markdown = convert(fixtures / "sample.xlsx").markdown
     assert "5%" in markdown and "0.05" not in markdown
-    assert "$100000" in markdown
+    assert "$100,000" in markdown
 
 
 def test_xlsx_puts_the_minus_outside_the_currency_symbol(convert, fixtures):
     markdown = convert(fixtures / "sample.xlsx").markdown
-    assert "-$120000" in markdown
-    assert "$-120000" not in markdown
+    assert "-$120,000" in markdown
+    assert "$-120,000" not in markdown
 
 
 def test_xlsx_splits_regions_on_blank_rows(convert, fixtures):

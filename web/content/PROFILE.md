@@ -2,7 +2,7 @@
 
 Timing and memory for converting long, digital, report-style PDFs
 (`bench/make_long_pdf.py`: a heading, two paragraphs and an eight-row
-ruled table per page). Reproduce with `python bench/profile.py`.
+ruled table per page). Reproduce with `python bench/profile_pdf.py`.
 
 - **Date:** 2026-12-05
 - **Machine:** Apple M1, macOS 15.5, Python 3.11

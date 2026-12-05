@@ -50,6 +50,10 @@ jobs:
         # Every command the developer docs show, run against the fixtures.
         if: matrix.python == '3.12'
         run: bash scripts/doc_commands.sh
+      - name: Privacy evidence cites
+        # Every path:line cite in docs/privacy-evidence.md names real lines.
+        if: matrix.python == '3.12'
+        run: python scripts/check_privacy_evidence.py
 
   hosted:
     name: Hosted (Postgres schema, engine, dashboard)
@@ -185,6 +189,10 @@ jobs:
       - name: API reference is current
         # docs/dev/api-reference.md, rendered from the API's OpenAPI document.
         run: python scripts/render_api_reference.py --check
+      - name: Claims ledger
+        # Every public claim (homepage, README, format pages, pricing, docs) has
+        # evidence and agrees with it; docs/claims.md is current. Standard library only.
+        run: python scripts/claims_check.py
       - name: HTTP example against papyrus serve
         run: |
           papyrus serve --port 8787 &

@@ -195,3 +195,26 @@ describe("/privacy", () => {
     expect(section?.items?.map((item) => item.lead)).toEqual(EVENT_NAMES);
   });
 });
+
+describe("the referrer gate", () => {
+  it("sends Referrer-Policy: strict-origin on every path", async () => {
+    const config = (await import("../next.config")).default;
+    const rules = await config.headers!();
+    const all = rules.find((rule) => rule.source === "/:path*");
+    expect(all?.headers).toContainEqual({ key: "Referrer-Policy", value: "strict-origin" });
+  });
+
+  it("sends X-Content-Type-Options: nosniff on every path", async () => {
+    const config = (await import("../next.config")).default;
+    const rules = await config.headers!();
+    const all = rules.find((rule) => rule.source === "/:path*");
+    expect(all?.headers).toContainEqual({ key: "X-Content-Type-Options", value: "nosniff" });
+  });
+
+  it("keeps SiteNav and SiteFooter free of plain anchors to site pages", () => {
+    for (const file of ["SiteNav.tsx", "SiteFooter.tsx", "ProductsMenu.tsx"]) {
+      const text = readFileSync(new URL(`../components/${file}`, import.meta.url), "utf8");
+      expect(text, file).not.toMatch(/<a\b[^>]*href=(?:"\/|\{BENCHMARK_URL\})/);
+    }
+  });
+});

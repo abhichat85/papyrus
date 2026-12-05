@@ -1,0 +1,6 @@
+# Marker for bench/convert_all.py (marker-fast and marker-balanced, one venv
+# each), CPU only. [full] adds the DOCX/PPTX/XLSX/EPUB/HTML converters.
+# Balanced mode also needs llama.cpp's llama-server binary, which the
+# workflow downloads (pinned) from llama.cpp's GitHub releases.
+--extra-index-url https://download.pytorch.org/whl/cpu
+marker-pdf[full]==2.2.1

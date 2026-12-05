@@ -6,6 +6,7 @@
  * setting that proves it.
  */
 
+import { HOSTED_FILE_LABEL, HOSTED_PDF_PAGES } from "./limits";
 import { EVENTS, EVENT_NAMES, type EventName } from "./analytics";
 import type { IconName } from "../components/Ico";
 import { LINK_CACHE_HOURS } from "./server/convert-link";
@@ -111,7 +112,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     icon: "status",
     title: `Page views, plus ${EVENT_NAMES.length} counted events.`,
     paragraphs: [
-      "The site uses Vercel Web Analytics for page views. Vercel documents it as cookieless, so the site shows no cookie banner. A page view records only the path of the site's own page, such as /convert/pdf, with any query string or fragment removed. The address of a public link you convert is reduced to the pattern /[link], and a share link to /s/[token], so neither the converted address nor a share excerpt reaches analytics.",
+      "The site uses Vercel Web Analytics for page views. Vercel documents it as cookieless, so the site shows no cookie banner. A page view records only the path of the site's own page, such as /convert/pdf, with any query string or fragment removed: the address of a public link you convert is reduced to the pattern /[link], and a share link to /s/[token]. The site also tells browsers to send other sites, and its own next page view, only its domain as the referrer.",
       "On top of page views, the site sends the custom events below. Each records the same reduced page path and the properties listed, and nothing else: never a file name, never a web address you converted or its domain, never any of a file's content.",
       "The events are about what was converted, how large it was and how it went, not who converted it. Durations and sizes are bands, never exact values.",
     ],
@@ -149,7 +150,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     icon: "key",
     title: "Papyrus Dev accounts.",
     paragraphs: [
-      "Papyrus Dev is in private beta, and you sign in with GitHub. If we invite you by email, your email and our note are on the invite list before you sign in; nothing else in this section is kept until you sign in. Your session is kept in an encrypted cookie in your browser, not in our database.",
+      "Papyrus Dev is in private beta, and you sign in with GitHub. If we invite you by email, your email and our note are on the invite list before you sign in; nothing else in this section is kept until you sign in. Your session is kept in an encrypted cookie in your browser, not in our database. A second, plain cookie, pd_hint, holds only the value 1 so the menu can say Dashboard instead of Sign in; it carries no identity, lasts 30 days, and is removed when you sign out.",
       "A Papyrus Dev account holds:",
     ],
     items: [
@@ -199,7 +200,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     icon: "size",
     title: "Limits may change.",
     paragraphs: [
-      "The hosted limits today are 4 MB per file and the first 40 pages of a document, with a per-minute rate limit for each visitor. They exist to keep the service free and available, and we may raise, lower or add limits at any time. The current figures are on the pricing page.",
+      `The hosted limits today are ${HOSTED_FILE_LABEL} per file and the first ${HOSTED_PDF_PAGES} pages of a PDF, with a per-minute rate limit for each visitor. They exist to keep the service free and available, and we may raise, lower or add limits at any time. The current figures are on the pricing page.`,
       "We may also change or end any part of the service, and we may update these terms. The date at the top shows the last change.",
     ],
   },

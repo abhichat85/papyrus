@@ -65,7 +65,7 @@ function newId(): string {
 
 /**
  * The ceiling to assume when /api/formats cannot be reached: the hosted
- * site's 4 MB, which is also under Vercel's request-body cap, so an oversized
+ * site's hosted file limit (HOSTED_FILE_BYTES), which is also under Vercel's request-body cap, so an oversized
  * file still gets our message instead of a bare 413.
  */
 export const FALLBACK_UPLOAD_LIMIT_BYTES = HOSTED_FILE_BYTES;

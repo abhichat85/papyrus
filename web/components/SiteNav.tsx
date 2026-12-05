@@ -1,6 +1,7 @@
 import Link from "next/link";
 import GithubMark from "@/components/GithubMark";
 import Ico from "@/components/Ico";
+import NavAccountLink from "@/components/NavAccountLink";
 import ProductsMenu from "@/components/ProductsMenu";
 import { BENCHMARK_URL, CONVERT_HREF, DOCS_URL, GITHUB } from "@/lib/site";
 
@@ -49,10 +50,10 @@ export default async function SiteNav({ current }: { current?: Current }) {
             <Ico name="pricing" />
             Pricing
           </Link>
-          <a href={BENCHMARK_URL} className="optional">
+          <Link href={BENCHMARK_URL} className="optional">
             <Ico name="benchmark" />
             Benchmark
-          </a>
+          </Link>
         </div>
         <div className="nav-end">
           <a className="gh" href={GITHUB} aria-label={count ? `GitHub, ${count} stars` : "GitHub"}>
@@ -60,11 +61,9 @@ export default async function SiteNav({ current }: { current?: Current }) {
             <span className="optional">GitHub</span>
             {count ? <span className="gh-count">{compact(count)}</span> : null}
           </a>
-          {/* Papyrus Dev's sign-in; /dashboard sends a visitor without a session to /signin. */}
-          <Link className="nav-signin" href="/dashboard">
-            <Ico name="signIn" />
-            Sign in
-          </Link>
+          {/* Papyrus Dev's sign-in, "Dashboard" once the hint cookie says so (client-side, so pages stay static);
+              /dashboard sends a visitor without a session to /signin. */}
+          <NavAccountLink />
           <Link className="btn btn--small nav-convert" href={CONVERT_HREF} aria-current={mark("convert")}>
             <Ico name="upload" />
             <span className="nav-convert-long">Convert a file</span>

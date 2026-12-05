@@ -8,7 +8,7 @@ drift from the code; CI fails if it is stale.
 | Format | Extensions | Status | Notes |
 | --- | --- | --- | --- |
 | PDF (digital) | `.pdf` | Supported | Headings, tables, columns, page anchors. Running headers and footers are removed. |
-| PDF (scanned) | `.pdf` | Local only, with OCR | Hosted conversion shows a clear "scanned: run locally with OCR" warning. |
+| PDF (scanned) | `.pdf` | Local only, with OCR | Hosted conversion shows a clear "run locally with OCR" warning. |
 | Word (DOCX) | `.docx`, `.docm` | Supported | Headings, lists, tables (merged cells), charts as tables, and tracked changes (as accepted). |
 | PowerPoint (PPTX) | `.pptx`, `.pptm` | Supported | Slides in reading order, tables and speaker notes. |
 | Spreadsheets (XLSX, CSV, TSV) | `.xlsx`, `.xlsm`, `.csv`, `.tsv`, `.tab` | Supported | Displayed or stored values, merged cells, comments. Hidden sheets are skipped unless asked for. |
@@ -20,7 +20,7 @@ drift from the code; CI fails if it is stale.
 | Jupyter notebooks (IPYNB) | `.ipynb` | Supported | Markdown cells, code cells with their language, and text outputs. |
 | Rich Text (RTF) | `.rtf` | Supported | Text, paragraphs, bold and italic. |
 | ZIP archives | `.zip` | Supported | Converted file by file; each member keeps its own heading. |
-| Images | `.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.tif`, and more | Local only, with OCR | Hosted returns the image's facts without OCR, with a warning that text extraction needs local OCR. |
+| Images | `.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.tif`, and more | Local only, with OCR | Hosted returns the image's facts without OCR, with a "run locally with OCR" warning. |
 | Legacy Office (.doc, .xls, .ppt) | `.doc`, `.xls`, `.ppt` | Detected, not converted | Recognised and refused; the error says to save it as .docx, .xlsx or .pptx first. |
 | Audio and video | `.mp3`, `.wav`, `.m4a`, `.mp4`, `.mov`, `.webm` | Not in 1.0 | Not in 1.0. |
 <!-- formats:end -->
@@ -36,7 +36,7 @@ when you run Papyrus Core locally with OCR: install `papyrus-engine[ocr]`,
 install the Tesseract program, and pass `--ocr` on the command line (or the
 `ocr` form field to the [HTTP API](http-api.md)). Without OCR, a PDF warns when
 at least half its pages have no text, and an image gives a placeholder plus a
-warning. The [MCP tools](mcp.md) never enable OCR.
+warning. The [MCP tools](mcp.md) take `ocr=true` (same requirements).
 
 ## Legacy Office files
 

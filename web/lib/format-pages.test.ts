@@ -12,6 +12,7 @@ import {
   familyOf,
   findFormatPage,
   headingFor,
+  hostedLimitForFamily,
   hostedLimitsFor,
   limitFamiliesFor,
   localLimitsOf,
@@ -243,5 +244,15 @@ describe("localLimitsOf", () => {
   it("keeps the matrix text, or its local part when it states both", () => {
     expect(localLimitsOf(familyOf(findFormatPage("word")!))).toBe("50 MB per file.");
     expect(localLimitsOf(familyOf(findFormatPage("pdf")!))).toBe("2,000 pages (PAPYRUS_MAX_PDF_PAGES).");
+  });
+});
+
+describe("hostedLimitForFamily", () => {
+  it("states the site's ceiling for each format it takes, and nothing for the rest", () => {
+    const named = (name: string) => formats.families.find((f) => f.family === name)!;
+    expect(hostedLimitForFamily(named("PDF (digital)"))).toBe(`${HOSTED_FILE_LABEL} per file and the first ${HOSTED_PDF_PAGES} pages.`);
+    expect(hostedLimitForFamily(named("Word (DOCX)"))).toBe(`${HOSTED_FILE_LABEL} per file.`);
+    expect(hostedLimitForFamily(named("PDF (scanned)"))).toBeNull();
+    expect(hostedLimitForFamily(named("Audio and video"))).toBeNull();
   });
 });

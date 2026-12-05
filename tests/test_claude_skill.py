@@ -64,8 +64,10 @@ def test_wording_and_fences():
         assert "```bash" not in text
 
 
-def test_ocr_guidance_points_at_the_cli_flag():
+def test_ocr_guidance_names_the_mcp_argument_and_the_cli_flag():
     _, body = _split(SKILL.read_text())
     assert "--ocr" in body
+    assert "ocr=true" in body
+    assert "ocr=true" in (SKILL_DIR / "README.md").read_text()
     assert "Tesseract" in body
     assert "--ocr" in (SKILL_DIR / "README.md").read_text()

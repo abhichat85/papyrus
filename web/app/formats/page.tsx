@@ -4,7 +4,16 @@ import Frame from "@/components/Frame";
 import Ico from "@/components/Ico";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
-import { FORMAT_PAGES, STATUS_LABEL, docsPage, formats, headingFor, pagesForFamily } from "@/lib/format-pages";
+import {
+  FORMAT_PAGES,
+  STATUS_LABEL,
+  docsPage,
+  formats,
+  headingFor,
+  hostedLimitForFamily,
+  localLimitsOf,
+  pagesForFamily,
+} from "@/lib/format-pages";
 
 export const metadata: Metadata = {
   title: "Supported formats: what Papyrus converts, keeps and refuses | Papyrus",
@@ -47,7 +56,8 @@ export default function FormatsPage() {
           title="What each format keeps."
           lede={
             <>
-              Statuses are as the matrix writes them. Pick a format to try it in the converter, or read the same table in{" "}
+              Statuses are as the matrix writes them. Limits are shown twice: Papyrus Core&rsquo;s own, on your machine,
+              and the smaller ones this site applies. Pick a format to try it in the converter, or read the same table in{" "}
               <a href={docsPage("formats", process.env.NEXT_PUBLIC_DOCS_URL)}>the docs</a>.
             </>
           }
@@ -59,6 +69,7 @@ export default function FormatsPage() {
                 <col className="matrix-col-status" />
                 <col />
                 <col className="matrix-col-limits" />
+                <col className="matrix-col-limits" />
                 <col className="matrix-col-pages" />
               </colgroup>
               <thead>
@@ -66,7 +77,8 @@ export default function FormatsPage() {
                   <th scope="col">Format</th>
                   <th scope="col">Status</th>
                   <th scope="col">Keeps</th>
-                  <th scope="col">Known limits</th>
+                  <th scope="col">Papyrus Core limits (your machine)</th>
+                  <th scope="col">On this site</th>
                   <th scope="col">Try it</th>
                 </tr>
               </thead>
@@ -81,7 +93,8 @@ export default function FormatsPage() {
                       </th>
                       <td className="matrix-status">{STATUS_LABEL[family.status]}</td>
                       <td>{family.notes}</td>
-                      <td>{family.limits || "—"}</td>
+                      <td>{localLimitsOf(family) || "—"}</td>
+                      <td>{hostedLimitForFamily(family) ?? "—"}</td>
                       <td>
                         {pages.length ? (
                           <ul className="matrix-pages">

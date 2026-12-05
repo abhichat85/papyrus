@@ -14,6 +14,16 @@ claude mcp add papyrus -- uvx --from git+https://github.com/abhichat85/papyrus p
 PyPI is not live yet, so that line installs from source. Once `papyrus-engine`
 is published, the line becomes `claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp`.
 
+To read scanned pages and images (`ocr=true`), the machine also needs the
+Tesseract program (`brew install tesseract` or `apt install tesseract-ocr`),
+and the line takes the OCR extra:
+
+```sh
+claude mcp add papyrus -- uvx --from "papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus" papyrus-mcp
+```
+
+Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp`.
+
 Copy the skill for all your projects:
 
 ```sh
@@ -31,8 +41,9 @@ cp -R skills/papyrus .claude/skills/
 Run both from this directory (`integrations/claude-code`). Claude Code picks
 the skill up on its next start.
 
-Scanned PDFs and images need OCR, which the MCP tools do not run. Use the
-CLI with `papyrus-engine[ocr]` and the Tesseract binary installed:
+Scanned PDFs and images need OCR. The MCP tools take `ocr=true`, and the CLI
+takes `--ocr`; both need `papyrus-engine[ocr]` and the Tesseract binary on the
+machine, and both run locally:
 
 ```sh
 papyrus convert FILE -o out/ --ocr

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import formats from "../content/formats.json";
+import { HOSTED_FILE_LABEL } from "../lib/limits";
 import { FORMAT_PAGES, familyNamed, hostedLimitsFor, localLimitsOf } from "../lib/format-pages";
 
 const ROUTES = ["/formats", ...FORMAT_PAGES.map((page) => `/convert/${page.slug}`)];
@@ -62,6 +63,15 @@ test.describe("before the converter hydrates", () => {
       expect(await page.locator("main").innerText()).not.toMatch(/papyrus convert\s+\S*:\/\//);
     });
   }
+
+  test("/formats labels the engine's limits as Papyrus Core's and shows the site's beside them", async ({ page }) => {
+    await page.goto("/formats");
+    await expect(page.getByRole("columnheader", { name: /Papyrus Core limits/ })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: /On this site/ })).toBeVisible();
+    const word = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Word (DOCX)" }) });
+    await expect(word).toContainText("50 MB per file.");
+    await expect(word).toContainText(`${HOSTED_FILE_LABEL} per file.`);
+  });
 
   test("/formats renders the full matrix without JavaScript", async ({ page }) => {
     await page.goto("/formats");

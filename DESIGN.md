@@ -218,9 +218,9 @@ A warm off-white board with near-black ink, one natural wood, and one deep green
 - **Mat Sage** (mat-faint): secondary text, pane heads, rail notes, hex dump and the dashed drop-zone border on the mat.
 
 ### Secondary
-- **Basswood** (bass): the Document IR. The IR block in the pipeline, the IR floor of every exploded model and its rail label, the seam between converter panes, wood-tone floor tags, the IR stage key, text selection, and the hero-note bullet offcuts.
+- **Basswood** (bass): the Document IR. The IR floor of every exploded model and its rail label, the seam between converter panes, wood-tone floor tags, text selection, and the hero-note bullet offcuts.
 - **Basswood Edge / Side** (bass-front, bass-side): the front and side faces of a wood slab, stepped darker away from the light.
-- **Basswood Ink** (bass-ink): recovered structure in text. Headings and tables in the Markdown output, string literals in code cards, the first column of ledgers, the IR stage title, warning borders and strike-throughs in the "lost" comparison.
+- **Basswood Ink** (bass-ink): recovered structure in text. Headings and tables in the Markdown output, string literals in code cards, the first column of ledgers, warning borders and strike-throughs in the "lost" comparison.
 - **Basswood Wash** (bass-wash): the fill of warning notes and the recovered-line strip.
 
 ### Neutral
@@ -252,11 +252,11 @@ A warm off-white board with near-black ink, one natural wood, and one deep green
 - **Display** (800, wdth 110–118, clamp(2.6rem, 5.5vw, 4.7rem), line-height 0.94, -0.035em): the home hero headline. Product and pricing heroes run it at clamp(2.3–2.6rem, 5vw, 4.4rem), wdth 116. Balanced wrapping; the second line is the mat-green answer line.
 - **Headline** (760, wdth 112, clamp(1.9rem, 3.8vw, 3rem), line-height 1.02, -0.03em): section headings on the home sheets, max 20ch. The closing title runs larger (clamp(2.1rem, 4.4vw, 3.4rem), max 16ch).
 - **Frame Title** (850, wdth 112, clamp(1.7rem, 3vw, 2.4rem), line-height 1.08): the heading inside a section frame on product and pricing pages, head block max 44rem.
-- **Title** (700–850, wdth 108–114, 1.02–1.3rem, -0.01em): pipeline stage names, job and FAQ headings, product tile and plan names, menu column heads, the drop-zone prompt.
+- **Title** (700–850, wdth 108–114, 1.02–1.3rem, -0.01em): FAQ headings, product tile and plan names, menu column heads, the drop-zone prompt.
 - **Lede** (400, clamp(1.05rem, 1.5vw, 1.22rem), line-height 1.55, max 52ch, soft ink): the paragraph under each heading.
 - **Body** (400, 17px, line-height 1.6): running copy; secondary paragraphs at 0.86–0.98rem in soft ink, max 60ch.
-- **Label** (600–700, wdth 106–112, 0.8–0.95rem, sentence case): plate labels, pane heads, table headers, button text, job keys, footer column headings. Never uppercase, never tracked out.
-- **Mono** (400–600, 0.72–0.86rem, line-height 1.6–1.75): code, Markdown output, hex dumps, file facts, floor tags, rail labels, stage keys, surface shortcuts, byte counts (tabular numerals).
+- **Label** (600–700, wdth 106–112, 0.8–0.95rem, sentence case): plate labels, pane heads, table headers, button text, footer column headings. Never uppercase, never tracked out.
+- **Mono** (400–600, 0.72–0.86rem, line-height 1.6–1.75): code, Markdown output, hex dumps, file facts, floor tags, rail labels, surface shortcuts, byte counts (tabular numerals).
 
 ### Named Rules
 **The Width-Axis Rule.** Hierarchy comes from weight and the wdth axis (expanded 108–125% for display and labels, 100% for text), not from a second display family.
@@ -277,9 +277,9 @@ The home hero is a two-by-two grid: copy (1.1fr) beside the card-model plate (0.
 
 A **product hero** is two columns: the claim, lede and one action in a column of at most 33rem, and the exploded model beside it. It stacks below 960px.
 
-Content groups use ruled grids, not boxes: jobs, FAQ and pricing questions in two columns (one below 720–960px), comparison sheets side by side, code cards in two columns, the pipeline in five columns that becomes a ruled list below 1060px, the command panel as a ruled list of ways in (0.9fr) beside the terminal card (1.4fr), stacked below 960px. The hosting table collapses into labelled rows below 600px.
+Content groups use ruled grids, not boxes: FAQ and pricing questions in two columns (one below 720–960px), comparison sheets side by side, code cards in two columns, the command panel as a ruled list of ways in (0.9fr) beside the terminal card (1.4fr), stacked below 960px. The hosting table collapses into labelled rows below 600px.
 
-The sticky nav is 64px tall with an ink rule beneath. It always carries the wordmark, the Products menu, Pricing and the "Convert a file" action, including on phones; Docs, Benchmark and the GitHub label drop below 640px, and Tools and "Sign in" (Papyrus Dev, a plain link to /dashboard between GitHub and the action) below 560px.
+The sticky nav is 64px tall with an ink rule beneath. It always carries the wordmark, the Products menu, Pricing and the "Convert a file" action, including on phones; Docs, Benchmark and the GitHub label drop below 640px, and Tools and the account link below 560px. The account link is a plain link to /dashboard between GitHub and the action: the nav is static and always renders "Sign in"; after hydration it swaps to "Dashboard" when the `pd_hint` cookie is present (a plain hint set at sign-in and cleared at sign-out; it grants nothing, and /dashboard decides on the server). On phones the Products menu's Papyrus Dev column carries the same link, "Sign in or request access" or "Dashboard".
 
 The footer is six columns (brand at 1.3fr, then Products, Developers, Resources, Legal, Tools). From 961 to 1180px the brand takes its own row above the five link columns; below 960px it becomes two columns with the brand on its own row.
 
@@ -294,7 +294,7 @@ Depth is physical, from one upper-left light. 3D objects are real CSS-3D slabs w
 - **Depth Press** (`--depth-press`, edge plus `1px 2px 3px -1px rgba(27,28,30,0.22)`): a card being pressed, sunk to its edge.
 - **Well** (`--well`, inset `2px 2px 4px rgba(27,28,30,0.13)`, inset `1px 1px 0 rgba(27,28,30,0.1)`, inset `-1px -1px 0 rgba(255,255,255,0.75)`): surfaces cut into the board: the install command, the terminal body, the selected command tab, a ghost button on press, the GitHub star count, the menu's surfaces column.
 - **Lift 1–3** (`--lift-1/2/3`): the earlier single-layer lifts, still used by the mat plates (Lift 2 on the card-model plate, Lift 3 on the exploded-model plate) and some older home cards. New cards use the depth tokens.
-- **Cast shadow** (blurred dark fill offset down-right under a 3D ground): sits under the card model, the exploded model and each pipeline object.
+- **Cast shadow** (blurred dark fill offset down-right under a 3D ground): sits under the card model and the exploded model.
 
 ### Named Rules
 **The One Light Rule.** All shadows fall down and to the right; any new shadow keeps the positive x/y offset and the ink-tinted colour.
@@ -376,8 +376,14 @@ A slab stack on the mat plate, viewed from rotateX 56° / rotateZ -38°. Each fl
 ### Converter Seam (signature)
 The basswood strip between source and output is a minimap of the recovered structure: one ink tick per heading at its height in the document, scaled by heading depth, thicker basswood-ink ticks for tables. A basswood sweep runs down it while a file is being read.
 
-### Pipeline Objects
-Each stage is drawn as the object it handles (a sheet of bytes, a fanned stack, a thick basswood IR block, a printed sheet, cut chunks), with its key as a small mono plate annotation at the lower right; the IR stage's key and title take basswood. In the narrow list layout (below 1060px) only the object scales down (to 0.72); its key stays at full size (0.72rem) so it reads as a plate tag.
+### Format Page
+One per format at /convert/<format>: the converter preset to that format (its name in the drop prompt, a sample first, any file still accepted), then an example (input beside the Markdown Papyrus writes), then "Keeps and limits" in a section frame. Limits are always two lines: "On this site" (the hosted file size, and the page cap for PDFs, from `web/lib/limits.ts`) and a ledger headed "Papyrus Core limits", the engine's own on your machine. /formats shows the same pair as two columns of the support matrix. The 50 MB local ceiling is never shown as the site's.
+
+### Dashboard
+/dashboard is plain frames on the board, no 3D: a header with a ghost "Sign out" button, then frames for Usage (a flat 0.9rem meter in a well with an ink-soft fill, "N of M pages used this month" as the frame title and the reset date in the lede), Keys (the create-key form, then a table of name, key prefix, created, last used and Revoke; a new key is shown once), Recent calls (the last 20), Need more / Request access, and Account (delete). Forms use the standard input and primary button; "Creating keys needs an invite" and "No verified email" use the Warning Note.
+
+### Sign-in Page
+/signin is a pricing-style head (display h1, mat answer line, lede) over one band: a single "Continue with GitHub" large primary button, a fine-print line linking Terms and Privacy, and a Warning Note when sign-in did not finish or is not configured here (then no button). It states that Papyrus Dev is a private beta and that signing in requests access; it shows no API address.
 
 ### Recovered Line
 The headline Papyrus recovered from a file, shown above the output: mono at 0.76rem in basswood ink on a basswood wash, 1px translucent basswood-ink border (rgba(122, 85, 35, 0.35)), 3px radius. It is recovered structure, so it takes wood, never mat.
@@ -400,7 +406,7 @@ Basswood-ink 1.5px border, basswood wash fill, 3px radius, ink text at 0.86rem.
 - **Do** keep labels in sentence case, weight 600–700, and widen them with the wdth axis rather than letter-spacing.
 - **Do** keep the one nav (with the Products menu and "Convert a file") and the one five-column footer on every page.
 
-- **Do** lead every important label with an icon: rail plates, card and plan titles, job, question and comparison headings, table row heads, ways in, and buttons. Icons come from Lucide only, at stroke 2 and 1.1em, in the text's own colour (soft ink on question and row heads), sitting on the label's first line. A trailing arrow marks a tile's link. The nav links and every Products-menu head and link carry the same marks; below 960px the nav bar drops its link marks for room. Display headings (h1, h2) and footer links carry no icon; the pipeline stages already carry their objects.
+- **Do** lead every important label with an icon: rail plates, card and plan titles, question and comparison headings, table row heads, ways in, and buttons. Icons come from Lucide only, at stroke 2 and 1.1em, in the text's own colour (soft ink on question and row heads), sitting on the label's first line. A trailing arrow marks a tile's link. The nav links and every Products-menu head and link carry the same marks; below 960px the nav bar drops its link marks for room. Display headings (h1, h2) and footer links carry no icon.
 
 ### Don't:
 - **Don't** use mat green on anything that isn't an action, active state, focus, or file-drop surface; the answer line of a page hero is the only exception.

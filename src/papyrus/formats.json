@@ -24,7 +24,7 @@
       "extensions": [".pdf"],
       "media_types": ["application/pdf"],
       "limits": "OCR runs locally with the [ocr] extra and Tesseract installed.",
-      "notes": "Hosted conversion shows a clear \"scanned: run locally with OCR\" warning.",
+      "notes": "Hosted conversion shows a clear \"run locally with OCR\" warning.",
       "fixtures": ["hard/scanned.pdf"]
     },
     {
@@ -153,7 +153,7 @@
       "extensions": [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp"],
       "media_types": ["image/png", "image/jpeg", "image/gif", "image/bmp", "image/tiff", "image/webp"],
       "limits": "OCR runs locally with the [ocr] extra and Tesseract installed.",
-      "notes": "Hosted returns the image's facts without OCR, with a warning that text extraction needs local OCR.",
+      "notes": "Hosted returns the image's facts without OCR, with a \"run locally with OCR\" warning.",
       "fixtures": ["hard/photo.png"]
     },
     {

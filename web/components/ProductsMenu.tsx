@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { useSignedInHint } from "@/components/NavAccountLink";
 import Ico, { type IconName } from "@/components/Ico";
 import { CONVERT_HREF, DOCS_URL } from "@/lib/site";
 
@@ -59,6 +60,7 @@ const SURFACES = [
 
 /** The Products menu: a native disclosure, so it works by keyboard and without JavaScript. */
 export default function ProductsMenu() {
+  const signedIn = useSignedInHint();
   const ref = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -99,14 +101,17 @@ export default function ProductsMenu() {
             </Link>
             <p className="menu-line">{column.line}</p>
             <ul>
-              {column.links.map(([label, href, icon]) => (
+              {column.links.map(([name, href, icon]) => {
+                const label = signedIn && href === "/dashboard" ? "Dashboard" : name;
+                return (
                 <li key={label}>
                   <Link href={href} onClick={() => ref.current?.removeAttribute("open")}>
                     <Ico name={icon} />
                     {label}
                   </Link>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </div>
         ))}

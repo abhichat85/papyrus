@@ -12,6 +12,15 @@ export const HOSTED_FILE_LABEL = "4 MB";
 /** The hosted converter reads the first this-many pages of a PDF. */
 export const HOSTED_PDF_PAGES = 40;
 
+/** What the hosted engine runs with beyond file size and pages (deploy/cloudrun.sh). */
+export const HOSTED_SECONDS = 40;
+export const HOSTED_ARCHIVE_MEMBERS = 100;
+export const HOSTED_RATE_PER_MINUTE = 20;
+
+/** Papyrus Core's own defaults on your machine (src/papyrus/config.py); you can raise them. */
+export const CORE_FILE_LABEL = "50 MB";
+export const CORE_PDF_PAGES_LABEL = "2,000";
+
 /** "4 MB, first 40 pages": the short form for a plan card. */
 export const HOSTED_LIMITS_SHORT = `${HOSTED_FILE_LABEL}, first ${HOSTED_PDF_PAGES} pages`;
 

@@ -44,6 +44,17 @@
       "why": "statistical tables and charts"
     },
     {
+      "name": "scanned-telegram-1965.pdf",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a7/Telegram_to_the_Secretary_of_Commerce_Requesting_Voting_Statistics_-_DPLA_-_4c4b7dc86fb7c86b4bde8f52d9378977.pdf",
+      "kind": "pdf",
+      "scanned": true,
+      "why": "scanned typewritten page, an image with no text layer: needs OCR",
+      "source": "U.S. Senate Committee on the Judiciary, telegram to the Secretary of Commerce, 20 March 1965; National Archives (Center for Legislative Archives), via DPLA and Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Telegram_to_the_Secretary_of_Commerce_Requesting_Voting_Statistics_-_DPLA_-_4c4b7dc86fb7c86b4bde8f52d9378977.pdf",
+      "licence": "Public domain: a work of the U.S. federal government (17 U.S.C. 105), marked public domain on Wikimedia Commons",
+      "truth": "Honorable John T. Connor Secretary Department of Commerce Washington, D.C. Please supply the Senate Judiciary Committee with all statistics that you have prepared and submitted to the Civil Rights Commission and all other information that you may have available pursuant to Title 8 of the Civil Rights Act, 1964, Public Law 88-352, wherein you were directed to conduct a survey and to compile registration in voting statistics in such geographic areas as may be recommended by the Commissioner on Civil Rights, etc. Time is of the essence since hearings start Tuesday, March 23 in the Senate Judiciary Committee on S. 1564, the President's draft bill to enforce the 15th Amendment to the Constitution of the United States and the Committee is instructed to report back to the Senate not later than April 9th. James O. Eastland Chairman Senate Committee on the Judiciary",
+      "truth_note": "The typed message, transcribed by hand from the page image (the printed Western Union form and the hand-corrected date are left out)."
+    },
+    {
       "name": "heading123.docx",
       "url": "https://raw.githubusercontent.com/apache/poi/trunk/test-data/document/heading123.docx",
       "kind": "docx",

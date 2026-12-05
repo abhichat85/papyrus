@@ -30,24 +30,24 @@ export function buildClaims(docsUrl: string | undefined): Claim[] {
     // The proof: three numbers from the benchmark.
     {
       id: "speed",
-      text: "17× faster than Docling on PDFs",
+      text: "Fastest median time per document of all tools tested",
       href: "/benchmark#results",
-      figure: "17×",
-      detail: "faster than Docling on PDFs. The benchmark's 7 PDFs took 43 s on a laptop CPU; Docling took 740 s.",
+      figure: "0.03 s",
+      detail: "Papyrus has the fastest median time per document of every tool in the benchmark: 0.03 s on a CPU runner, against MarkItDown 0.10 s, Docling 0.11 s, Marker 6.19 s and MinerU 46.37 s. Each tool ran in its own job on a GitHub-assigned machine: Papyrus on an AMD EPYC 7763, every other tool on the same or a newer CPU, so its lead is if anything understated.",
     },
     {
       id: "pdf-text",
       text: "Keeps more of a PDF's words than MarkItDown or Docling",
       href: "/benchmark#results",
       figure: "97%",
-      detail: "of the words in those PDFs kept, the most of the three tools. MarkItDown kept 90%, Docling 86%.",
+      detail: "of the words in those PDFs kept, the most of the three tools. MarkItDown kept 71%, Docling 86%.",
     },
     {
       id: "pdf-headings",
       text: "Finds every heading in the benchmark's PDFs",
       href: "/benchmark#results",
       figure: "100%",
-      detail: "of their headings found. MarkItDown found none; Docling found them all, 17 times slower.",
+      detail: "of their headings found. MarkItDown found none; Docling found them all, about 6 times slower.",
     },
     // Structure.
     { id: "formats", text: "What each format keeps, and where it stops", href: "/formats" },
@@ -59,7 +59,7 @@ export function buildClaims(docsUrl: string | undefined): Claim[] {
       href: "/privacy#links",
     },
     { id: "local", text: "Run it on your own machine, and no document leaves it.", href: "/privacy#local" },
-    { id: "limits", text: "Every limit is yours to set, with an environment variable.", href: docsPage("security", docsUrl) },
+    { id: "limits", text: "File size, page, row, archive and time limits are yours to set, with an environment variable.", href: docsPage("security", docsUrl) },
     // The developer section.
     { id: "mcp-tools", text: "Your agent gets five tools, and long documents come back in pages.", href: docsPage("mcp", docsUrl) },
   ];

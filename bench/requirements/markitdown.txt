@@ -1,0 +1,3 @@
+# MarkItDown for bench/convert_all.py (one tool per venv). Pinned: the
+# benchmark publishes the version it ran.
+markitdown[all]==0.1.9

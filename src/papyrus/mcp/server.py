@@ -155,7 +155,10 @@ def build_server(converter: Converter | None = None) -> Any:
             "tables, lists, code blocks, and page markers you can cite. "
             "Long documents are returned in slices — the footer tells you the "
             "exact call to make for the next one. For very large files prefer "
-            "`convert_to_file`."
+            "`convert_to_file`. "
+            "OCR (`ocr=true`) reads scanned pages and images locally; it needs "
+            "`papyrus-engine[ocr]` and the Tesseract binary, and warns instead of "
+            "failing when either is missing."
         ),
     )
     def convert_document(
@@ -164,6 +167,7 @@ def build_server(converter: Converter | None = None) -> Any:
         max_chars: int = DEFAULT_MAX_CHARS,
         include_frontmatter: bool = False,
         include_page_markers: bool = True,
+        ocr: bool = False,
     ) -> str:
         """Convert one document and return a slice of its Markdown."""
         target = _resolve(path)
@@ -174,6 +178,7 @@ def build_server(converter: Converter | None = None) -> Any:
             frontmatter=include_frontmatter,
             page_anchors=include_page_markers,
             images="placeholder",
+            ocr=ocr,
         )
         try:
             result = engine.convert(target, options)
@@ -202,7 +207,10 @@ def build_server(converter: Converter | None = None) -> Any:
             "to disk instead of returning it. Returns a short receipt listing "
             "what was written. This is the right tool for large documents and "
             "for batches — it costs almost no context, and you can then read "
-            "only the parts you need."
+            "only the parts you need. "
+            "OCR (`ocr=true`) reads scanned pages and images locally; it needs "
+            "`papyrus-engine[ocr]` and the Tesseract binary, and warns instead of "
+            "failing when either is missing."
         ),
     )
     def convert_to_file(
@@ -210,6 +218,7 @@ def build_server(converter: Converter | None = None) -> Any:
         output_dir: str,
         recursive: bool = False,
         include_chunks: bool = False,
+        ocr: bool = False,
     ) -> str:
         """Convert a file or folder to Markdown on disk."""
         source = _resolve(path)
@@ -230,7 +239,7 @@ def build_server(converter: Converter | None = None) -> Any:
         if not targets:
             return f"No files to convert in {source}"
 
-        options = ConvertOptions(chunk=include_chunks, images="placeholder")
+        options = ConvertOptions(chunk=include_chunks, images="placeholder", ocr=ocr)
         written: list[str] = []
         failed: list[str] = []
         used: set[str] = set()
@@ -272,7 +281,10 @@ def build_server(converter: Converter | None = None) -> Any:
             "retrieved fragment can still cite its source. Tables are never "
             "split from their header row and code blocks keep their fences. "
             "Returns JSON Lines; write it to disk with `save_to` for large "
-            "documents."
+            "documents. "
+            "OCR (`ocr=true`) reads scanned pages and images locally; it needs "
+            "`papyrus-engine[ocr]` and the Tesseract binary, and warns instead of "
+            "failing when either is missing."
         ),
     )
     def convert_to_chunks(
@@ -281,6 +293,7 @@ def build_server(converter: Converter | None = None) -> Any:
         chunk_overlap: int = 120,
         save_to: str = "",
         max_chars: int = DEFAULT_MAX_CHARS,
+        ocr: bool = False,
     ) -> str:
         """Convert a document into chunks suitable for a vector index."""
         target = _resolve(path)
@@ -292,6 +305,7 @@ def build_server(converter: Converter | None = None) -> Any:
             chunk=True,
             chunk_size=max(200, chunk_size),
             chunk_overlap=max(0, chunk_overlap),
+            ocr=ocr,
         )
         try:
             result = engine.convert(target, options)

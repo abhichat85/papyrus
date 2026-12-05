@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Ico, { type IconName } from "@/components/Ico";
+import { CORE_FILE_LABEL, CORE_PDF_PAGES_LABEL, HOSTED_FILE_LABEL, HOSTED_PDF_PAGES } from "@/lib/limits";
 import { FREE_DOC_PAGES, FREE_FILE_LABEL } from "@/lib/plans";
 
 type Product = "core" | "cloud" | "dev";
@@ -7,8 +8,8 @@ type Product = "core" | "cloud" | "dev";
 const ROWS: [string, IconName, string, string, string][] = [
   ["Who runs it", "who", "You, on your machine or server", "We do, in your browser", "We do, behind your API key"],
   ["How you use it", "cli", "CLI, Python, MCP server, Docker, HTTP", "Drop a file, paste a link, free tools", "HTTPS calls from any language"],
-  ["File size", "size", "50 MB (you can raise it)", "4 MB", `${FREE_FILE_LABEL} on the Free plan`],
-  ["PDF pages", "pages", "2,000 (you can raise it)", "First 40 pages", `${FREE_DOC_PAGES} per document on the Free plan`],
+  ["File size", "size", `${CORE_FILE_LABEL} (you can raise it)`, HOSTED_FILE_LABEL, `${FREE_FILE_LABEL} on the Free plan`],
+  ["PDF pages", "pages", `${CORE_PDF_PAGES_LABEL} (you can raise it)`, `First ${HOSTED_PDF_PAGES} pages`, `${FREE_DOC_PAGES} per document on the Free plan`],
   ["Scanned pages (OCR)", "scan", "Yes, with the OCR extra", "Not yet", "Not yet"],
   ["What happens to your file", "privacy", "Never leaves your machine", "Converted in memory, never stored", "Converted in memory, never stored"],
   ["Cost", "cost", "Free, forever", "Free", "Free in the beta; paid plans coming"],

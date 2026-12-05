@@ -1,0 +1,11 @@
+# Docling for bench/convert_all.py (one tool per venv), CPU only.
+# PyTorch's CPU wheels (local version "+cpu") sort above PyPI's CUDA build of
+# the same version, so pip takes them and skips gigabytes of CUDA libraries.
+--extra-index-url https://download.pytorch.org/whl/cpu
+docling==2.156.0
+# torch and torchvision are pinned as a pair. torchvision 0.29.x is built for
+# torch 2.14 but only declares torch>=2.14, so pip picks torch 2.15 and the
+# torchvision ops fail to load, which breaks transformers' image processor and
+# every PDF. (0.29.2 is not on the CPU index; 0.29.1 is.)
+torch==2.14.1
+torchvision==0.29.1
