@@ -100,6 +100,7 @@ src = ["src", "tests"]
 # Fixture literals are documents; wrapping them would obscure what they are.
 "tests/make_fixtures.py" = ["E501"]
 "tests/test_hard_formats.py" = ["E501"]
+"scripts/make_samples.py" = ["E501"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
