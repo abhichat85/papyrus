@@ -123,7 +123,7 @@ context window.
 | `POST /v1/compare` | naive extraction and Papyrus, side by side |
 | `POST /v1/detect` | identify a file without converting it |
 | `GET /v1/formats` | supported formats |
-| `GET /healthz` | liveness |
+| `GET /health` | liveness (`/healthz` too, except on Cloud Run) |
 
 **The demo site**
 
@@ -199,10 +199,12 @@ against path traversal before they touch disk.
 | | |
 |---|---|
 | Demo | https://papyrus-web.vercel.app |
-| Engine API | https://papyrus-engine.vercel.app |
+| Engine API | https://papyrus-engine-airhudpl3q-uc.a.run.app (Google Cloud Run; converting needs the site's key, `/docs` and `/v1/formats` are open) |
 
 The hosted demo caps uploads at **4 MB** — that is the serverless request-body
-limit, not Papyrus's. Run it locally and the ceiling is 50 MB.
+limit, not Papyrus's — and converts the first **40 pages** of a PDF, so every
+request answers inside its 60-second window. Run it locally and the ceilings
+are 50 MB and 2,000 pages.
 
 ## Host the engine
 

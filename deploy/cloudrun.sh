@@ -17,10 +17,17 @@
 #   --min-instances 0
 #       Nothing is billed while idle. The first request after a quiet spell
 #       waits a few extra seconds for the PDF layout model to load.
-#   PAPYRUS_MAX_PDF_PAGES=100
-#       ~0.25 s a page on a fast laptop, slower on Cloud Run's vCPUs; 100
-#       pages stays inside the web proxy's 60 s limit. Longer PDFs convert
-#       their first 100 pages with a warning saying so.
+#   --execution-environment gen2
+#       Measured 2026-12-05 on a 100-page PDF, one conversion at a time:
+#       ~0.8 s a page on gen2 against ~1.0 s on gen1 (a fast laptop does
+#       0.23 s). Two conversions sharing the instance are slower still.
+#   PAPYRUS_MAX_PDF_PAGES=40 / PAPYRUS_MAX_SECONDS=40
+#       The request times out at 60 s, and a conversion keeps running after
+#       that, holding its worker, so every conversion must finish well
+#       inside it. 40 pages is ~32 s alone; the 40 s budget catches the
+#       rest (a busy instance, heavy pages, a big archive) by stopping at
+#       the page or file it reached. Either way the visitor gets what was
+#       converted, with a note saying where it stopped.
 #   PAPYRUS_MAX_FILE_BYTES=4194304
 #       Uploads arrive through the Vercel web route, which caps bodies at
 #       4.5 MB; matching it makes the error message name the real limit.
@@ -56,21 +63,28 @@ gcloud secrets add-iam-policy-binding "$SECRET" \
   --member="serviceAccount:${NUMBER}-compute@developer.gserviceaccount.com" \
   --role=roles/secretmanager.secretAccessor >/dev/null
 
+# The same identity runs `--source` builds. Projects created since mid-2024
+# no longer grant it build rights by default, so the first deploy fails
+# with PERMISSION_DENIED without this.
+gcloud projects add-iam-policy-binding "$PROJECT" \
+  --member="serviceAccount:${NUMBER}-compute@developer.gserviceaccount.com" \
+  --role=roles/run.builder --condition=None >/dev/null
+
 gcloud run deploy "$SERVICE" \
   --source . \
   --region "$REGION" \
   --allow-unauthenticated \
   --cpu 2 --memory 2Gi \
   --concurrency 2 --min-instances 0 --max-instances 3 \
-  --timeout 60 \
-  --set-env-vars "WEB_CONCURRENCY=2,PAPYRUS_MAX_FILE_BYTES=4194304,PAPYRUS_MAX_PDF_PAGES=100,PAPYRUS_MAX_ARCHIVE_MEMBERS=100,PAPYRUS_RATE_LIMIT_PER_MINUTE=20" \
+  --timeout 60 --execution-environment gen2 \
+  --set-env-vars "WEB_CONCURRENCY=2,PAPYRUS_MAX_FILE_BYTES=4194304,PAPYRUS_MAX_PDF_PAGES=40,PAPYRUS_MAX_SECONDS=40,PAPYRUS_MAX_ARCHIVE_MEMBERS=100,PAPYRUS_RATE_LIMIT_PER_MINUTE=20" \
   --set-secrets "PAPYRUS_API_KEY=${SECRET}:latest"
 
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
 
 echo
 echo "Engine deployed: $URL"
-curl -fsS "$URL/healthz" && echo
+curl -fsS "$URL/health" && echo
 echo
 echo "Point the web app at it (Vercel project papyrus-web, Production):"
 echo "  PAPYRUS_API_URL     = $URL"

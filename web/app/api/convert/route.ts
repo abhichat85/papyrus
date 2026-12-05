@@ -66,6 +66,7 @@ async function fetchComparison(file: File, headers: HeadersInit): Promise<Record
 }
 
 export async function POST(request: NextRequest) {
+  const started = Date.now();
   let incoming: FormData;
   try {
     incoming = await request.formData();
@@ -100,10 +101,18 @@ export async function POST(request: NextRequest) {
   outgoing.append("include", "chunks,compare");
 
   const headers = engineHeaders(request);
+  const received = Date.now();
 
   try {
     const response = await fetch(`${API}/v1/convert`, { method: "POST", body: outgoing, headers });
+    const answered = Date.now();
     const payload = await response.json();
+    // One line per conversion: sizes and timings only, never names or content.
+    console.log(
+      JSON.stringify({
+        convert: { bytes: file.size, status: response.status, read_ms: received - started, engine_ms: answered - received, body_ms: Date.now() - answered },
+      }),
+    );
     if (!response.ok) {
       return NextResponse.json(
         { error: payload.error ?? "Conversion failed.", code: payload.code ?? "error" },

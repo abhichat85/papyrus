@@ -40,6 +40,11 @@ class Limits:
     )
     max_recursion_depth: int = 3
     max_assets: int = field(default_factory=lambda: _int_env("PAPYRUS_MAX_ASSETS", 500))
+    # Wall-clock budget for one conversion; 0 means none. When it runs out,
+    # PDFs stop at the page they reached and archives at the file they
+    # reached, each with a warning. A hosted engine sets it below its
+    # platform's request timeout (see deploy/cloudrun.sh).
+    max_seconds: int = field(default_factory=lambda: _int_env("PAPYRUS_MAX_SECONDS", 0))
     min_asset_bytes: int = 2048  # skip spacer gifs / bullet glyphs
 
 

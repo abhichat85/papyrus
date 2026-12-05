@@ -148,6 +148,7 @@ and every one is an environment variable:
 | Archive expansion | 400 MB | `PAPYRUS_MAX_ARCHIVE_BYTES` |
 | Archive nesting | 3 | — |
 | Extracted assets | 500 | `PAPYRUS_MAX_ASSETS` |
+| Time per conversion | none | `PAPYRUS_MAX_SECONDS` — PDFs and archives stop at the page or file they reached, with a warning |
 
 Archive members with absolute paths or `..` segments are dropped before
 they are read. Uploaded filenames go through `safe_name()` before touching

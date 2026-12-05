@@ -154,14 +154,17 @@ async def index() -> dict[str, Any]:
             "POST /v1/compare": "Convert naively and properly, side by side",
             "POST /v1/detect": "Identify a file without converting it",
             "GET /v1/formats": "Every supported format",
-            "GET /healthz": "Liveness",
+            "GET /health": "Liveness (also /healthz, except on Cloud Run)",
         },
         "formats": len(_registry.supported_formats()),
         "example": "curl -F file=@report.pdf http://localhost:8787/v1/convert",
     }
 
 
-@app.get("/healthz", tags=["meta"])
+# Cloud Run's front end answers any path ending in "z" itself, so
+# /healthz never reaches the app there; /health does.
+@app.get("/health", tags=["meta"])
+@app.get("/healthz", tags=["meta"], include_in_schema=False)
 async def healthz() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
 
