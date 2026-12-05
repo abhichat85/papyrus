@@ -9,6 +9,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${BASE}/convert`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${BASE}/tools`, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${BASE}/benchmark`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${BASE}/changelog`, changeFrequency: "weekly", priority: 0.5 },
+    { url: `${BASE}/security`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${BASE}/privacy`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${BASE}/terms`, changeFrequency: "yearly", priority: 0.3 },
     ...TOOLS.filter((tool) => !tool.href).map((tool) => ({

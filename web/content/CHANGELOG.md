@@ -1,0 +1,62 @@
+# Changelog
+
+All notable changes to Papyrus are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
+follows [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- `papyrus --version`, alongside the existing `papyrus version` command.
+- Versioned Document IR 1.0 with `schema_version`, a JSON Schema
+  (`docs/ir.schema.json`) and a reference (`docs/IR.md`).
+- The format support matrix as data, enforced by tests.
+- Manifest fields for the engine and parser versions, the source checksum, the
+  options used and the outputs produced.
+- Cheap page counting for every format; archives total their members' pages.
+- `ConversionResult.stopped_early`, set when the time budget cuts a conversion
+  short.
+- One HTTP error shape with request IDs, and a published list of error codes
+  (`docs/errors.md`). Send your own `X-Request-Id` to correlate with your logs.
+- `GET /v1/health` and `POST /v1/inspect` on the HTTP server.
+- `include=ir,manifest` on `/v1/convert`, and an `X-Papyrus-Pages` response
+  header.
+- A large-document profile and benchmark (`bench/PROFILE.md`), plus fixtures for
+  EPUB, XML and long financial PDFs.
+- A single request log line per request on stderr, which never records file
+  names or content.
+- The site is now three products on one site, Papyrus Core, Papyrus Cloud and Papyrus Dev, with
+  `/core`, `/cloud`, `/dev` and `/pricing` pages, a shared nav and footer, and
+  icons throughout.
+- `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue forms and a pull
+  request template.
+
+### Changed
+
+- **HTTP error bodies.** Every non-2xx response now has the shape
+  `{"error", "code", "detail", "request_id"}`. For the existing 4xx paths the
+  human-readable message moved from `detail` to `error`; `detail` is now `null`
+  or carries context (for example the field-level message). Clients that read
+  `detail` must read `error` instead.
+- **Request validation failures** (a missing or invalid field, an empty upload)
+  now return `400` with code `bad_request` instead of FastAPI's `422`. `422`
+  remains for `parse_error` and `limit_exceeded`. Unknown routes return `404`
+  and wrong methods `405`, in the same error shape.
+- Long PDFs no longer time out or stall the hosted demo.
+- The package version has one source of truth.
+- CORS is the outermost layer, so error responses carry CORS headers.
+
+### Removed
+
+- FastAPI's default `{"detail": ...}` error bodies and its `422` validation
+  response, replaced by the error shape above.
+
+## [0.1.0]
+
+First public build: the Document IR and Markdown renderer; parsers for PDF,
+Word, PowerPoint, Excel, HTML, XML, EPUB, email, Jupyter notebooks, CSV, TSV,
+JSON, JSON Lines, RTF, images (OCR behind an extra), ZIP archives and plain
+text; heading-aware chunking; the `papyrus` CLI; the Python `convert` API; a
+stateless HTTP server; the `papyrus-mcp` server; Docker; and a landing page
+with a live converter.
