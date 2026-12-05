@@ -4,7 +4,7 @@ import { SITE_PATHS } from "./site-paths";
 const owns = (path: string) => new RegExp(`^(?:${SITE_PATHS})`).test(path);
 
 describe("SITE_PATHS", () => {
-  it.each(["convert", "benchmark", "changelog", "privacy", "terms", "security", "llms.txt", "formats"])(
+  it.each(["convert", "benchmark", "changelog", "privacy", "terms", "security", "llms.txt", "formats", "sponsor"])(
     "the link trick leaves /%s alone",
     (path) => {
       expect(owns(path)).toBe(true);

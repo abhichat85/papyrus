@@ -367,6 +367,10 @@ how to add a parser, and how to ship one as its own package are in
 documents are built, not committed: `make fixtures` and `make samples`
 regenerate them. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
+**Sponsors.** Papyrus has a small, clearly labelled sponsor slot on the website
+(never in converted output, the CLI, MCP or the API). Details are at
+[papyrus-web.vercel.app/sponsor](https://papyrus-web.vercel.app/sponsor).
+
 ## License
 
 Papyrus's own code is **Apache-2.0**.

@@ -6,6 +6,7 @@ import CopyButton from "@/components/CopyButton";
 import Frame from "@/components/Frame";
 import Ico, { type IconName } from "@/components/Ico";
 import LinkForm from "@/components/LinkForm";
+import { FormatSponsorSlot } from "@/components/Sponsors";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
 import examples from "@/content/format-examples.json";
@@ -173,6 +174,8 @@ export default async function FormatPageRoute({ params }: { params: Promise<Para
             </span>
           </p>
         </div>
+
+        <FormatSponsorSlot slug={page.slug} />
 
         {example && (
           <Frame
