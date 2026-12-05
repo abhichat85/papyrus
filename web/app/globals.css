@@ -2366,3 +2366,154 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
   .nav-links > a .ico,
   .menu-trigger .ico { display: none; }
 }
+
+/* ══ batch converter (/convert, and the home hero) ═════════════
+   The queue lies on the mat with the files: ruled rows in chalk, and
+   the picked file laid on it as a white card, the mat's own inverse of
+   an active state. Warnings take basswood, like every warning note; a
+   failure sinks into the board, a surface that lost something. */
+
+.batch-pane { display: flex; flex-direction: column; gap: 0.85rem; }
+
+.drop--more {
+  flex: none;
+  margin: 0;
+  padding: 0.75rem 0.8rem;
+  gap: 0.5rem 0.6rem;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  text-align: left;
+}
+.drop-more-note { font-size: 0.82rem; color: var(--mat-faint); }
+.drop--more .samples { justify-content: flex-start; margin-top: 0; width: 100%; gap: 0.35rem; }
+.drop--more .samples .btn { padding: 0.26rem 0.5rem; font-size: 0.74rem; }
+
+.batch-notice {
+  margin: 0;
+  padding-left: 0.65rem;
+  border-left: 2px solid var(--mat-faint);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+.pane--source .batch-notice { color: var(--mat-ink); }
+
+.batch { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--mat-line); }
+
+.batch-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--mat-line);
+}
+
+.batch-pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.45rem 0.55rem;
+  border: 1.5px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--mat-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+.batch-pick:hover { border-color: var(--mat-line); }
+.batch-row[data-selected] .batch-pick {
+  background: var(--board-raised);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 3px 5px 10px -4px rgba(0, 0, 0, 0.45);
+}
+
+.batch-ico { width: 1.05em; height: 1.05em; margin-top: 0.12em; color: var(--mat-faint); }
+.batch-text { display: grid; min-width: 0; gap: 0.08rem; }
+.batch-name {
+  font-weight: 600;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.batch-status {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--mat-faint);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.batch-size { opacity: 0.8; }
+.batch-rid { font-family: var(--mono); font-size: 0.66rem; color: rgba(233, 241, 236, 0.55); overflow-wrap: anywhere; }
+
+.batch-row[data-status="waiting"] .batch-name { color: var(--mat-faint); }
+.batch-row[data-status="done"] .batch-ico,
+.batch-row[data-status="failed"] .batch-ico,
+.batch-row[data-status="failed"] .batch-status { color: var(--mat-ink); }
+.batch-row[data-warned] .batch-ico,
+.batch-row[data-warned] .batch-status { color: var(--bass); }
+
+/* On the white card the marks go back to ink. */
+.batch-row[data-selected] .batch-ico,
+.batch-row[data-selected] .batch-status { color: var(--ink-soft); }
+.batch-row[data-selected][data-status="waiting"] .batch-name { color: var(--ink-soft); }
+.batch-row[data-selected][data-warned] .batch-ico,
+.batch-row[data-selected][data-warned] .batch-status { color: var(--bass-ink); }
+.batch-row[data-selected] .batch-rid { color: var(--ink-faint); }
+
+/* The converting mark turns in eight steps, never a glide. */
+.batch-row[data-status="converting"] .batch-ico { animation: batch-turn 960ms steps(8) infinite; }
+@keyframes batch-turn { to { transform: rotate(360deg); } }
+
+.batch-md { flex: none; }
+
+/* With a result picked the bar holds three views and three actions; on a
+   narrow converter they wrap onto a second line rather than squeeze. */
+.converter-bar .tabs { flex-wrap: wrap; }
+.converter-bar .tabs > * { white-space: nowrap; }
+
+.batch-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+
+.batch-detail { padding-top: 0.85rem; border-top: 1px solid var(--mat-line); }
+.batch-detail .hex { overflow-x: auto; }
+
+/* Stacked on a phone, the queue runs at full length rather than scrolling
+   inside the page, and the hex dump gives way to the list. */
+@media (max-width: 860px) {
+  .batch-pane { max-height: none; }
+  .batch-detail .hex { display: none; }
+}
+
+.warn-head { display: inline-flex; align-items: center; gap: 0.45em; }
+.warn-head .ico { width: 1.05em; height: 1.05em; color: var(--bass-ink); }
+.warn--failed { border-color: var(--ink); background: var(--board-sunk); }
+.warn-rid { margin: 0.35rem 0 0; font-family: var(--mono); font-size: 0.7rem; color: var(--ink-faint); overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .batch-row[data-status="converting"] .batch-ico { animation: none; }
+  .batch-pick { transition: none; }
+}
+
+/* /convert: a short page hero, then the app inside the first viewport. */
+.convert-page { padding-bottom: var(--band); }
+.convert-head { padding: clamp(1.5rem, 3.5vw, 2.75rem) 0 clamp(1.25rem, 2.6vw, 2rem); max-width: 52rem; }
+.convert-head h1 { font-size: clamp(2.3rem, 4.6vw, 3.9rem); font-stretch: 116%; }
+.convert-head h1 .answer { color: var(--mat); display: block; }
+.convert-head .lede { margin-top: 1rem; }
+.convert-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-width: 62ch;
+  margin: 1.1rem 0 0;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+.convert-privacy .ico { margin-top: 0.22em; color: var(--ink-soft); }

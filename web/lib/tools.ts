@@ -37,7 +37,7 @@ export const TOOLS: Tool[] = [
     summary: "PDF, Word, PowerPoint, Excel and more, with tables and headings kept.",
     category: "ai",
     runs: "server",
-    href: "/#top",
+    href: "/convert",
   },
   {
     slug: "token-counter",

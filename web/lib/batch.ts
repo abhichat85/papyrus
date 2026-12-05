@@ -174,3 +174,60 @@ export async function runQueue(items: BatchItem[], deps: Deps): Promise<BatchIte
   }
   return items;
 }
+
+/**
+ * What a file's row says. A success with warnings never reads as a clean
+ * "Done": the count is part of the label, so a time-budget stop is visible
+ * at a glance. A failure shows the engine's own error text.
+ */
+export function statusLabel(item: BatchItem): string {
+  switch (item.status) {
+    case "waiting":
+      return "Waiting";
+    case "converting":
+      return "Converting…";
+    case "rate_limited":
+      return `Waiting ${item.waitSeconds ?? DEFAULT_RETRY_SECONDS} s`;
+    case "done": {
+      const count = item.warnings.length;
+      return count === 0 ? "Done" : `Done, with ${count} warning${count === 1 ? "" : "s"}`;
+    }
+    case "failed":
+      return item.error || "Conversion failed.";
+  }
+}
+
+/**
+ * The lines a screen reader should hear for this update: one per file whose
+ * label changed since the last call, "name: label". `seen` remembers what was
+ * last said for each file, so a re-render repeats nothing. A file that is only
+ * waiting its turn is not announced.
+ */
+export function announcements(seen: Map<string, string>, items: BatchItem[]): string[] {
+  const lines: string[] = [];
+  for (const item of items) {
+    const label = statusLabel(item);
+    if (seen.get(item.id) === label) continue;
+    const quiet = item.status === "waiting" && !seen.has(item.id);
+    seen.set(item.id, label);
+    if (!quiet) lines.push(`${item.name}: ${label}`);
+  }
+  return lines;
+}
+
+/** A sleep for `runQueue` that ends as soon as `signal` fires, so Stop never waits out a rate limit. */
+export function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal?.aborted) {
+      resolve();
+      return;
+    }
+    const finish = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", finish);
+      resolve();
+    };
+    const timer = setTimeout(finish, ms);
+    signal?.addEventListener("abort", finish, { once: true });
+  });
+}

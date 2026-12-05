@@ -10,4 +10,4 @@ export const LICENSE_URL = `${GITHUB}/blob/main/LICENSE`;
 export const ISSUES_URL = `${GITHUB}/issues`;
 export const DEV_ACCESS_URL = `${GITHUB}/issues/new?title=${encodeURIComponent("Papyrus Dev beta access")}&labels=dev-access`;
 export const TEAMS_URL = `${GITHUB}/issues/new?title=${encodeURIComponent("Papyrus Cloud for teams")}&labels=cloud-teams`;
-export const CONVERT_HREF = "/#convert";
+export const CONVERT_HREF = "/convert";
