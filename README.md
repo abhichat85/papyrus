@@ -243,6 +243,11 @@ Give your agent eyes on any file. Your agent can already read `.txt` and
 claude mcp add papyrus -- uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp
 ```
 
+Or in one click, in Cursor or VS Code:
+
+[![Install in Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/install-mcp?name=papyrus&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJnaXQraHR0cHM6Ly9naXRodWIuY29tL2FiaGljaGF0ODUvcGFweXJ1cyIsInBhcHlydXMtbWNwIl19)
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_Papyrus-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522papyrus%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522git%252Bhttps%253A%252F%252Fgithub.com%252Fabhichat85%252Fpapyrus%2522%252C%2522papyrus-mcp%2522%255D%257D)
+
 Nothing to install first: `uvx` fetches it on the agent's first call. Once
 `papyrus-engine` is on PyPI the line becomes
 `claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp`. Any MCP
