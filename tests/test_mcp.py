@@ -8,6 +8,7 @@ serialise.
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -19,7 +20,9 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 
 # Run the server from this checkout, not whichever copy is installed.
-_ENV = {"PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
+# The stub dir hides pytesseract so the missing-extra path is the same on every machine.
+_ROOT = Path(__file__).resolve().parents[1]
+_ENV = {"PYTHONPATH": os.pathsep.join([str(_ROOT / "tests" / "ocr_stub"), str(_ROOT / "src")])}
 
 
 @pytest.fixture(scope="module")
@@ -211,13 +214,4 @@ def test_ocr_is_opt_in_and_degrades_to_a_warning(session):
     asked = session.call("convert_document", path=scan, ocr=True)
     assert "Papyrus notes" in asked
     assert "Re-run with OCR" not in asked  # already asked: no hint to ask again
-    try:
-        import shutil
-
-        import pytesseract  # noqa: F401
-
-        if shutil.which("tesseract"):
-            pytest.skip("Tesseract is installed; the missing-OCR warning cannot show")
-    except ImportError:
-        pass
     assert "OCR requested" in asked  # fails if the `ocr` argument is ignored

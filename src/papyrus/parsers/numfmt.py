@@ -9,7 +9,8 @@ plain rendering instead of guessing.
 
 from __future__ import annotations
 
-from decimal import ROUND_HALF_UP, Decimal
+import math
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
 
 _LITERAL_CHARS = set("$-+() €£¥₹")
 _DIGIT_CHARS = set("#0,.")
@@ -82,7 +83,7 @@ def _parse(section: str) -> tuple[str, str, str] | None:
 
 def format_number(value: float, fmt: str) -> str | None:
     """Return the displayed text for `value` under `fmt`, or None if unsure."""
-    if not fmt or fmt.lower() in {"general", "@"}:
+    if not fmt or fmt.lower() in {"general", "@"} or not math.isfinite(value):
         return None
     sections = _sections(fmt)
     if len(sections) > 3:
@@ -100,8 +101,15 @@ def format_number(value: float, fmt: str) -> str | None:
     integer, _, decimal = pattern.partition(".")
     decimals = len(decimal)
     # Excel rounds half away from zero on the decimal value, not the binary one.
-    magnitude = Decimal(repr(abs(value))).quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP)
-    text = f"{magnitude:,.{decimals}f}" if "," in integer else f"{magnitude:.{decimals}f}"
+    try:
+        with localcontext() as ctx:
+            ctx.prec = max(28, len(repr(abs(value))) + decimals + 330)
+            magnitude = Decimal(repr(abs(value))).quantize(
+                Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP
+            )
+            text = f"{magnitude:,.{decimals}f}" if "," in integer else f"{magnitude:.{decimals}f}"
+    except (InvalidOperation, ValueError):
+        return None
     whole, dot, frac = text.partition(".")
     minimum = integer.count("0")
     if len(whole.replace(",", "")) < minimum:

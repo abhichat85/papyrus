@@ -75,3 +75,32 @@ def test_xlsx_keeps_separators_and_unknown_formats_unchanged(convert_bytes):
     assert "1234.5" in markdown  # General and scientific fall back to today's rendering
     stored = convert_bytes(buffer.getvalue(), "f.xlsx", ConvertOptions(spreadsheet_values="stored")).markdown
     assert "310000" in stored and "$310,000" not in stored
+
+
+@pytest.mark.parametrize(
+    ("value", "fmt"),
+    [
+        (1e28, "#,##0.00"),
+        (1e30, "#,##0.00"),
+        (1e300, "0.00"),
+        (float("inf"), "0.00"),
+        (float("-inf"), "#,##0;(#,##0)"),
+        (float("nan"), "0"),
+    ],
+)
+def test_extreme_values_never_raise(value, fmt):
+    result = format_number(value, fmt)
+    assert result is None or isinstance(result, str)
+    if value == 1e28:
+        assert result == "10,000,000,000,000,000,000,000,000,000.00"
+
+
+def test_xlsx_cell_of_1e30_converts(convert_bytes):
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["big"])
+    ws.append([1e30])
+    ws.cell(2, 1).number_format = "#,##0.00"
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    assert "1,000,000" in convert_bytes(buffer.getvalue(), "g.xlsx", ConvertOptions()).markdown
