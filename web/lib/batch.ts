@@ -1,0 +1,180 @@
+/**
+ * The converter's batch queue. Pure logic — no React, no DOM — so the rules
+ * (one file at a time, wait out rate limits, a failure stays with its file)
+ * can be tested without a browser.
+ */
+
+export type Chunk = {
+  id: string;
+  index: number;
+  text: string;
+  heading_path: string[];
+  pages: number[];
+  token_estimate: number;
+};
+
+/** The JSON the /api/convert proxy returns on success. */
+export type ConvertResult = {
+  markdown: string;
+  title: string | null;
+  format: string;
+  detected_via: string;
+  filename: string;
+  sha256: string;
+  word_count: number;
+  block_count: number;
+  warnings: string[];
+  duration_ms: number;
+  chunks: Chunk[];
+  ir: object;
+  manifest: object;
+  baseline?: string;
+  headline?: string;
+  recovered?: Record<string, number>;
+};
+
+export type ItemStatus = "waiting" | "converting" | "rate_limited" | "done" | "failed";
+
+export type BatchItem = {
+  id: string;
+  name: string;
+  size: number;
+  status: ItemStatus;
+  waitSeconds?: number;
+  result?: ConvertResult;
+  error?: string;
+  requestId?: string;
+  warnings: string[];
+};
+
+export const MAX_BATCH = 20;
+export const CAP_MESSAGE = "Up to 20 files at a time.";
+export const NETWORK_MESSAGE = "Network error — check your connection and try again.";
+const DEFAULT_RETRY_SECONDS = 5;
+const MAX_RETRY_SECONDS = 60;
+// A visitor stuck behind a rate limit should eventually be told, not wait forever.
+const MAX_RATE_LIMIT_RETRIES = 5;
+
+let counter = 0;
+function newId(): string {
+  counter += 1;
+  return `f${Date.now().toString(36)}-${counter}`;
+}
+
+function limitLabel(maxBytes: number): string {
+  return maxBytes >= 1024 * 1024 ? `${Math.round(maxBytes / (1024 * 1024))} MB` : `${Math.round(maxBytes / 1024)} KB`;
+}
+
+export function addFiles(
+  items: BatchItem[],
+  files: { name: string; size: number }[],
+  maxBytes: number,
+): { items: BatchItem[]; refused: string[] } {
+  const next = [...items];
+  const refused: string[] = [];
+  for (const file of files) {
+    if (next.length >= MAX_BATCH) {
+      refused.push(file.name);
+      continue;
+    }
+    const tooBig = file.size > maxBytes;
+    next.push({
+      id: newId(),
+      name: file.name,
+      size: file.size,
+      status: tooBig ? "failed" : "waiting",
+      warnings: [],
+      ...(tooBig
+        ? {
+            error: `This demo accepts files up to ${limitLabel(maxBytes)}. Papyrus itself handles 50 MB — run it locally for anything larger.`,
+          }
+        : {}),
+    });
+  }
+  return { items: next, refused };
+}
+
+/** Seconds to wait after a 429: 5 when the header is missing or unusable, never more than 60. */
+export function retryDelay(header: string | null): number {
+  if (header === null || header.trim() === "") return DEFAULT_RETRY_SECONDS;
+  const seconds = Number(header);
+  if (!Number.isFinite(seconds) || seconds < 0) return DEFAULT_RETRY_SECONDS;
+  return Math.min(Math.ceil(seconds), MAX_RETRY_SECONDS);
+}
+
+type Deps = {
+  convert(id: string): Promise<Response>;
+  sleep(ms: number): Promise<void>;
+  onChange(items: BatchItem[]): void;
+  signal?: AbortSignal;
+};
+
+async function readBody(response: Response): Promise<Record<string, unknown> | null> {
+  try {
+    const body = await response.json();
+    return body && typeof body === "object" ? (body as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Convert every waiting item, strictly one at a time and in order. The array
+ * is read live, so files appended while it runs are picked up; items are
+ * replaced in place and the same array is returned.
+ */
+export async function runQueue(items: BatchItem[], deps: Deps): Promise<BatchItem[]> {
+  const update = (id: string, patch: Partial<BatchItem>, drop: (keyof BatchItem)[] = []) => {
+    const index = items.findIndex((i) => i.id === id);
+    if (index === -1) return;
+    const next = { ...items[index], ...patch };
+    for (const key of drop) delete next[key];
+    items[index] = next;
+    deps.onChange([...items]);
+  };
+  const aborted = () => deps.signal?.aborted === true;
+
+  for (;;) {
+    if (aborted()) break;
+    const current = items.find((i) => i.status === "waiting");
+    if (!current) break;
+    const id = current.id;
+    update(id, { status: "converting" }, ["error", "requestId"]);
+
+    let retries = 0;
+    for (;;) {
+      let response: Response;
+      try {
+        response = await deps.convert(id);
+      } catch {
+        update(id, { status: "failed", error: NETWORK_MESSAGE }, ["waitSeconds"]);
+        break;
+      }
+
+      if (response.status === 429 && retries < MAX_RATE_LIMIT_RETRIES) {
+        retries += 1;
+        const seconds = retryDelay(response.headers.get("retry-after"));
+        update(id, { status: "rate_limited", waitSeconds: seconds });
+        await deps.sleep(seconds * 1000);
+        if (aborted()) {
+          update(id, { status: "waiting" }, ["waitSeconds"]);
+          break;
+        }
+        update(id, { status: "converting" }, ["waitSeconds"]);
+        continue;
+      }
+
+      const body = await readBody(response);
+      if (!response.ok || !body) {
+        const message = typeof body?.error === "string" && body.error ? body.error : "Conversion failed.";
+        const requestId = typeof body?.request_id === "string" ? body.request_id : response.headers.get("x-request-id") ?? undefined;
+        update(id, { status: "failed", error: message, ...(requestId ? { requestId } : {}) }, ["waitSeconds"]);
+        break;
+      }
+      const warnings = Array.isArray(body.warnings) ? body.warnings.filter((w): w is string => typeof w === "string") : [];
+      update(id, { status: "done", result: body as unknown as ConvertResult, warnings }, ["waitSeconds", "error"]);
+      break;
+    }
+  }
+  return items;
+}

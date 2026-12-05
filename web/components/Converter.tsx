@@ -5,32 +5,7 @@ import { hexdump, humanBytes, structureMarks, tokenize } from "@/lib/markdown";
 import { sizeBucket, track } from "@/lib/analytics";
 import { buildPayload } from "@/lib/share";
 import Ico from "@/components/Ico";
-
-type Chunk = {
-  id: string;
-  index: number;
-  text: string;
-  heading_path: string[];
-  pages: number[];
-  token_estimate: number;
-};
-
-type Result = {
-  markdown: string;
-  title: string | null;
-  format: string;
-  detected_via: string;
-  filename: string;
-  sha256: string;
-  word_count: number;
-  block_count: number;
-  warnings: string[];
-  duration_ms: number;
-  chunks: Chunk[];
-  baseline?: string;
-  headline?: string;
-  recovered?: Record<string, number>;
-};
+import type { ConvertResult as Result } from "@/lib/batch";
 
 type View = "markdown" | "chunks" | "before";
 
