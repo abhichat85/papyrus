@@ -12,8 +12,6 @@ follows [Semantic Versioning](https://semver.org/).
   LlamaIndex reader (`papyrus.integrations.llamaindex.PapyrusReader`), installed with the
   `langchain` and `llamaindex` extras. Each chunk becomes one document with its heading path,
   page and checksum as flat metadata.
-- PowerPoint speaker notes are plain text in the Document IR (`metadata.role = "speaker_notes"`);
-  the Markdown output is unchanged.
 - A Claude Code skill (`integrations/claude-code/skills/papyrus/`) that teaches Claude when to
   use Papyrus's MCP tools.
 - Developer documentation in `docs/` (quickstart, CLI reference generated from the CLI, Python,
@@ -84,6 +82,10 @@ follows [Semantic Versioning](https://semver.org/).
 - Package file names: a file named `manifest.pdf` (or any `manifest.*`) no longer overwrites
   `manifest.json`, and Windows device names (such as `con` or `nul`) get a trailing `_`. The site's "Download
   package" follows the same rules.
+- **PowerPoint speaker notes in the Document IR.** A slide's notes are now a quote block whose
+  text is the plain notes, with `metadata.role = "speaker_notes"`; before, the text began with
+  the Markdown label `**Speaker notes:**`. IR consumers that matched on that prefix must read
+  the role instead. The Markdown output is unchanged: the renderer adds the label.
 - `papyrus.compare` reads EPUB as text for its naive baseline, instead of the archive's bytes.
 - Long PDFs no longer time out or stall the hosted demo.
 - The package version has one source of truth.

@@ -33,7 +33,10 @@ The bundle is named `<stem>-papyrus.zip` and holds `<stem>.md`,
 when chunks were asked for, and `manifest.json`. The stem is the file name
 without its last extension, made safe for every platform: a file called
 `manifest.pdf` becomes `manifest-document`, so it can never overwrite
-`manifest.json`.
+`manifest.json`. Before that, the server replaces spaces and any character
+outside `A-Z a-z 0-9 . _ -` in the uploaded name with `_`, so
+`Annual Report.pdf` gives `Annual_Report.md`; the CLI keeps the original
+name.
 
 Other form fields: `frontmatter`, `page_anchors`, `images`
 (`extract | reference | placeholder | omit`), `tables` (`pipe | html | csv`),

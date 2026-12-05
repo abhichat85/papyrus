@@ -49,7 +49,7 @@ is published, the line becomes `claude mcp add papyrus -- uvx --from papyrus-eng
 
 OCR is not available through the MCP tools; they never turn it on. Without
 OCR, a PDF with no text layer converts to little or nothing (Papyrus warns
-when most pages have no extractable text), and an image converts to a
+when at least half of the pages have no extractable text), and an image converts to a
 placeholder plus a warning. Do not guess at the contents of a scanned page.
 
 For scanned PDFs or images, use the CLI with OCR. This needs

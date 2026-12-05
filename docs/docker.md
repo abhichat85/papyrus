@@ -14,7 +14,7 @@ docker compose up
 The engine is at `http://localhost:8787` (see the [HTTP API](http-api.md)) and
 the web app at `http://localhost:3473`. The compose file runs the engine with
 a read-only root filesystem, a `tmpfs` for `/tmp` and `no-new-privileges`, and
-raises the file ceiling to 50 MB with `PAPYRUS_MAX_FILE_BYTES`.
+sets the file ceiling to 50 MB (the default) with `PAPYRUS_MAX_FILE_BYTES`.
 
 ## Just the engine
 
