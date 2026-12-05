@@ -13,6 +13,7 @@ import {
   addFiles,
   announcements,
   runQueue,
+  selectionAfterAdd,
   type BatchItem,
   type ItemStatus,
 } from "@/lib/batch";
@@ -27,7 +28,11 @@ const SAMPLES = [
   { label: "revenue-model.xlsx", path: "/samples/revenue-model.xlsx" },
 ];
 
-/** Hand the browser a file it built itself. The object URL is let go once the click has been taken. */
+/**
+ * Hand the browser a file it built itself. The object URL is let go well
+ * after the click: iOS Safari only reads the blob once the visitor confirms
+ * its download sheet. 40 s is FileSaver.js's figure.
+ */
 function save(data: Uint8Array, name: string, type: string) {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const link = document.createElement("a");
@@ -37,7 +42,7 @@ function save(data: Uint8Array, name: string, type: string) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 40_000);
 }
 
 type Said = { n: number; text: string };
@@ -55,6 +60,16 @@ export default function Converter() {
   const limitRef = useRef(Number.POSITIVE_INFINITY);
   const saidRef = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Leaving the page ends the batch: no more uploads, events or analytics
+  // from a converter that is no longer on screen.
+  const mountedRef = useRef(false);
+  const leaveRef = useRef<AbortController | null>(null);
+  // Stop and Clear remove (or wait out) the button that has focus; once the
+  // screen settles, focus moves to the control that replaced it.
+  const pendingFocusRef = useRef<"actions" | "choose" | null>(null);
+  const chooseRef = useRef<HTMLButtonElement>(null);
+  const resumeRef = useRef<HTMLButtonElement>(null);
+  const clearRef = useRef<HTMLButtonElement>(null);
 
   const [items, setItems] = useState<BatchItem[]>([]);
   const [running, setRunning] = useState(false);
@@ -69,6 +84,17 @@ export default function Converter() {
   const [shares, setShares] = useState<Record<string, string>>({});
   const [shareError, setShareError] = useState<{ id: string; text: string } | null>(null);
   const [sharing, setSharing] = useState(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const leave = new AbortController();
+    leaveRef.current = leave;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+      leave.abort();
+    };
+  }, []);
 
   // The upload ceiling is set by wherever this is deployed, so ask rather
   // than hard-coding a number the page might be wrong about. The route
@@ -87,6 +113,7 @@ export default function Converter() {
 
   /** Every new copy of the queue comes through here: render it, and act once on each file's change. */
   const publish = useCallback((next: BatchItem[]) => {
+    if (!mountedRef.current) return;
     for (const item of next) {
       const before = statusRef.current.get(item.id);
       if (before === item.status) continue;
@@ -127,8 +154,8 @@ export default function Converter() {
           const form = new FormData();
           const file = filesRef.current.get(id);
           if (file) form.append("file", file, file.name);
-          // No abort signal here: Stop lets the file in flight finish.
-          return fetch("/api/convert", { method: "POST", body: form });
+          // Stop lets the file in flight finish; only leaving the page cancels it.
+          return fetch("/api/convert", { method: "POST", body: form, signal: leaveRef.current?.signal });
         },
         sleep: (ms) => abortableSleep(ms, controller.signal),
         onChange: publish,
@@ -137,8 +164,10 @@ export default function Converter() {
     } finally {
       runningRef.current = false;
       abortRef.current = null;
-      setRunning(false);
-      setStopping(false);
+      if (mountedRef.current) {
+        setRunning(false);
+        setStopping(false);
+      }
     }
   }, [publish]);
 
@@ -159,8 +188,10 @@ export default function Converter() {
       );
       if (added.length) {
         // A fresh batch shows its first file; files added mid-batch leave
-        // the visitor's choice alone.
-        setSelectedId((current) => (runningRef.current && current ? current : added[0].id));
+        // the visitor's choice alone. Read now: by the time React runs the
+        // updater, start() below has already set the ref.
+        const wasRunning = runningRef.current;
+        setSelectedId((current) => selectionAfterAdd(current, added[0].id, wasRunning));
       }
       publish([...list]);
       void start();
@@ -183,8 +214,10 @@ export default function Converter() {
   );
 
   const stop = useCallback(() => {
-    abortRef.current?.abort();
+    if (!abortRef.current || abortRef.current.signal.aborted) return;
+    abortRef.current.abort();
     setStopping(true);
+    pendingFocusRef.current = "actions";
   }, []);
 
   const clear = useCallback(() => {
@@ -199,6 +232,7 @@ export default function Converter() {
     setShareError(null);
     setNotice(null);
     setView("markdown");
+    pendingFocusRef.current = "choose";
     publish([]);
   }, [publish]);
 
@@ -211,6 +245,17 @@ export default function Converter() {
   const busy = selected?.status === "converting" || selected?.status === "rate_limited";
   // "Without papyrus" needs a baseline; a result without one falls back to the Markdown.
   const shown: View = view === "before" && result && !result.baseline ? "markdown" : view;
+
+  useEffect(() => {
+    const want = pendingFocusRef.current;
+    if (want === "choose" && items.length === 0) {
+      pendingFocusRef.current = null;
+      chooseRef.current?.focus();
+    } else if (want === "actions" && !running) {
+      pendingFocusRef.current = null;
+      (resumeRef.current ?? clearRef.current)?.focus();
+    }
+  }, [running, items.length]);
 
   // The source pane's hex dump is the first bytes of the selected file.
   useEffect(() => {
@@ -346,15 +391,15 @@ export default function Converter() {
               className="tab"
               aria-selected={shown === key}
               // Before a file is converted every view can be opened, and says
-              // what it will show; afterwards "without papyrus" needs a baseline.
+              // what it will show; afterwards "Without Papyrus" needs a baseline.
               disabled={Boolean(result) && key === "before" && !result?.baseline}
               onClick={() => setView(key)}
             >
               {key === "chunks"
-                ? `chunks${result ? ` (${result.chunks.length})` : ""}`
+                ? `Chunks${result ? ` (${result.chunks.length})` : ""}`
                 : key === "before"
-                  ? "without papyrus"
-                  : "markdown"}
+                  ? "Without Papyrus"
+                  : "Markdown"}
             </button>
           ))}
           {result && (
@@ -366,6 +411,7 @@ export default function Converter() {
                   track("copied_for_ai", { source: "converter", format: result.format });
                 }}
               >
+                <Ico name="copy" />
                 Copy for ChatGPT / Claude
               </button>
               <button className="btn btn--ghost btn--small" onClick={downloadPackage}>
@@ -373,7 +419,8 @@ export default function Converter() {
                 Download package
               </button>
               <button className="btn btn--small" onClick={() => void share()} disabled={sharing}>
-                {sharing ? "…" : shareUrl ? "link ready" : "share"}
+                <Ico name="share" />
+                {sharing ? "Sharing…" : shareUrl ? "Link ready" : "Share"}
               </button>
             </>
           )}
@@ -398,7 +445,7 @@ export default function Converter() {
               <p className="mono" style={{ fontSize: "0.68rem", letterSpacing: "0.04em" }}>
                 {limitLabel}
               </p>
-              <button className="btn" onClick={() => inputRef.current?.click()}>
+              <button ref={chooseRef} className="btn" onClick={() => inputRef.current?.click()}>
                 <Ico name="upload" />
                 Choose files
               </button>
@@ -429,19 +476,20 @@ export default function Converter() {
                   </button>
                 )}
                 {running ? (
-                  <button className="btn btn--ghost btn--small" onClick={stop} disabled={stopping}>
+                  // Not `disabled` while stopping: that would drop keyboard focus to the page.
+                  <button className="btn btn--ghost btn--small" onClick={stop} aria-disabled={stopping}>
                     <Ico name="stop" />
                     {stopping ? "Stopping after this file…" : "Stop"}
                   </button>
                 ) : (
                   <>
                     {waiting > 0 && (
-                      <button className="btn btn--ghost btn--small" onClick={() => void start()}>
+                      <button ref={resumeRef} className="btn btn--ghost btn--small" onClick={() => void start()}>
                         <Ico name="resume" />
                         Convert the rest
                       </button>
                     )}
-                    <button className="btn btn--ghost btn--small" onClick={clear}>
+                    <button ref={clearRef} className="btn btn--ghost btn--small" onClick={clear}>
                       <Ico name="clear" />
                       Clear
                     </button>

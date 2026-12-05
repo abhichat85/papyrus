@@ -231,3 +231,13 @@ export function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> 
     signal?.addEventListener("abort", finish, { once: true });
   });
 }
+
+/**
+ * Which file to show after adding some. A fresh batch (or files added once the
+ * last one finished) shows the first new file; files added while a batch runs
+ * leave the visitor's choice alone. `wasRunning` must be read before the add
+ * restarts the queue.
+ */
+export function selectionAfterAdd(current: string | null, firstAdded: string, wasRunning: boolean): string {
+  return wasRunning && current ? current : firstAdded;
+}

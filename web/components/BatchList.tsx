@@ -66,7 +66,7 @@ export default function BatchList({
                 type="button"
                 className="btn btn--ghost btn--small batch-md"
                 onClick={() => onDownload(item)}
-                aria-label={`Download ${item.name} as Markdown`}
+                aria-label={`.md — download ${item.name} as Markdown`}
               >
                 <Ico name="download" />
                 .md

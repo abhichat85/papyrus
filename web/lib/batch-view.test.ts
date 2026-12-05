@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abortableSleep, announcements, statusLabel, type BatchItem } from "./batch";
+import { abortableSleep, announcements, selectionAfterAdd, statusLabel, type BatchItem } from "./batch";
 
 const item = (over: Partial<BatchItem> = {}): BatchItem => ({
   id: "a", name: "report.pdf", size: 1, status: "waiting", warnings: [], ...over,
@@ -58,5 +58,16 @@ describe("abortableSleep", () => {
     const start = Date.now();
     await abortableSleep(60_000, controller.signal);
     expect(Date.now() - start).toBeLessThan(100);
+  });
+});
+
+describe("selectionAfterAdd", () => {
+  it("a fresh batch, or one added after the last one finished, shows its first new file", () => {
+    expect(selectionAfterAdd(null, "new", false)).toBe("new");
+    expect(selectionAfterAdd("old", "new", false)).toBe("new");
+  });
+  it("files added mid-batch leave the visitor's choice alone", () => {
+    expect(selectionAfterAdd("old", "new", true)).toBe("old");
+    expect(selectionAfterAdd(null, "new", true)).toBe("new");
   });
 });

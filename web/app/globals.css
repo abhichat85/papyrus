@@ -2450,8 +2450,7 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.batch-size { opacity: 0.8; }
-.batch-rid { font-family: var(--mono); font-size: 0.66rem; color: rgba(233, 241, 236, 0.55); overflow-wrap: anywhere; }
+.batch-rid { font-family: var(--mono); font-size: 0.66rem; color: var(--mat-faint); overflow-wrap: anywhere; }
 
 .batch-row[data-status="waiting"] .batch-name { color: var(--mat-faint); }
 .batch-row[data-status="done"] .batch-ico,
@@ -2473,6 +2472,12 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
 @keyframes batch-turn { to { transform: rotate(360deg); } }
 
 .batch-md { flex: none; }
+
+/* On the mat the focus ring is chalk, as every action there inverts. */
+.pane--source :focus-visible { outline-color: var(--mat-ink); }
+
+/* Stop while it waits for the file in flight: dimmed, but still holding focus. */
+.btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
 
 /* With a result picked the bar holds three views and three actions; on a
    narrow converter they wrap onto a second line rather than squeeze. */

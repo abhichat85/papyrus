@@ -93,7 +93,7 @@ export default function Home() {
               <Ico name="cloud" />
               Papyrus Cloud
             </span>
-            <span className="trio-line">This converter, the link trick and free tools. In your browser, nothing stored.</span>
+            <span className="trio-line">This converter, the link trick and free tools, in your browser. Uploads are never stored.</span>
             <span className="trio-go">
               Use it free
               <Ico name="next" />
