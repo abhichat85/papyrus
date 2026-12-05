@@ -71,3 +71,46 @@ export function withoutTokens(adapter: Adapter): Adapter {
       link({ ...account, access_token: undefined, refresh_token: undefined, id_token: undefined, expires_at: undefined }),
   };
 }
+
+/** The JWT fields Papyrus reads; Auth.js adds name and picture, and `sub` is the account id. */
+type Token = { sub?: string; email?: string | null; [field: string]: unknown };
+
+/**
+ * Auth.js's `jwt` callback. On each sign-in the email is taken fresh from
+ * the GitHub profile (githubProfile's verified primary address, or null):
+ * the stored user's address can be stale, and invites are matched on it.
+ * The OAuth account Auth.js also passes in is never read, so no GitHub
+ * token reaches the cookie.
+ */
+export function jwtCallback<T extends Token>({
+  token,
+  profile,
+  trigger,
+}: {
+  token: T;
+  profile?: { email?: unknown; [field: string]: unknown };
+  trigger?: "signIn" | "signUp" | "update";
+  [rest: string]: unknown;
+}): T {
+  if ((trigger === "signIn" || trigger === "signUp") && profile) {
+    return { ...token, email: typeof profile.email === "string" ? profile.email : null };
+  }
+  return token;
+}
+
+/**
+ * Auth.js's `session` callback: the session as Auth.js built it, plus the
+ * account id (`token.sub`) and the verified email from the token, or null.
+ * Nothing else from the token is copied.
+ */
+export function sessionCallback<S extends { user?: object; expires: string }>({
+  session,
+  token,
+}: {
+  session: S;
+  token: Token;
+  [rest: string]: unknown;
+}): S & { user: { id: string; email: string | null } } {
+  const email = typeof token.email === "string" ? token.email : null;
+  return { ...session, user: { ...session.user, id: token.sub ?? "", email } };
+}

@@ -36,7 +36,8 @@ const COLUMNS = [
     links: [
       ["First call", "/dev#call", "curl"],
       ["Limits", "/dev#limits", "benchmark"],
-      ["Request access", "/dev#access", "key"],
+      // Papyrus Dev's sign-in: the one route to it on phones, where the nav's "Sign in" is hidden.
+      ["Sign in or request access", "/dashboard", "signIn"],
     ],
   },
 ] as const satisfies readonly {

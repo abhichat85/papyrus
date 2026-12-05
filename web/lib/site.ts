@@ -22,6 +22,7 @@ export const DOCS_URL = docsUrl(process.env.NEXT_PUBLIC_DOCS_URL);
 export const BENCHMARK_URL = "/benchmark";
 export const LICENSE_URL = `${GITHUB}/blob/main/LICENSE`;
 export const ISSUES_URL = `${GITHUB}/issues`;
-export const DEV_ACCESS_URL = `${GITHUB}/issues/new?title=${encodeURIComponent("Papyrus Dev beta access")}&labels=dev-access`;
+/** Papyrus Dev access: sign in with GitHub, then ask from the dashboard (/dashboard sends a visitor to /signin). */
+export const DEV_ACCESS_URL = "/dashboard";
 export const TEAMS_URL = `${GITHUB}/issues/new?title=${encodeURIComponent("Papyrus Cloud for teams")}&labels=cloud-teams`;
 export const CONVERT_HREF = "/convert";

@@ -2647,3 +2647,74 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
 .signin .warn .warn-head { margin: 0; }
 .signin-fine { margin: 0; font-size: 0.9rem; line-height: 1.6; color: var(--ink-soft); }
 .signin-fine a { color: var(--ink); }
+
+/* ══ Papyrus Dev dashboard ═════════════════════════════════════
+   Frames as on the product pages. Inside them only the actions and the
+   two tables are raised (The Raised Few Rule); the usage bar is a well. */
+.dash-head { padding-bottom: clamp(2rem, 4vw, 3rem); }
+.dash-head form { margin-top: 1.4rem; }
+.dash-head .lede strong { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+
+.dash-meter {
+  height: 0.9rem;
+  max-width: 40rem;
+  background: var(--board-sunk);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  box-shadow: var(--well);
+  overflow: hidden;
+}
+.dash-meter span { display: block; height: 100%; min-width: 2px; background: var(--ink-soft); }
+
+.dash-note { max-width: 44rem; margin-bottom: 1.6rem; }
+.dash-note p { margin: 0.35rem 0 0; }
+.dash-note .warn-head { margin: 0; }
+
+.dash-create { display: grid; gap: 0.9rem; max-width: 44rem; margin-bottom: 1.8rem; }
+.dash-form-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; max-width: 44rem; }
+.dash-form-row .tool-field { flex: 1 1 14rem; }
+.dash-form-row .tool-notice { flex-basis: 100%; }
+.dash-form-row .btn { flex: none; }
+
+.dash-newkey { display: grid; gap: 0.6rem; padding: 0.9rem 1rem; border: 1.5px solid var(--bass-ink); background: var(--bass-wash); border-radius: 3px; font-size: 0.9rem; }
+.dash-newkey .warn-head { display: block; margin: 0; }
+.dash-newkey .warn-head .ico { vertical-align: -0.15em; margin-right: 0.35em; color: var(--bass-ink); }
+.dash-keywell { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.6rem; }
+.dash-keywell code {
+  flex: 1 1 18rem;
+  min-width: 0;
+  padding: 0.6rem 0.8rem;
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+  background: var(--board-sunk);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  box-shadow: var(--well);
+}
+
+.dash-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1rem; max-width: 44rem; }
+.dash-form-wide { grid-column: 1 / -1; }
+@media (max-width: 560px) { .dash-form { grid-template-columns: minmax(0, 1fr); } }
+
+/* The keys and recent calls: raised table cards, labelled rows on phones. */
+.dtable-wrap { overflow-x: auto; background: var(--sheet); border: 1.5px solid var(--ink); box-shadow: var(--depth-card); }
+.dtable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.dtable th, .dtable td { text-align: left; vertical-align: middle; padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--rule); }
+.dtable tbody tr:last-child > * { border-bottom: 0; }
+.dtable thead th { font-weight: 650; font-stretch: 110%; font-size: 0.8rem; color: var(--ink-soft); border-bottom: 1.5px solid var(--ink); white-space: nowrap; }
+.dtable tbody th { font-weight: 650; color: var(--ink); overflow-wrap: anywhere; }
+.dtable code { font-family: var(--mono); font-size: 0.8rem; font-variant-ligatures: none; color: var(--ink-soft); }
+.dtable-action { text-align: right; width: 1%; white-space: nowrap; }
+.dtable--calls tbody th { font-weight: 500; color: var(--ink-soft); white-space: nowrap; }
+@media (max-width: 600px) {
+  .dtable, .dtable tbody, .dtable tr, .dtable th, .dtable td { display: block; }
+  .dtable thead { display: none; }
+  .dtable tr { padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--rule); }
+  .dtable tbody tr:last-child { border-bottom: 0; }
+  .dtable tbody th { padding: 0 0 0.3rem; border: 0; }
+  .dtable td { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.6rem; padding: 0.15rem 0; border: 0; }
+  .dtable td::before { content: attr(data-label); font-weight: 600; color: var(--ink-faint); }
+  .dtable td.dtable-action { display: block; width: auto; text-align: left; padding-top: 0.5rem; }
+}

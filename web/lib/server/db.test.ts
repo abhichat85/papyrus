@@ -36,6 +36,22 @@ describe("sql", () => {
   });
 });
 
+describe("routeThroughLocalProxy (tests only)", () => {
+  it("does nothing unless PAPYRUS_DB_WS_PROXY is set, as in production", async () => {
+    const { routeThroughLocalProxy } = await import("./db");
+    expect(routeThroughLocalProxy({})).toBe(false);
+    expect(routeThroughLocalProxy({ PAPYRUS_DB_WS_PROXY: "  " })).toBe(false);
+  });
+
+  it("accepts only a loopback address, so database traffic never crosses a network unencrypted", async () => {
+    const { routeThroughLocalProxy } = await import("./db");
+    for (const value of ["db.example.com:443", "10.0.0.5:5433", "127.0.0.1", "127.0.0.1.evil.com:80"]) {
+      expect(() => routeThroughLocalProxy({ PAPYRUS_DB_WS_PROXY: value }), value).toThrow(/loopback/);
+    }
+    expect(routeThroughLocalProxy({ PAPYRUS_DB_WS_PROXY: "127.0.0.1:54330" })).toBe(true);
+  });
+});
+
 // ── The import boundary ──────────────────────────────────────────────
 // The database pool and the auth config hold secrets and a driver; no
 // client component may reach them, directly or through another module.

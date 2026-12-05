@@ -2,6 +2,7 @@ import {
   Activity,
   AlignLeft,
   Archive,
+  Ban,
   ArrowRight,
   ArrowUp,
   BadgeCheck,
@@ -49,6 +50,7 @@ import {
   ListX,
   LoaderCircle,
   Lock,
+  LogOut,
   Mail,
   MessageCircleQuestion,
   NotebookPen,
@@ -69,6 +71,7 @@ import {
   Table,
   Tag,
   Terminal,
+  Trash2,
   TriangleAlert,
   Upload,
   UserRound,
@@ -172,6 +175,10 @@ const ICONS = {
   done: CircleCheck,
   doneWarn: TriangleAlert,
   failed: CircleX,
+  // Papyrus Dev's dashboard
+  revoke: Ban,
+  remove: Trash2,
+  signOut: LogOut,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

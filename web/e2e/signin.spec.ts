@@ -60,7 +60,21 @@ test("the auth routes answer 404 while sign-in is off", async ({ request }) => {
 test("the nav's Sign in goes to /dashboard", async ({ page, isMobile }) => {
   test.skip(isMobile, "the phone nav keeps only the wordmark, the menus and Convert");
   await page.goto("/");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/dashboard");
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/dashboard");
+});
+
+test("phones reach Sign in through the Products menu's Papyrus Dev column", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link", { name: "Sign in", exact: true })).toBeHidden();
+  await nav.getByText("Products").click();
+  await expect(nav.getByRole("link", { name: "Sign in or request access" })).toHaveAttribute("href", "/dashboard");
+});
+
+test("/dev's Request beta access leads to sign-in, not a GitHub issue", async ({ page }) => {
+  await page.goto("/dev");
+  await expect(page.getByRole("link", { name: "Request beta access" })).toHaveAttribute("href", "/dashboard");
 });
 
 test("neither page is in the sitemap, and robots keeps crawlers out of /dashboard", async ({ request }) => {

@@ -1,6 +1,14 @@
 import type { AdapterAccount } from "next-auth/adapters";
 import { describe, expect, it, vi } from "vitest";
-import { authConfigured, githubProfile, signInConfigured, verifiedPrimaryEmail, withoutTokens } from "./auth-setup";
+import {
+  authConfigured,
+  githubProfile,
+  jwtCallback,
+  sessionCallback,
+  signInConfigured,
+  verifiedPrimaryEmail,
+  withoutTokens,
+} from "./auth-setup";
 
 describe("authConfigured", () => {
   it("needs both AUTH_SECRET and DATABASE_URL", () => {
@@ -97,5 +105,69 @@ describe("withoutTokens", () => {
     expect(stored.id_token).toBeUndefined();
     expect(JSON.stringify(stored)).not.toContain("secret");
     expect(adapter.getUser).toBe(getUser);
+  });
+});
+
+describe("jwtCallback", () => {
+  // What Auth.js hands the callback on a GitHub sign-in: its default token
+  // (from the stored user), the OAuth account with its tokens, and the
+  // profile githubProfile returned.
+  const signIn = {
+    token: { sub: "7", name: "Dev", email: "stale@example.com", picture: "https://avatars.example/7" },
+    account: {
+      provider: "github",
+      type: "oauth" as const,
+      providerAccountId: "42",
+      access_token: "gho_secret",
+      refresh_token: "ghr_secret",
+      token_type: "bearer" as const,
+    },
+    profile: { id: 42, login: "dev", email: "primary@example.com" },
+    trigger: "signIn" as const,
+  };
+
+  it("takes the email fresh from GitHub's verified primary address on sign-in", () => {
+    expect(jwtCallback(signIn)).toMatchObject({ sub: "7", email: "primary@example.com" });
+    expect(jwtCallback({ ...signIn, trigger: "signUp" }).email).toBe("primary@example.com");
+  });
+
+  it("clears the email when GitHub has no verified primary address", () => {
+    expect(jwtCallback({ ...signIn, profile: { id: 42, login: "dev", email: null } }).email).toBe(null);
+  });
+
+  it("keeps the token's email between sign-ins", () => {
+    const token = { sub: "7", email: "primary@example.com" };
+    expect(jwtCallback({ token, trigger: "update" })).toEqual(token);
+    expect(jwtCallback({ token })).toEqual(token);
+  });
+
+  it("never puts an OAuth token in the JWT", () => {
+    const token = jwtCallback(signIn);
+    expect(JSON.stringify(token)).not.toMatch(/gho_|ghr_|secret/);
+    expect(Object.keys(token).sort()).toEqual(["email", "name", "picture", "sub"]);
+  });
+});
+
+describe("sessionCallback", () => {
+  const session = {
+    user: { name: "Dev", email: "stale@example.com", image: "https://avatars.example/7" },
+    expires: "2027-01-01T00:00:00.000Z",
+  };
+
+  it("exposes the account id and the verified email", () => {
+    const out = sessionCallback({ session, token: { sub: "7", email: "primary@example.com" } });
+    expect(out.user).toMatchObject({ id: "7", email: "primary@example.com", name: "Dev" });
+    expect(out.expires).toBe(session.expires);
+  });
+
+  it("shows no email rather than an unverified one", () => {
+    expect(sessionCallback({ session, token: { sub: "7", email: null } }).user.email).toBe(null);
+    expect(sessionCallback({ session, token: { sub: "7" } }).user.email).toBe(null);
+  });
+
+  it("carries nothing else from the token", () => {
+    const token = { sub: "7", email: "primary@example.com", access_token: "gho_secret", jti: "j" };
+    const out = sessionCallback({ session, token });
+    expect(JSON.stringify(out)).not.toMatch(/gho_|secret|jti/);
   });
 });
