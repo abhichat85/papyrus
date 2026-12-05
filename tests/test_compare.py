@@ -95,3 +95,30 @@ def test_every_fixture_produces_a_comparison(convert):
         assert isinstance(result.baseline, str)
         assert result.markdown
         assert result.recovered.headline
+
+
+def test_the_epub_baseline_is_text_in_zip_order_not_the_archive_bytes():
+    """A one-liner unzips the book and strips the tags; it never reads the spine."""
+    import io
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as book:
+        book.writestr("mimetype", "application/epub+zip", zipfile.ZIP_STORED)
+        book.writestr(
+            "META-INF/container.xml",
+            '<container><rootfiles><rootfile full-path="content.opf"/></rootfiles></container>',
+        )
+        book.writestr(
+            "content.opf",
+            '<package><manifest><item id="a" href="b.xhtml"/><item id="b" href="a.xhtml"/></manifest>'
+            '<spine><itemref idref="b"/><itemref idref="a"/></spine></package>',
+        )
+        book.writestr("b.xhtml", "<html><body><h1>Second</h1><p>read second</p></body></html>")
+        book.writestr("a.xhtml", "<html><body><h1>First</h1><p>read first</p></body></html>")
+    data = buffer.getvalue()
+
+    text = baseline_text(data, detect("book.epub", data))
+    assert "PK" not in text and "\x00" not in text
+    assert text.index("Second") < text.index("First")
+    assert "read first" in text

@@ -171,6 +171,19 @@ def _html(data: bytes) -> str:
     return BeautifulSoup(decode(data), "lxml").get_text("\n")
 
 
+def _epub(data: bytes) -> str:
+    """Unzip, strip the tags, join the pages in archive order: the spine's reading order is never read."""
+    import warnings
+    import zipfile
+
+    from bs4 import XMLParsedAsHTMLWarning
+
+    with zipfile.ZipFile(io.BytesIO(data)) as book, warnings.catch_warnings():
+        warnings.simplefilter("ignore", XMLParsedAsHTMLWarning)
+        pages = [name for name in book.namelist() if name.lower().endswith((".xhtml", ".html", ".htm"))]
+        return "\n".join(_html(book.read(name)) for name in pages)
+
+
 def _plain(data: bytes) -> str:
     return clean(decode(data))
 
@@ -182,7 +195,7 @@ _EXTRACTORS = {
     "xlsx": _xlsx,
     "html": _html,
     "xml": _html,
-    "epub": _plain,
+    "epub": _epub,
 }
 
 
