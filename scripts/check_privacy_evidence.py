@@ -9,8 +9,8 @@ Each cite must name an existing file and lines inside its length. When a cite
 is followed by a quoted identifier, like `path:73` (`request.formData()`), the
 identifier must appear in the cited lines. Exits 1, listing each bad cite.
 
-Cites into node_modules are checked only when the file is installed (CI's
-engine job does not run npm install).
+Cites into node_modules are verified only where node_modules is installed;
+elsewhere (CI's engine job runs no npm install) they are skipped, with a note.
 """
 
 from __future__ import annotations
@@ -85,6 +85,10 @@ def check(evidence: Path = EVIDENCE, root: Path = ROOT) -> list[str]:
             lines = file_lines(target)
             if lines is None:
                 if "node_modules/" in current:
+                    print(
+                        f"note: {current} not checked (node_modules is not installed here)",
+                        file=sys.stderr,
+                    )
                     continue
                 problems.append(f"{evidence.name}:{number}: {label}: no such file")
                 continue

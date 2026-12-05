@@ -4,7 +4,8 @@
 #
 #   ./scripts/launch_check.sh
 #   SITE_URL=http://127.0.0.1:3473 ./scripts/launch_check.sh
-#   PAPYRUS_API_URL=https://... PAPYRUS_TEST_KEY=... ./scripts/launch_check.sh
+#   read -rs PAPYRUS_TEST_KEY && export PAPYRUS_TEST_KEY
+#   PAPYRUS_API_URL=https://... ./scripts/launch_check.sh
 #
 # Checks:
 #   - every URL in /sitemap.xml returns 200 (taken by path, so a staging
@@ -35,6 +36,14 @@ SITE_URL="${SITE_URL:-https://papyrus-web.vercel.app}"
 SITE_URL="${SITE_URL%/}"
 LINK_TARGET="${LINK_TARGET:-$SITE_URL/samples/sample.csv}"
 CONVERT_TIMEOUT="${CONVERT_TIMEOUT:-90}"
+
+# Take the key out of the environment first (tracing off while it is expanded),
+# so no curl below inherits it; it lives on as a plain, unexported shell variable.
+case "$-" in *x*) XTRACE=1 ;; *) XTRACE=0 ;; esac
+{ set +x; } 2>/dev/null
+API_KEY="${PAPYRUS_TEST_KEY:-}"
+unset PAPYRUS_TEST_KEY
+[ "$XTRACE" -eq 1 ] && set -x
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -176,12 +185,22 @@ case "$code" in
 esac
 
 # 8. Optional: a 50-page PDF on the Free API, inside its timeout.
-if [ -n "${PAPYRUS_API_URL:-}" ] && [ -n "${PAPYRUS_TEST_KEY:-}" ]; then
+# Tracing (bash -x) is switched off for every line that expands the key, then
+# restored. The key was already removed from the environment above.
+{ set +x; } 2>/dev/null
+HAVE_KEY=0
+[ -n "$API_KEY" ] && HAVE_KEY=1
+if [ -n "${PAPYRUS_API_URL:-}" ] && [ "$HAVE_KEY" -eq 1 ]; then
   API="${PAPYRUS_API_URL%/}"
-  if ! make_pdf 50 "$TMP/pages50.pdf"; then
+  # The key is sent as a bearer token, so never over plain http except to this machine.
+  if ! printf '%s' "$API" | grep -Eq '^(https://|http://(localhost|127\.0\.0\.1)(:[0-9]+)?(/|$))'; then
+    fail "Free API: PAPYRUS_API_URL must be https (http only for localhost or 127.0.0.1); the key was not sent"
+  elif ! make_pdf 50 "$TMP/pages50.pdf"; then
     fail "cannot build the 50-page PDF (needs PyMuPDF: pip install pymupdf)"
   else
-    ( umask 077; printf 'Authorization: Bearer %s\n' "$PAPYRUS_TEST_KEY" > "$TMP/auth" )
+    ( umask 077; printf 'Authorization: Bearer %s\n' "$API_KEY" > "$TMP/auth" )
+    API_KEY=""
+    [ "$XTRACE" -eq 1 ] && set -x
     code="$(fetch --max-time "$CONVERT_TIMEOUT" -H "@$TMP/auth" -F "file=@$TMP/pages50.pdf" "$API/v1/convert")"
     pages="$(header x-papyrus-pages)"
     if [ "$code" != "200" ]; then
@@ -195,6 +214,7 @@ if [ -n "${PAPYRUS_API_URL:-}" ] && [ -n "${PAPYRUS_TEST_KEY:-}" ]; then
 else
   echo "skip Free API 50-page check (set PAPYRUS_API_URL and PAPYRUS_TEST_KEY)"
 fi
+[ "$XTRACE" -eq 1 ] && set -x
 
 if [ "$FAILED" -ne 0 ]; then
   echo "Launch check FAILED"
