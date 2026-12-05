@@ -199,6 +199,10 @@ jobs:
           args: --no-progress --include '^http://127\.0\.0\.1:3493' --include-fragments ${{ steps.pages.outputs.urls }}
           output: lychee/docs-internal.md
           fail: true
+      # lighthouserc.json audits three pages on the running server with the
+      # mobile preset and asserts accessibility and SEO >= 0.95.
+      - name: Lighthouse (accessibility, SEO >= 0.95)
+        run: npx -y @lhci/cli@0.15.1 autorun
 
   e2e:
     name: Web e2e (Chromium, WebKit iPhone 13)

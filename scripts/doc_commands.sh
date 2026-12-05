@@ -46,6 +46,12 @@ papyrus convert docs/ -o out/ --recursive
 papyrus inspect contract.docx > /dev/null 2>&1
 test -s out/report.md && test -s out/report.chunks.jsonl
 
+# ── output.md ─────────────────────────────────────────────────────────
+step "output package"
+papyrus convert report.pdf --chunk --ir -o out/
+test -s out/report.md && test -s out/report.chunks.jsonl && test -s out/report.json
+test ! -e out/manifest.json
+
 # ── guides/ci.md ──────────────────────────────────────────────────────
 step "ci guide"
 test -s out/report.md && test -s out/report.chunks.jsonl

@@ -9,6 +9,8 @@ import {
   ViewOptionsPopover,
 } from "fumadocs-ui/layouts/docs/page";
 import { source } from "@/lib/source";
+import { viewedPage } from "@/lib/analytics";
+import { DocsViewTracker } from "@/lib/view-tracker";
 import { GITHUB } from "@/lib/site";
 
 type Props = { params: Promise<{ slug?: string[] }> };
@@ -19,6 +21,7 @@ export default async function Page({ params }: Props) {
   if (!page) notFound();
 
   const MDX = page.data.body;
+  const viewed = viewedPage(source, slug);
   const markdownUrl = `${page.url}.md`;
 
   return (
@@ -28,6 +31,7 @@ export default async function Page({ params }: Props) {
         <MarkdownCopyButton markdownUrl={markdownUrl} />
         <ViewOptionsPopover markdownUrl={markdownUrl} githubUrl={`${GITHUB}/blob/main/docs/${page.path}`} />
       </div>
+      {viewed && <DocsViewTracker page={viewed} />}
       <DocsBody>
         <MDX components={defaultMdxComponents} />
       </DocsBody>

@@ -10,6 +10,8 @@ describe("llms.txt Docs section", () => {
   });
 
   it("falls back to the docs on GitHub until then", () => {
+    expect(docsSection("")).toBe(docsSection(undefined));
+    expect(docsSection("https://docs.example.test/")).toContain("(https://docs.example.test/llms.txt)");
     const section = docsSection(undefined);
     expect(section).not.toContain("llms.txt");
     expect(section).toContain("https://github.com/abhichat85/papyrus/blob/main/docs/IR.md");

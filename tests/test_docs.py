@@ -19,7 +19,7 @@ PAGES = sorted([*DOCS.glob("*.md"), *(DOCS / "guides").glob("*.md")])
 
 EXPECTED = [
     "quickstart", "cli", "python", "http-api", "mcp", "docker", "formats", "security",
-    "cloud", "dev", "integrations", "guides/rag-langchain", "guides/rag-llamaindex",
+    "cloud", "dev", "integrations", "output", "guides/rag-langchain", "guides/rag-llamaindex",
     "guides/mcp-claude-code", "guides/ci",
 ]  # fmt: skip
 

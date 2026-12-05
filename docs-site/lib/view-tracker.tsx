@@ -1,14 +1,16 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { pageOf, track } from "./analytics";
+import { track } from "./analytics";
 
-/** Sends `docs_viewed` once per page view, with the page slug only. */
-export function DocsViewTracker() {
-  const pathname = usePathname();
+/**
+ * Sends `docs_viewed` once per page view. Rendered only by the docs page
+ * for a page that exists, with that page's slug (`viewedPage`), so 404s
+ * and arbitrary paths are never sent.
+ */
+export function DocsViewTracker({ page }: { page: string }) {
   useEffect(() => {
-    if (pathname) track("docs_viewed", { page: pageOf(pathname) });
-  }, [pathname]);
+    track("docs_viewed", { page });
+  }, [page]);
   return null;
 }

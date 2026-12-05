@@ -7,8 +7,18 @@
 export const SITE_URL = (process.env.SITE_URL ?? "https://papyrus-web.vercel.app").replace(/\/$/, "");
 
 export const GITHUB = "https://github.com/abhichat85/papyrus";
-/** The docs site once it is deployed (NEXT_PUBLIC_DOCS_URL); the README until then. */
-export const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL ?? `${GITHUB}#readme`;
+/** NEXT_PUBLIC_DOCS_URL trimmed and without a trailing slash; undefined when unset or empty. */
+export function docsSiteUrl(value: string | undefined): string | undefined {
+  return value?.trim().replace(/\/+$/, "") || undefined;
+}
+
+/** The docs link: the docs site once it is deployed, the README until then. */
+export function docsUrl(value: string | undefined): string {
+  return docsSiteUrl(value) || `${GITHUB}#readme`;
+}
+
+export const DOCS_SITE_URL = docsSiteUrl(process.env.NEXT_PUBLIC_DOCS_URL);
+export const DOCS_URL = docsUrl(process.env.NEXT_PUBLIC_DOCS_URL);
 export const BENCHMARK_URL = "/benchmark";
 export const LICENSE_URL = `${GITHUB}/blob/main/LICENSE`;
 export const ISSUES_URL = `${GITHUB}/issues`;

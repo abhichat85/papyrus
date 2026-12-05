@@ -1,5 +1,5 @@
 import { docsSection } from "@/lib/llms";
-import { SITE_URL as BASE } from "@/lib/site";
+import { DOCS_SITE_URL, SITE_URL as BASE } from "@/lib/site";
 
 const BODY = `# Papyrus
 
@@ -21,7 +21,7 @@ const BODY = `# Papyrus
 - [Privacy](${BASE}/privacy): what is and is not collected or stored
 - [Security](${BASE}/security): how files are handled and how to report a problem
 
-${docsSection(process.env.NEXT_PUBLIC_DOCS_URL)}
+${docsSection(DOCS_SITE_URL)}
 ## Optional
 
 - [Terms](${BASE}/terms): terms of use

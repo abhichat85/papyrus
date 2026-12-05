@@ -25,8 +25,32 @@ export function track<N extends EventName>(name: N, properties: EventProperties<
   }
 }
 
-/** `/guides/ci?x=1#y` → `guides/ci`; the root is `index`. */
-export function pageOf(pathname: string): string {
-  const path = pathname.split(/[?#]/)[0].replace(/^\/+|\/+$/g, "");
-  return path || "index";
+/**
+ * The `page` property of `docs_viewed`: the slug of a page the docs
+ * actually have, or null. Only a resolved page is reported, so whatever
+ * someone types or pastes into the address bar never reaches analytics.
+ */
+export function viewedPage(
+  source: { getPage: (slugs?: string[]) => { slugs: string[] } | undefined },
+  slugs: string[] | undefined,
+): string | null {
+  if (!slugs?.length) return null;
+  const page = source.getPage(slugs);
+  return page ? page.slugs.join("/") : null;
+}
+
+/**
+ * `beforeSend` for Vercel Analytics: an event (page view or custom) is
+ * sent only from a known page, and only with that page's path; the query
+ * and fragment are dropped. A 404 for a pasted path sends nothing.
+ */
+export function analyticsEvent<E extends { type: string; url: string }>(event: E, knownPaths: Set<string>): E | null {
+  let url: URL;
+  try {
+    url = new URL(event.url);
+  } catch {
+    return null;
+  }
+  if (!knownPaths.has(url.pathname)) return null;
+  return { ...event, url: `${url.origin}${url.pathname}` };
 }

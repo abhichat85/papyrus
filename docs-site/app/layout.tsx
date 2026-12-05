@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { Analytics } from "@vercel/analytics/next";
 import { RootProvider } from "fumadocs-ui/provider/next";
-import { DocsViewTracker } from "@/lib/view-tracker";
+import { DocsAnalytics } from "@/lib/docs-analytics";
+import { source } from "@/lib/source";
 import { SITE_URL } from "@/lib/site";
 import "./global.css";
 
@@ -36,8 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {/* Light only (DESIGN.md): next-themes is off, so no dark class and no toggle. */}
         <RootProvider theme={{ enabled: false }}>{children}</RootProvider>
-        <Analytics />
-        <DocsViewTracker />
+        <DocsAnalytics pages={source.getPages().map((page) => page.url)} />
       </body>
     </html>
   );

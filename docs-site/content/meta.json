@@ -9,12 +9,14 @@
     "mcp",
     "http-api",
     "docker",
+    "output",
     "IR",
     "---Papyrus Dev---",
     "dev",
     "---Papyrus Cloud---",
     "cloud",
     "---Guides---",
+    "integrations",
     "...guides",
     "---Reference---",
     "errors",
@@ -22,8 +24,6 @@
     "formats",
     "security",
     "ARCHITECTURE",
-    "[Changelog](https://github.com/abhichat85/papyrus/blob/main/CHANGELOG.md)",
-    "---Integrations---",
-    "integrations"
+    "[Changelog](https://github.com/abhichat85/papyrus/blob/main/CHANGELOG.md)"
   ]
 }

@@ -5,7 +5,7 @@ import { DOCS_DIR, EXCLUDED, listContentFiles, titleOf } from "@/lib/content";
 import { createDocsSource } from "@/lib/tree";
 import { renderLlmsIndex } from "@/lib/llms";
 import { resolveDocHref } from "@/lib/links";
-import { pageOf } from "@/lib/analytics";
+import { analyticsEvent, viewedPage } from "@/lib/analytics";
 
 /** What the docs folder holds, worked out here independently of lib/content. */
 function expectedFiles(): string[] {
@@ -59,6 +59,18 @@ describe("source", () => {
     for (const page of source.getPages()) expect(page.slugs[0]).not.toBe("superpowers");
   });
 
+  it("lists the output package under Papyrus Core and integrations under Guides", () => {
+    const tree = source.getPageTree();
+    const sections: Record<string, string[]> = {};
+    let current = "";
+    for (const node of tree.children) {
+      if (node.type === "separator") current = String(node.name);
+      else if (node.type === "page") (sections[current] ??= []).push(node.url);
+    }
+    expect(sections["Papyrus Core"]).toContain("/output");
+    expect(sections["Guides"]).toContain("/integrations");
+  });
+
   it("puts every page in the sidebar exactly once, in the spec's sections", () => {
     const tree = source.getPageTree();
     const urls: string[] = [];
@@ -80,7 +92,6 @@ describe("source", () => {
       "Papyrus Cloud",
       "Guides",
       "Reference",
-      "Integrations",
     ]);
   });
 });
@@ -130,9 +141,26 @@ describe("links", () => {
 });
 
 describe("analytics", () => {
-  it("reports the page slug, never a query string or fragment", () => {
-    expect(pageOf("/guides/ci")).toBe("guides/ci");
-    expect(pageOf("/ir?utm_source=x#versioning")).toBe("ir");
-    expect(pageOf("/")).toBe("index");
+  const source = testSource();
+
+  it("reports a known page's slug", () => {
+    expect(viewedPage(source, ["guides", "ci"])).toBe("guides/ci");
+    expect(viewedPage(source, ["ir"])).toBe("ir");
+  });
+
+  it("reports nothing for a path that is not a page, so a pasted URL never reaches analytics", () => {
+    expect(viewedPage(source, ["https:", "x.com", "file.pdf"])).toBeNull();
+    expect(viewedPage(source, ["superpowers", "plan"])).toBeNull();
+    expect(viewedPage(source, undefined)).toBeNull();
+  });
+
+  it("sends page views only for known pages, without query or fragment", () => {
+    const known = new Set(["/quickstart", "/guides/ci"]);
+    expect(analyticsEvent({ type: "pageview", url: "https://d.test/guides/ci?q=secret#x" }, known)).toEqual({
+      type: "pageview",
+      url: "https://d.test/guides/ci",
+    });
+    expect(analyticsEvent({ type: "pageview", url: "https://d.test/https:/x.com/file.pdf" }, known)).toBeNull();
+    expect(analyticsEvent({ type: "event", url: "https://d.test/nope" }, known)).toBeNull();
   });
 });

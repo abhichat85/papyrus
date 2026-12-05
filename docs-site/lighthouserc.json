@@ -1,0 +1,22 @@
+{
+  "ci": {
+    "collect": {
+      "url": ["http://127.0.0.1:3493/quickstart", "http://127.0.0.1:3493/errors", "http://127.0.0.1:3493/output"],
+      "numberOfRuns": 1,
+      "settings": {
+        "formFactor": "mobile",
+        "onlyCategories": ["accessibility", "seo"]
+      }
+    },
+    "assert": {
+      "assertions": {
+        "categories:accessibility": ["error", { "minScore": 0.95 }],
+        "categories:seo": ["error", { "minScore": 0.95 }]
+      }
+    },
+    "upload": {
+      "target": "filesystem",
+      "outputDir": ".lighthouseci/reports"
+    }
+  }
+}
