@@ -26,9 +26,9 @@ jobs:
       - name: Install
         run: uv pip install --system -e ".[api,dev,mcp]"
       - name: Lint
-        run: ruff check src tests scripts api
+        run: ruff check src tests scripts api bench
       - name: Format check
-        run: ruff format --check src tests scripts api
+        run: ruff format --check src tests scripts api bench
       - name: Test
         # Fixtures are generated, not committed — conftest builds them.
         run: pytest -q

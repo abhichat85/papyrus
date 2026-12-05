@@ -239,3 +239,69 @@ def test_chunks_serialise_to_jsonl():
 
 def test_chunking_is_off_by_default(convert, fixtures):
     assert convert(fixtures / "sample.docx").chunks == []
+
+
+# ══════════════════════════════════════════════════════════════════════
+# The manifest (ConversionResult.summary)
+# ══════════════════════════════════════════════════════════════════════
+
+
+def test_manifest_has_strategy_fields_and_keeps_old_ones(convert, fixtures):
+    import papyrus
+
+    r = convert(fixtures / "sample.pdf")
+    m = r.summary(outputs=["sample.md"])
+    for old in (
+        "filename",
+        "format",
+        "detected_via",
+        "title",
+        "blocks",
+        "words",
+        "characters",
+        "assets",
+        "chunks",
+        "warnings",
+        "duration_ms",
+    ):
+        assert old in m
+    assert m["schema_version"] == "1.0" and m["engine_version"] == papyrus.__version__
+    assert m["sha256"] == r.document.source.sha256
+    assert m["pages"] == r.document.metadata["pages"] and m["outputs"] == ["sample.md"]
+    assert f"converted_at: '{m['converted_at']}'" in r.markdown
+
+
+def test_manifest_options_slides_and_defaults(convert_bytes, fixtures):
+    options = ConvertOptions(chunk=True, chunk_size=600, table_format="html")
+    r = convert_bytes((fixtures / "sample.pptx").read_bytes(), "deck.pptx", options)
+    m = r.summary()
+    assert m["options"] == {
+        "frontmatter": True,
+        "page_anchors": True,
+        "images": "reference",
+        "table_format": "html",
+        "chunk": True,
+        "chunk_size": 600,
+        "chunk_overlap": 120,
+        "ocr": False,
+        "include_hidden_sheets": False,
+        "spreadsheet_values": "displayed",
+    }
+    assert m["slides"] == r.document.metadata["slides"] and m["pages"] is None
+    assert m["outputs"] == []
+    assert m["word_count"] == m["words"] and m["block_count"] == m["blocks"]
+    json.dumps(m)  # the manifest is written as JSON; every value must serialise
+
+
+def test_converted_at_is_utc_to_the_second_and_rendered_once(convert_bytes):
+    import re
+
+    r = convert_bytes(b"# Hello\n\nWorld.\n", "a.md")
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", r.converted_at)
+    assert r.markdown.count(r.converted_at) == 1
+
+
+def test_renderer_uses_a_given_timestamp():
+    doc = Document(source=SourceInfo(filename="x.txt"), title="X")
+    out = MarkdownRenderer().render(doc, converted_at="2026-01-02T03:04:05+00:00")
+    assert "converted_at: '2026-01-02T03:04:05+00:00'" in out

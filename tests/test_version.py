@@ -1,0 +1,31 @@
+"""One version, everywhere it is published."""
+
+from __future__ import annotations
+
+import json
+import tomllib
+from pathlib import Path
+
+import papyrus
+
+ROOT = Path(__file__).parent.parent
+
+
+def test_version_matches_pyproject_and_server_json():
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    server = json.loads((ROOT / "server.json").read_text())
+    assert papyrus.__version__ == pyproject
+    assert server["version"] == pyproject
+    assert all(p["version"] == pyproject for p in server["packages"])
+
+
+def test_source_tree_fallback_version_matches_pyproject():
+    # __init__ falls back to a literal when the package is not installed
+    # (the Vercel shim); it must not drift from pyproject.
+    import re
+
+    source = (ROOT / "src" / "papyrus" / "__init__.py").read_text()
+    match = re.search(r'except PackageNotFoundError:.*\n\s+__version__ = "([^"]+)"', source)
+    assert match, "fallback version literal not found"
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    assert match.group(1) == pyproject

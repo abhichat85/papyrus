@@ -35,7 +35,7 @@ jobs:
         run: |
           version="$(grep -m1 '^version' pyproject.toml | cut -d '"' -f2)"
           test "v${version}" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} but pyproject says ${version}"; exit 1; }
-          python3 -c "import json,sys; v=json.load(open('server.json'))['version']; sys.exit(0 if v=='${version}' else 'server.json version '+v+' does not match '+'${version}')"
+          python3 -c "import json,sys; d=json.load(open('server.json')); vs={d['version']}|{p['version'] for p in d['packages']}; sys.exit(0 if vs=={'${version}'} else 'server.json versions '+str(sorted(vs))+' do not match '+'${version}')"
       - name: Build
         run: uv build
       - name: Check

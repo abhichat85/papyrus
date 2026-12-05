@@ -18,11 +18,43 @@ from papyrus.chunking import Chunk, chunk_document, to_jsonl
 from papyrus.config import ConvertOptions
 from papyrus.detect import Detection, detect
 from papyrus.errors import FileTooLargeError, PapyrusError, ParseError
-from papyrus.ir import Document
+from papyrus.ir import SCHEMA_VERSION, Document
 from papyrus.registry import ParserRegistry, default_registry
-from papyrus.renderers.markdown import MarkdownRenderer
-from papyrus.utils.deadline import budget
+from papyrus.renderers.markdown import MarkdownRenderer, utc_now
+from papyrus.utils.deadline import budget, stopped
 from papyrus.utils.files import safe_name
+
+# The options that change what a conversion outputs, as the manifest
+# records them. Limits and asset paths are deployment detail, not output.
+_MANIFEST_OPTIONS = (
+    "frontmatter",
+    "page_anchors",
+    "images",
+    "table_format",
+    "chunk",
+    "chunk_size",
+    "chunk_overlap",
+    "ocr",
+    "include_hidden_sheets",
+    "spreadsheet_values",
+)
+
+
+def _output_options(options: ConvertOptions) -> dict[str, Any]:
+    return {name: getattr(options, name) for name in _MANIFEST_OPTIONS}
+
+
+def _count(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _paged(meta: dict[str, Any], key: str) -> int | None:
+    """pages/slides for the manifest. An archive with none sums to 0 in the
+    IR; the manifest says None there, as `count_pages` does."""
+    value = _count(meta.get(key))
+    if value == 0 and "member_counts" in meta:
+        return None
+    return value
 
 
 @dataclass
@@ -34,6 +66,12 @@ class ConversionResult:
     detection: Detection
     chunks: list[Chunk] = field(default_factory=list)
     duration_ms: int = 0
+    # ISO-8601 UTC to the second; the same value is in the frontmatter.
+    converted_at: str = ""
+    options: ConvertOptions = field(default_factory=ConvertOptions)
+    # True when the time budget (Limits.max_seconds) cut a PDF or an archive
+    # short. The output is still well formed and a warning says how far it got.
+    stopped_early: bool = False
 
     # ── convenience ──────────────────────────────────────────────
     @property
@@ -48,19 +86,43 @@ class ConversionResult:
     def format(self) -> str:
         return self.detection.format
 
-    def summary(self) -> dict[str, Any]:
+    def summary(self, outputs: list[str] | None = None) -> dict[str, Any]:
+        """The manifest: what was converted, how, and what came out.
+
+        Written as `manifest.json` in a bundle and returned by
+        `include=manifest`. Keys are only ever added, never removed, so
+        existing readers keep working. `outputs` names the files in the
+        package this manifest describes.
+        """
+        from papyrus import __version__
+
+        meta = self.document.metadata
+        words = self.document.word_count
+        blocks = len(self.document.blocks)
         return {
+            # The original keys, kept for existing manifest.json readers.
             "filename": self.document.source.filename,
             "format": self.detection.format,
             "detected_via": self.detection.via,
             "title": self.document.title,
-            "blocks": len(self.document.blocks),
-            "words": self.document.word_count,
+            "blocks": blocks,
+            "words": words,
             "characters": len(self.markdown),
             "assets": len(self.document.assets),
             "chunks": len(self.chunks),
             "warnings": self.document.warnings,
             "duration_ms": self.duration_ms,
+            # Added in 1.0.
+            "schema_version": SCHEMA_VERSION,
+            "engine_version": __version__,
+            "sha256": self.document.source.sha256,
+            "converted_at": self.converted_at,
+            "options": _output_options(self.options),
+            "pages": _paged(meta, "pages"),
+            "slides": _paged(meta, "slides"),
+            "word_count": words,
+            "block_count": blocks,
+            "outputs": list(outputs or []),
         }
 
     def write(self, out_dir: str | Path, stem: str | None = None) -> dict[str, Path]:
@@ -130,6 +192,7 @@ class Converter:
         try:
             with budget(options.limits.max_seconds):
                 document = parser.parse(data, filename, detection, options)
+                stopped_early = stopped()
         except PapyrusError:
             raise
         except Exception as exc:  # a parser bug must not look like a user error
@@ -137,7 +200,8 @@ class Converter:
                 f"{parser.label or type(parser).__name__} failed on '{filename}': {type(exc).__name__}: {exc}"
             ) from exc
 
-        markdown = MarkdownRenderer(options).render(document)
+        converted_at = utc_now()
+        markdown = MarkdownRenderer(options).render(document, converted_at=converted_at)
         chunks = chunk_document(document, options) if options.chunk else []
 
         return ConversionResult(
@@ -146,6 +210,9 @@ class Converter:
             detection=detection,
             chunks=chunks,
             duration_ms=int((time.perf_counter() - started) * 1000),
+            converted_at=converted_at,
+            options=options,
+            stopped_early=stopped_early,
         )
 
     def convert(self, path: str | Path, options: ConvertOptions | None = None) -> ConversionResult:

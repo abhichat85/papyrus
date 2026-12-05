@@ -9,19 +9,26 @@ recursion depth.
 from __future__ import annotations
 
 import zipfile
+from contextvars import ContextVar
 from io import BytesIO
+from typing import Any
 
 from papyrus.config import ConvertOptions
 from papyrus.detect import Detection, detect
 from papyrus.errors import LimitExceededError, PapyrusError, ParseError
 from papyrus.ir import Asset, Document, heading, key_values, paragraph, rule
 from papyrus.parsers.base import BaseParser
-from papyrus.utils.deadline import expired
+from papyrus.utils.deadline import expired, mark_stopped
 from papyrus.utils.files import human_bytes
 from papyrus.utils.text import title_from_filename
 
 _IGNORE_PREFIXES = ("__MACOSX/", ".git/", "node_modules/", ".venv/")
 _IGNORE_NAMES = (".DS_Store", "Thumbs.db", ".gitignore")
+
+# How many archives enclose the one being parsed. A nested archive is
+# parsed through the registry like any other member, so the depth travels
+# in a context variable rather than through the parser signature.
+_DEPTH: ContextVar[int] = ContextVar("papyrus_archive_depth", default=0)
 
 
 class ArchiveParser(BaseParser):
@@ -39,7 +46,7 @@ class ArchiveParser(BaseParser):
             raise ParseError(f"Could not open archive: {exc}") from exc
 
         limits = options.limits
-        depth = int(doc.metadata.get("_depth", 0))
+        depth = _DEPTH.get()
         if depth >= limits.max_recursion_depth:
             raise LimitExceededError(f"Archive nesting deeper than {limits.max_recursion_depth}.")
 
@@ -78,6 +85,9 @@ class ArchiveParser(BaseParser):
 
             registry = default_registry()
             converted = 0
+            # Per-document counts, flattened through nested archives, so the
+            # archive's pages and billable pages add up across every level.
+            counts: list[dict[str, Any]] = []
 
             for index, member in enumerate(members):
                 if index and expired():
@@ -85,6 +95,7 @@ class ArchiveParser(BaseParser):
                         f"Converted the first {index} of {len(members)} files; "
                         f"the time limit of {limits.max_seconds} s was reached."
                     )
+                    mark_stopped()
                     break
                 name = member.filename
                 try:
@@ -105,6 +116,7 @@ class ArchiveParser(BaseParser):
                         )
                     )
                     continue
+                token = _DEPTH.set(depth + 1)
                 try:
                     parser = registry.get(child_detection)
                     child = parser.parse(payload, name, child_detection, options)
@@ -116,14 +128,20 @@ class ArchiveParser(BaseParser):
                     doc.add(paragraph(f"*Skipped: unexpected error — {exc}*"))
                     doc.warn(f"'{name}': {exc}")
                     continue
+                finally:
+                    _DEPTH.reset(token)
 
                 converted += 1
+                counts.extend(_member_counts(child, name))
                 doc.extend(_demote(child, name, by=2))
                 for warning in child.warnings:
                     doc.warn(f"'{name}': {warning}")
                 doc.assets.extend(_rename_assets(child.assets, len(doc.assets)))
 
             doc.metadata["converted"] = converted
+            doc.metadata["pages"] = sum(c["pages"] or 0 for c in counts)
+            doc.metadata["slides"] = sum(c["slides"] or 0 for c in counts)
+            doc.metadata["member_counts"] = counts
             if not converted:
                 doc.warn("No archive member could be converted.")
         return doc
@@ -138,6 +156,20 @@ def _wanted(member: zipfile.ZipInfo) -> bool:
     if any(name.startswith(p) for p in _IGNORE_PREFIXES):
         return False
     return name.rsplit("/", 1)[-1] not in _IGNORE_NAMES
+
+
+def _member_counts(child: Document, name: str) -> list[dict[str, Any]]:
+    """One entry per converted document; a nested archive contributes its own
+    entries, named by their path through it."""
+    nested = child.metadata.get("member_counts")
+    if isinstance(nested, list):
+        return [{**entry, "name": f"{name}/{entry['name']}"} for entry in nested]
+
+    def count(key: str) -> int | None:
+        value = child.metadata.get(key)
+        return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+    return [{"name": name, "pages": count("pages"), "slides": count("slides"), "words": child.word_count}]
 
 
 def _demote(child: Document, member: str, by: int) -> list:
