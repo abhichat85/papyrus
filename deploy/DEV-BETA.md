@@ -65,6 +65,11 @@ openssl rand -base64 32 | tr -d '\n' | vercel env add AUTH_SECRET production
 PROJECT=papyrus-engine ./deploy/cloudrun-api.sh
 ```
 
+The script keeps Cloud Run's default CPU throttling (CPU only while a
+request is being handled): the API records each call's usage, and prunes
+old usage records, before it sends the response, so `--no-cpu-throttling`
+is not required.
+
 Keep the printed address for step 6 and step 8. **Do not change
 `PAPYRUS_API_URL` on `papyrus-web`**: it must keep pointing at
 `papyrus-engine`, because the public converter sends every upload there, and
@@ -91,11 +96,12 @@ used so far.
 
 ## 7. Alerts and a budget
 
-Save each policy below to a file and create it. Add
+Save the first policy below as `alert-engine.json` and the second as
+`alert-api.json`, then create both. Add
 `--notification-channels=CHANNEL_ID` (from `gcloud alpha monitoring channels
 list`) so the alert reaches you.
 
-`papyrus-engine`, 5xx ratio above 1% over 15 minutes:
+`papyrus-engine`, 5xx ratio above 1% over 15 minutes (save as `alert-engine.json`):
 
 ```json
 {
@@ -137,7 +143,7 @@ list`) so the alert reaches you.
 }
 ```
 
-`papyrus-api`:
+`papyrus-api`, the same rule (save as `alert-api.json`):
 
 ```json
 {
@@ -200,6 +206,16 @@ gcloud billing budgets create \
 
 ## 8. Invite the first developers
 
-Run `scripts/invite.py <email>` for each. Send the run.app address to them
+Read the requests with `psql "$DATABASE_URL" -c "select id, email, monthly_pages, note, created_at from access_requests order by id"`,
+then for each one you accept:
+
+```bash
+python scripts/invite.py --request <id>
+```
+
+It invites the GitHub email of the account that sent the request, the one
+invites are matched to, not the reply-to address typed into the form; reply
+to that address. For someone who has not signed in yet, `python scripts/invite.py <email>` with the
+email of their GitHub account. Send the run.app address to them
 privately. It never goes into public copy: the site says "private beta,
 request access" and shows no base URL.

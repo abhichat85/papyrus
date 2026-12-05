@@ -126,3 +126,17 @@ def test_checklist_never_types_secrets_inline():
     assert "pap_live_" not in text
     assert not re.search(r"postgres(ql)?://", text)
     assert not re.search(r"^\s*(DATABASE_URL|PAPYRUS_TEST_KEY)=", text, re.M)
+
+
+def test_cpu_throttling_stays_default_and_the_checklist_says_why():
+    assert "cpu-throttling" not in _text()
+    text = CHECKLIST.read_text(encoding="utf-8")
+    assert "before it sends the response, so `--no-cpu-throttling`\nis not required" in text
+
+
+def test_checklist_names_the_alert_files_and_invites_by_request():
+    text = CHECKLIST.read_text(encoding="utf-8")
+    prose = text.split("## 7.")[1].split("```json")[0]
+    assert "`alert-engine.json`" in prose and "`alert-api.json`" in prose
+    step8 = text.split("## 8.")[1]
+    assert "python scripts/invite.py --request <id>" in step8

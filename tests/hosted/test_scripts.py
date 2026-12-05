@@ -44,6 +44,49 @@ def test_invite_is_idempotent_and_lowercases(iso):
     assert rows == [("ada@example.com", "friend")]
 
 
+def test_invite_request_invites_the_accounts_verified_email_not_the_reply_to(iso):
+    database_url, conn = iso
+    uid = conn.execute("insert into users (email) values ('Ada@GitHub.example') returning id").fetchone()[0]
+    rid = conn.execute(
+        "insert into access_requests (user_id, email) values (%s, 'ada@work.example') returning id", (uid,)
+    ).fetchone()[0]
+    r = _run("invite.py", database_url, "--request", str(rid), "--note", "from request")
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip() == "invited ada@github.example"
+    rows = conn.execute("select email, note from invites").fetchall()
+    assert rows == [("ada@github.example", "from request")]
+
+
+def test_invite_request_refuses_an_account_without_an_email_or_a_missing_request(iso):
+    database_url, conn = iso
+    uid = conn.execute("insert into users (email) values (null) returning id").fetchone()[0]
+    rid = conn.execute(
+        "insert into access_requests (user_id, email) values (%s, 'typed@example.com') returning id", (uid,)
+    ).fetchone()[0]
+    r = _run("invite.py", database_url, "--request", str(rid))
+    assert r.returncode == 1
+    assert "no verified GitHub email" in r.stderr
+    orphan = conn.execute(
+        "insert into access_requests (user_id, email) values (null, 'gone@example.com') returning id"
+    ).fetchone()[0]
+    r = _run("invite.py", database_url, "--request", str(orphan))
+    assert r.returncode == 1 and "has no account" in r.stderr
+    r = _run("invite.py", database_url, "--request", str(orphan + 100))
+    assert r.returncode == 1 and "no access request" in r.stderr
+    assert conn.execute("select count(*) from invites").fetchone()[0] == 0
+
+
+def test_invite_takes_an_email_or_a_request_not_both():
+    for args in ([], ["a@b.co", "--request", "1"]):
+        r = subprocess.run(
+            [sys.executable, str(SCRIPTS / "invite.py"), *args],
+            env={k: v for k, v in os.environ.items() if k != "DATABASE_URL"},
+            capture_output=True,
+            text=True,
+        )
+        assert r.returncode == 2, args
+
+
 def test_invite_requires_database_url_and_never_prints_it():
     r = subprocess.run(
         [sys.executable, str(SCRIPTS / "invite.py"), "a@b.co"],
