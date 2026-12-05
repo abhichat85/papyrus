@@ -613,13 +613,20 @@ def collect_facts(root: Path, res: Results) -> Facts:
     formats = read(root, "src/papyrus/formats.json")
     if formats:
         for fam in json.loads(formats).get("families", []):
-            for _raw, v, u in quantities(plain(fam.get("limits", ""))):
-                facts.add(
-                    v,
-                    u,
-                    f'src/papyrus/formats.json "{fam["family"]}" limits',
-                    hints=family_hints(fam["family"]),
-                )
+            # A cell may say "Hosted: ... Locally: ..."; a figure outside any marker is local.
+            domain = "local"
+            for part in re.split(r"\b(Hosted|Locally):", fam.get("limits", "")):
+                if part in ("Hosted", "Locally"):
+                    domain = "hosted" if part == "Hosted" else "local"
+                    continue
+                for _raw, v, u in quantities(plain(part)):
+                    facts.add(
+                        v,
+                        u,
+                        f'src/papyrus/formats.json "{fam["family"]}" limits ({domain})',
+                        hints=family_hints(fam["family"]),
+                        domain=domain,
+                    )
 
     documents, pdfs = res.documents(), res.pdfs()
     if documents is not None:

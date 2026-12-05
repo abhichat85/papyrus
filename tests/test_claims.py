@@ -107,6 +107,10 @@ Papyrus Cloud caps uploads at 4 MB.
 
 The Papyrus Cloud demo answers inside its 60-second window.
 
+Papyrus Cloud converts the first 40 pages of a PDF.
+
+Papyrus Cloud takes a Word file up to 4 MB.
+
 Run it locally and the ceiling is 50 MB.
 """
 
@@ -199,7 +203,15 @@ def make_tree(
         "web/app/benchmark/page.tsx": '<Frame id="results" />',
         "web/app/formats/page.tsx": "export default function Page() {}",
         "src/papyrus/formats.json": json.dumps(
-            {"families": [{"family": "PDF (digital)", "limits": "Locally: 2,000 pages."}]}
+            {
+                "families": [
+                    {
+                        "family": "PDF (digital)",
+                        "limits": "Hosted: 40 pages on the site. Locally: 2,000 pages (PAPYRUS_MAX_PDF_PAGES).",
+                    },
+                    {"family": "Word (DOCX)", "limits": "50 MB per file."},
+                ]
+            }
         ),
         "web/lib/format-pages.ts": FORMAT_PAGES_TS,
         "web/lib/plans.ts": "export const FREE = 1;\n",
@@ -688,3 +700,40 @@ def test_a_source_that_yields_no_claims_fails(tmp_path, capsys):
     err = problems(tree, capsys)
     assert "no claims were collected for README" in err
     assert "benchmark table yielded no claims" in err
+
+
+# --- formats.json figures are tagged hosted or local ------------------------
+
+
+def test_a_hosted_pdf_sentence_with_the_local_page_figure_fails(tmp_path, capsys):
+    tree = written(make_tree(tmp_path))
+    edit(tree, "README.md", "converts the first 40 pages of a PDF", "converts the first 2,000 pages of a PDF")
+    err = problems(tree, capsys)
+    assert "'2,000 pages'" in err and "another product" in err and "(local)" in err
+
+
+def test_a_hosted_word_sentence_with_the_local_file_figure_fails(tmp_path, capsys):
+    tree = written(make_tree(tmp_path))
+    edit(tree, "README.md", "takes a Word file up to 4 MB", "takes a Word file up to 50 MB")
+    err = problems(tree, capsys)
+    assert "'50 MB'" in err and "another product" in err
+
+
+def test_formats_json_splits_hosted_and_locally_and_defaults_to_local(tmp_path):
+    tree = make_tree(tmp_path)
+    res = cc.parse_results((tree / "bench/RESULTS.md").read_text())
+    facts = cc.collect_facts(tree, res)
+    pdf = [ev for ev in facts.domains if "PDF (digital)" in ev]
+    assert {facts.domains[ev] for ev in pdf} == {"hosted", "local"}
+    word = [ev for ev in facts.domains if "Word (DOCX)" in ev]
+    assert {facts.domains[ev] for ev in word} == {"local"}
+
+
+def test_the_real_formats_figures_are_scoped_too():
+    res = cc.parse_results((ROOT / "bench" / "RESULTS.md").read_text())
+    ctx = cc.Context(ROOT, res, None, cc.collect_facts(ROOT, res))
+    readme = (ROOT / "README.md").read_text()
+    hosted = next(s for s in re.split(r"(?<=[.!?])\s+", " ".join(readme.split())) if "caps uploads at" in s)
+    claim = cc.Claim("README", "README.md", hosted.replace("**40 pages**", "**2,000 pages**"))
+    cc.check_text(ctx, claim, claim.text)
+    assert claim.problems
