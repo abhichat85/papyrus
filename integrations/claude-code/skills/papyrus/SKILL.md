@@ -47,13 +47,15 @@ is published, the line becomes `claude mcp add papyrus -- uvx --from papyrus-eng
 
 ## Scanned PDFs and images
 
-OCR is not available through the MCP tools; they never turn it on. Without
-OCR, a PDF with no text layer converts to little or nothing (Papyrus warns
+OCR is off by default. Without OCR, a PDF with no text layer converts to little or nothing (Papyrus warns
 when at least half of the pages have no extractable text), and an image converts to a
 placeholder plus a warning. Do not guess at the contents of a scanned page.
 
-For scanned PDFs or images, use the CLI with OCR. This needs
-`papyrus-engine[ocr]` and the Tesseract binary installed on the machine:
+For scanned PDFs or images, ask for OCR: pass `ocr=true` to
+`convert_document`, `convert_to_file` or `convert_to_chunks`. OCR runs locally
+and needs `papyrus-engine[ocr]` and the Tesseract binary installed on the
+machine; if either is missing you get a warning, not a failure. The CLI does
+the same with `--ocr`:
 
 ```sh
 papyrus convert FILE -o out/ --ocr

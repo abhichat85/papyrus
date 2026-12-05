@@ -143,7 +143,7 @@ def test_a_datetime_keeps_its_time_component(convert):
 
 def test_currency_and_percent_formats_are_honoured(convert):
     markdown = convert(HARD / "hard.xlsx").markdown
-    assert "$1234.50" in markdown or "$1234.5" in markdown
+    assert "$1,234.50" in markdown
     assert "7.5%" in markdown
     assert "-$890" in markdown
 
@@ -728,3 +728,25 @@ def test_xml_mixed_content_keeps_words_apart(convert_bytes):
     xml = b"<root><e>Name:<first>Ada</first><last>Reed</last></e><e>x</e></root>"
     r = convert_bytes(xml, "p.xml")
     assert "Name: Ada Reed" in r.markdown
+
+
+def test_the_scanned_pdf_warning_names_every_way_to_enable_ocr(convert):
+    warning = next(w for w in convert(HARD / "scanned.pdf").warnings if "OCR" in w)
+    assert "`--ocr`" in warning and "`ocr=true`" in warning and "HTTP `ocr`" in warning
+
+
+def test_no_ocr_hint_when_ocr_was_already_requested(convert):
+    from papyrus.config import ConvertOptions
+
+    result = convert(HARD / "scanned.pdf", ConvertOptions(ocr=True))
+    assert not any("Re-run with OCR" in w for w in result.warnings)
+
+
+def test_image_hint_only_without_ocr(convert):
+    from papyrus.config import ConvertOptions
+
+    image = HARD / "photo.png"
+    plain = convert(image).warnings
+    asked = convert(image, ConvertOptions(ocr=True)).warnings
+    assert any("`ocr=true`" in w for w in plain)
+    assert not any("Re-run with OCR" in w or "re-run with OCR" in w for w in asked)

@@ -40,11 +40,12 @@ gives the exact next call.
 
 ## Scanned PDFs and images
 
-The MCP tools never turn OCR on. Without it a PDF with no text layer warns
-(when at least half its pages have no text) and an image gives a placeholder
-plus a warning. For those files, run OCR from the command line, which needs
-`papyrus-engine[ocr]` and the Tesseract program, then point Claude at the
-Markdown:
+OCR is off by default. Without it a PDF with no text layer warns (when at
+least half its pages have no text) and an image gives a placeholder plus a
+warning. Ask Claude to convert with `ocr=true` (every convert tool accepts it),
+which needs `papyrus-engine[ocr]` and the Tesseract program on your machine;
+if either is missing you get a warning instead of text. You can also run OCR
+from the command line, then point Claude at the Markdown:
 
 ```sh
 papyrus convert scan.pdf -o out/ --ocr

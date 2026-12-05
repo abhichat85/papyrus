@@ -59,7 +59,10 @@ class ImageParser(BaseParser):
                 doc.extend(text_to_blocks(text))
                 doc.metadata["ocr"] = True
         else:
-            doc.warn("Image has no text layer — re-run with OCR to transcribe it.")
+            doc.warn(
+                "Image has no text layer — re-run with OCR enabled to transcribe it "
+                "(CLI `--ocr`, MCP `ocr=true`, HTTP `ocr`)."
+            )
         return doc
 
     def _ocr(self, data: bytes, doc: Document) -> str:
