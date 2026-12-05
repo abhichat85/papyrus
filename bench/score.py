@@ -456,6 +456,10 @@ def _entry(tool: str, run: dict | None, folder: Path | None, path: Path, truth: 
     if run is None:
         return {"status": "no results", "ok": False, "seconds": None, "error": "no results for this tool"}
     record = next((r for r in run["files"] if r["name"] == path.name), None)
+    if record is None and not run.get("complete", True) and run.get("in_progress") == path.name:
+        # The whole job was killed while this file was converting: the file it hung on.
+        error = "timeout: the job was killed while converting this file"
+        return {"status": "timeout", "ok": False, "seconds": None, "error": error}
     if record is None:
         error = (
             "not run: the run ended before this file"
@@ -876,7 +880,12 @@ def _method(data: dict, scanned: list[dict]) -> list[str]:
         "for metadata.",
         "- **Timing:** each tool is loaded once and warmed up on a small file first (model loading and "
         "downloads are not counted): the smallest Word file, or for Marker and MinerU the smallest PDF. "
-        f"Then each document runs alone with a {limit} s limit; past it, the document is a timeout.",
+        f"Then each document runs alone with a {limit} s limit; past it, the document is a timeout. "
+        "The tool runs in a worker process: one stuck where the limit's alarm can't reach (native "
+        "code) is killed and restarted, and one that crashes fails only that document.",
+        "",
+        "What the numbers say about Papyrus, where it loses and why, and the bugs the benchmark found "
+        "in it are in [`ANALYSIS.md`](ANALYSIS.md).",
         "",
         "## Caveats",
         "",
@@ -884,7 +893,8 @@ def _method(data: dict, scanned: list[dict]) -> list[str]:
         "absolute seconds are higher than a desktop's; every tool ran on the same runner type, so the "
         "ratios are fair. Every tool ran on CPU; Docling, Marker and MinerU would all be much faster on "
         "a GPU, and Marker balanced is meant for one. Recall measures what survives, not reading order "
-        "or Markdown quality beyond headings and tables.",
+        "or Markdown quality beyond headings and tables. The observations in "
+        "[`ANALYSIS.md`](ANALYSIS.md) are written by hand and may lag a fresh run of these tables.",
         "",
         "## Reproduce",
         "",
@@ -950,7 +960,7 @@ def main() -> int:
     parser.add_argument("corpus", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("report", type=Path, nargs="?", help="RESULTS.md to write (default <out>/report.md)")
-    parser.add_argument("--json", type=Path, help="results JSON to write (default <out>/scores.json)")
+    parser.add_argument("--json", type=Path, help="results JSON to write (default <out>/results.json)")
     parser.add_argument("--details", type=Path, help="write the per-document table here, not in the report")
     parser.add_argument(
         "--expect", default=",".join(ORDER), help="tools that get a column even without results"
@@ -958,7 +968,7 @@ def main() -> int:
     args = parser.parse_args()
 
     report = args.report or args.out / "report.md"
-    json_path = args.json or args.out / "scores.json"
+    json_path = args.json or args.out / "results.json"
     details_link = json_link = None
     if args.details:
         details_link = os.path.relpath(args.details, report.parent)

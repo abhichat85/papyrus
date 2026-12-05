@@ -45,7 +45,8 @@ jobs:
     name: Convert (${{ matrix.tool }})
     needs: corpus
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    # Install 30 + weights 30 + llama.cpp 10 + conversion 200 minutes, at most.
+    timeout-minutes: 300
     # One tool's failure must not stop the others or the report.
     continue-on-error: true
     strategy:
@@ -102,6 +103,7 @@ jobs:
         # If the install fails, the conversion still runs and records every
         # document as failed ("tool failed to load"), so the report shows it.
         continue-on-error: true
+        timeout-minutes: 30
         run: |
           python -m venv "$VENV"
           "$VENV/bin/python" -m pip install --upgrade pip
@@ -110,11 +112,15 @@ jobs:
       - name: llama.cpp's llama-server for Marker balanced (CPU build, pinned)
         if: matrix.tool == 'marker-balanced'
         continue-on-error: true
+        timeout-minutes: 10
         env:
           LLAMA_CPP_RELEASE: b12480
+          # The release asset's digest as GitHub publishes it, checked against a download.
+          LLAMA_CPP_SHA256: a68e43192d643097825477fdd6d067b8c3b48333962aac4c12a67c11babacfc0
         run: |
           curl -fsSL -o "$RUNNER_TEMP/llama.tar.gz" \
             "https://github.com/ggml-org/llama.cpp/releases/download/${LLAMA_CPP_RELEASE}/llama-${LLAMA_CPP_RELEASE}-bin-ubuntu-x64.tar.gz"
+          echo "${LLAMA_CPP_SHA256}  $RUNNER_TEMP/llama.tar.gz" | sha256sum --check --strict
           mkdir -p "$RUNNER_TEMP/llama"
           tar -xzf "$RUNNER_TEMP/llama.tar.gz" -C "$RUNNER_TEMP/llama"
           server="$(find "$RUNNER_TEMP/llama" -name llama-server -type f | head -n 1)"
@@ -127,6 +133,7 @@ jobs:
         # Other tools fetch their weights during convert_all.py's untimed warm-up.
         # These two are fetched here because the warm-up may not touch them.
         continue-on-error: true
+        timeout-minutes: 30
         run: |
           case "${{ matrix.tool }}" in
             mineru)
@@ -141,9 +148,10 @@ jobs:
           name: corpus
           path: corpus
       - name: Convert every document (300 s limit each)
-        # The step's own limit ends a run that hangs inside native code, where
-        # the per-document alarm can't reach; results.json is written after
-        # every file, so what finished is kept and the rest is "not run".
+        # convert_all.py kills and restarts a worker stuck past a document's
+        # limit. The step's own limit is the backstop for the whole run:
+        # results.json names the file in progress and is written after every
+        # file, so what finished is kept and the rest is "not run".
         timeout-minutes: 200
         run: |
           mkdir -p "out/${{ matrix.tool }}"

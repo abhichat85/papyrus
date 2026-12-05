@@ -7,20 +7,30 @@ marker-balanced, mineru. Run it with an interpreter that has the tool
 installed (each tool in its own venv, from bench/requirements/). Writes
 <out-dir>/<tool>/<name>.md and <out-dir>/<tool>/results.json.
 
-Each tool is loaded once and warmed up on a small file that is not timed,
-so a tool that loads models is not charged for loading them on every
-document. Each document gets a time limit; a tool that runs past it is
-recorded as a timeout, not a crash. A format a tool does not accept is
-recorded as "n/a" and not attempted. results.json is rewritten after every
-file, so a run that is killed part-way still leaves what it finished; a
-tool that fails to load still writes a results.json listing every file.
+The tool runs in a worker process that loads it once and converts the
+files this process sends it, one at a time. Each tool is warmed up on a
+small file that is not timed, so a tool that loads models is not charged
+for loading them on every document.
+
+Each document gets a time limit, enforced twice: an alarm inside the
+worker, and, for a tool stuck in native code where the alarm can't reach,
+this process killing the worker after the limit plus a grace period. Either
+way the document is a timeout, the worker is restarted (reloading the tool,
+untimed) and the run goes on. A worker that dies mid-document (a segfault,
+the OOM killer, a stray exit) fails that document and is restarted too.
+
+A format a tool does not accept is recorded as "n/a" and not attempted.
+results.json is rewritten before and after every file, naming the file in
+progress, so a run killed part-way still leaves what it finished and the
+file it was stuck on. A tool that fails or times out while loading still
+writes a results.json listing every file as failed.
 """
 
 from __future__ import annotations
 
-import atexit
 import contextlib
 import json
+import multiprocessing
 import os
 import platform
 import signal
@@ -31,6 +41,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 TIME_LIMIT_S = 300
+#: Loading a tool (models into memory; weights are downloaded beforehand) gets this long.
+LOAD_LIMIT_S = 1200
+#: How long past a limit this process waits before killing the worker.
+GRACE_S = 30
 
 TOOLS = ("papyrus", "markitdown", "docling", "marker-fast", "marker-balanced", "mineru")
 
@@ -76,6 +90,10 @@ def _alarm(signum, frame):  # pragma: no cover - signal handler
     raise Timeout()
 
 
+#: Run by the worker before it exits cleanly (e.g. stopping a local inference server).
+_CLEANUP: list[Callable[[], object]] = []
+
+
 def accepts(tool: str, path: Path) -> bool:
     suffixes = ACCEPTS[tool]
     return suffixes is None or path.suffix.lower() in suffixes
@@ -114,7 +132,8 @@ def _marker(mode: str) -> Callable[[Path], str]:
     with contextlib.suppress(Exception):
         from marker.models import shutdown_models
 
-        atexit.register(shutdown_models, models)  # stops the local VLM server balanced mode starts
+        # Stops the local VLM server balanced mode starts, when the worker exits.
+        _CLEANUP.append(lambda: shutdown_models(models))
     converter = PdfConverter(
         config=parser.generate_config_dict(),
         artifact_dict=models,
@@ -181,6 +200,149 @@ def runner() -> dict:
     }
 
 
+def _describe(exc: BaseException) -> str:
+    if isinstance(exc, SystemExit):
+        return f"SystemExit: exit code {exc.code}"
+    return f"{type(exc).__name__}: {str(exc)[:200]}"
+
+
+# ── the worker process ───────────────────────────────────────────────
+
+
+def _worker(tool: str, conn, out: str) -> None:
+    """Load the tool, then convert each path sent until told to stop."""
+    with contextlib.suppress(OSError):
+        os.setpgrp()  # its own process group, so a kill takes any server it started with it
+    signal.signal(signal.SIGALRM, _alarm)
+    signal.alarm(LOAD_LIMIT_S)
+    try:
+        run = load(tool)
+        signal.alarm(0)
+    except Timeout:
+        conn.send(("load_error", f"load timed out after {LOAD_LIMIT_S}s", ""))
+        return
+    except (Exception, SystemExit) as exc:
+        signal.alarm(0)
+        conn.send(("load_error", _describe(exc), traceback.format_exc()))
+        return
+    conn.send(("loaded", None, None))
+    while True:
+        try:
+            job = conn.recv()
+        except (EOFError, OSError):
+            return
+        if job is None:
+            for cleanup in _CLEANUP:
+                with contextlib.suppress(Exception):
+                    cleanup()
+            return
+        kind, name = job
+        path = Path(name)
+        if kind == "warm":
+            signal.alarm(TIME_LIMIT_S)
+            try:
+                run(path)
+            except (Exception, SystemExit, Timeout):
+                pass
+            finally:
+                signal.alarm(0)
+            conn.send(("warmed", None, None))
+        else:
+            record: dict = {"name": path.name, "ok": False, "status": "error", "seconds": None, "error": None}
+            _convert(run, path, Path(out), record)
+            conn.send(("done", record, None))
+
+
+class Worker:
+    """A worker process and its end of the pipe."""
+
+    def __init__(self, tool: str, out: Path):
+        context = multiprocessing.get_context("fork")
+        self.conn, child = context.Pipe()
+        self.process = context.Process(target=_worker, args=(tool, child, str(out)))
+        self.process.start()
+        child.close()
+
+    def send(self, message) -> bool:
+        try:
+            self.conn.send(message)
+            return True
+        except (OSError, EOFError):
+            return False
+
+    def wait(self, limit: float) -> tuple[str, object]:
+        """("ok", message), ("timeout", None) or ("died", exit code)."""
+        if self.conn.poll(limit):
+            try:
+                return "ok", self.conn.recv()
+            except (EOFError, OSError):
+                pass
+        elif self.process.is_alive():
+            return "timeout", None
+        self.process.join(10)
+        return "died", self.process.exitcode
+
+    def kill(self) -> None:
+        with contextlib.suppress(OSError):
+            os.killpg(self.process.pid, signal.SIGKILL)
+        with contextlib.suppress(Exception):
+            self.process.kill()
+        self.process.join(10)
+        self.conn.close()
+
+    def stop(self) -> None:
+        if self.send(None):
+            self.process.join(60)
+        if self.process.is_alive():
+            self.kill()
+        else:
+            with contextlib.suppress(OSError):
+                os.killpg(self.process.pid, signal.SIGKILL)  # anything it left in its group
+            self.conn.close()
+
+
+def start(tool: str, out: Path) -> tuple[Worker | None, str | None]:
+    """A loaded worker, or None and why it isn't one."""
+    worker = Worker(tool, out)
+    status, message = worker.wait(LOAD_LIMIT_S + GRACE_S)
+    if status == "ok" and message[0] == "loaded":
+        return worker, None
+    if status == "ok":
+        _, error, trace = message
+        if trace:
+            (out / "load.error.txt").write_text(trace)
+        worker.stop()
+        return None, error
+    if status == "timeout":
+        worker.kill()
+        return None, f"load timed out: worker killed after {LOAD_LIMIT_S + GRACE_S}s"
+    return None, f"worker exited with code {message} while loading"
+
+
+def convert_in(worker: Worker, path: Path) -> tuple[dict, bool]:
+    """Convert one file in the worker: (record, whether the worker is still usable)."""
+    record: dict = {"name": path.name, "ok": False, "status": "error", "seconds": None, "error": None}
+    start_time = time.perf_counter()
+    if worker.send(("convert", str(path))):
+        status, message = worker.wait(TIME_LIMIT_S + GRACE_S)
+    else:
+        status, message = "died", worker.process.exitcode
+    if status == "ok":
+        return message[1], True
+    if status == "timeout":
+        record.update(
+            status="timeout",
+            error=f"timeout: worker killed after {TIME_LIMIT_S + GRACE_S}s (stuck past the alarm)",
+        )
+    else:
+        record["seconds"] = round(time.perf_counter() - start_time, 3)
+        record["error"] = f"worker crashed (exit code {message})"
+    return record, False
+
+
+# ── a run ────────────────────────────────────────────────────────────
+
+
 def main() -> int:
     if len(sys.argv) != 4 or sys.argv[1] not in TOOLS:
         print(__doc__)
@@ -198,6 +360,8 @@ def main() -> int:
         "runner": runner(),
         "commit": os.environ.get("GITHUB_SHA"),
         "load_error": None,
+        "restarts": 0,
+        "in_progress": None,
         "complete": False,
         "files": [],
     }
@@ -205,58 +369,68 @@ def main() -> int:
     def save() -> None:
         (out / "results.json").write_text(json.dumps(state, indent=2))
 
-    try:
+    with contextlib.suppress(Exception):
         state["version"] = _version(tool)
-    except Exception:
-        state["version"] = None
-    try:
-        run = load(tool)
-    except Exception as exc:
-        run = None
-        state["load_error"] = f"{type(exc).__name__}: {str(exc)[:300]}"
-        (out / "load.error.txt").write_text(traceback.format_exc())
-        print(f"{tool} failed to load: {state['load_error']}")
+    worker, state["load_error"] = start(tool, out) if taken else (None, None)
+    if state["load_error"]:
+        print(f"{tool} failed to load: {state['load_error']}", flush=True)
     save()
 
-    signal.signal(signal.SIGALRM, _alarm)
-    if run is not None and taken:
-        suffix = WARM_SUFFIX.get(tool, ".docx")
-        candidates = [p for p in taken if p.suffix.lower() == suffix] or taken
-        warm = min(candidates, key=lambda p: p.stat().st_size)
-        signal.alarm(TIME_LIMIT_S)
-        try:
-            run(warm)
-        except (Exception, Timeout):
-            pass
-        finally:
-            signal.alarm(0)
+    restart_error = None
 
-    for path in files:
-        record: dict = {"name": path.name, "ok": False, "status": "error", "seconds": None, "error": None}
-        if not accepts(tool, path):
-            record.update(status="n/a", error="format not accepted by this tool")
-        elif run is None:
-            record["error"] = f"tool failed to load: {state['load_error']}"
-        else:
-            _convert(run, path, out, record)
-        if record["status"] != "n/a":
-            mark = "ok " if record["ok"] else "ERR"
-            secs = record["seconds"] or 0
-            print(f"{tool:<16} {mark} {secs:7.2f}s  {path.name}  {record['error'] or ''}", flush=True)
-        state["files"].append(record)
-        save()
+    def restart() -> None:
+        nonlocal worker, restart_error
+        state["restarts"] += 1
+        worker, restart_error = start(tool, out)
+
+    try:
+        if worker is not None:
+            suffix = WARM_SUFFIX.get(tool, ".docx")
+            candidates = [p for p in taken if p.suffix.lower() == suffix] or taken
+            warm = min(candidates, key=lambda p: p.stat().st_size)
+            status = worker.wait(TIME_LIMIT_S + GRACE_S)[0] if worker.send(("warm", str(warm))) else "died"
+            if status != "ok":
+                worker.kill()
+                restart()
+
+        for path in files:
+            record: dict = {"name": path.name, "ok": False, "status": "error", "seconds": None, "error": None}
+            if not accepts(tool, path):
+                record.update(status="n/a", error="format not accepted by this tool")
+            elif state["load_error"]:
+                record["error"] = f"tool failed to load: {state['load_error']}"
+            elif worker is None:
+                record["error"] = f"worker could not be restarted: {restart_error}"
+            else:
+                state["in_progress"] = path.name
+                save()
+                record, usable = convert_in(worker, path)
+                if not usable:
+                    worker.kill()
+                    restart()
+            if record["status"] != "n/a":
+                mark = "ok " if record["ok"] else "ERR"
+                secs = record["seconds"] or 0
+                print(f"{tool:<16} {mark} {secs:7.2f}s  {path.name}  {record['error'] or ''}", flush=True)
+            state["in_progress"] = None
+            state["files"].append(record)
+            save()
+    finally:
+        if worker is not None:
+            worker.stop()
 
     state["complete"] = True
     save()
-    return 1 if run is None else 0
+    return 1 if state["load_error"] else 0
 
 
 def _convert(run: Callable[[Path], str], path: Path, out: Path, record: dict) -> None:
-    start = time.perf_counter()
+    """Convert one file in the worker, under the in-process alarm."""
+    start_time = time.perf_counter()
     signal.alarm(TIME_LIMIT_S)
     try:
         markdown = run(path) or ""
-        elapsed = time.perf_counter() - start
+        elapsed = time.perf_counter() - start_time
         if elapsed > TIME_LIMIT_S:
             # The tool caught the alarm and carried on; it still ran too long.
             raise Timeout()
@@ -268,9 +442,9 @@ def _convert(run: Callable[[Path], str], path: Path, out: Path, record: dict) ->
         (out / f"{path.name}.md").write_text(markdown)
     except Timeout:
         record.update(status="timeout", seconds=None, error=f"timeout after {TIME_LIMIT_S}s")
-    except Exception as exc:
-        record["seconds"] = round(time.perf_counter() - start, 3)
-        record["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+    except (Exception, SystemExit) as exc:
+        record["seconds"] = round(time.perf_counter() - start_time, 3)
+        record["error"] = _describe(exc)
         (out / f"{path.name}.error.txt").write_text(traceback.format_exc())
     finally:
         signal.alarm(0)

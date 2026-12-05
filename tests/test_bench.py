@@ -11,6 +11,8 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import json
+import os
+import signal
 import sys
 import time
 import types
@@ -154,31 +156,45 @@ def test_versions_come_from_the_installed_distribution(convert_all):
 # ── a run ────────────────────────────────────────────────────────────
 
 
-def _corpus(tmp_path: Path) -> Path:
+def _corpus(tmp_path: Path, names: dict[str, int] | None = None) -> Path:
     corpus = tmp_path / "corpus"
     corpus.mkdir()
-    (corpus / "small.docx").write_bytes(b"d")
-    (corpus / "paper.pdf").write_bytes(b"p" * 10)
-    (corpus / "notes.ipynb").write_text("{}")
-    (corpus / "slow.pdf").write_bytes(b"s" * 20)
-    (corpus / "broken.pdf").write_bytes(b"b" * 30)
+    names = names or {"small.docx": 1, "paper.pdf": 10, "notes.ipynb": 2, "slow.pdf": 20, "broken.pdf": 30}
+    for name, size in names.items():
+        (corpus / name).write_bytes(b"x" * size)
     return corpus
 
 
-def _run(convert_all, monkeypatch, tmp_path, tool, fake_run) -> dict:
-    monkeypatch.setattr(convert_all, "load", lambda t: fake_run)
+@pytest.fixture
+def fast_limits(convert_all, monkeypatch):
+    """Short limits, so a stuck or slow fake costs a second or two."""
+    monkeypatch.setattr(convert_all, "TIME_LIMIT_S", 1)
+    monkeypatch.setattr(convert_all, "GRACE_S", 1)
+    monkeypatch.setattr(convert_all, "LOAD_LIMIT_S", 1)
     monkeypatch.setattr(convert_all, "_version", lambda t: "9.9")
-    monkeypatch.setattr(sys, "argv", ["convert_all.py", tool, str(_corpus(tmp_path)), str(tmp_path / "out")])
+
+
+def _run(convert_all, monkeypatch, tmp_path, tool, fake_run, names=None, loader=None) -> dict:
+    """A run with `fake_run` as the tool. The worker is a forked process, so it sees these patches."""
+    monkeypatch.setattr(convert_all, "load", loader or (lambda t: fake_run))
+    corpus = _corpus(tmp_path, names)
+    monkeypatch.setattr(sys, "argv", ["convert_all.py", tool, str(corpus), str(tmp_path / "out")])
     convert_all.main()
     return json.loads((tmp_path / "out" / tool / "results.json").read_text())
 
 
-def test_a_run_records_output_errors_timeouts_and_formats_not_accepted(convert_all, monkeypatch, tmp_path):
-    monkeypatch.setattr(convert_all, "TIME_LIMIT_S", 1)
-    calls = []
+def _files(data: dict) -> dict[str, dict]:
+    return {f["name"]: f for f in data["files"]}
+
+
+def test_a_run_records_output_errors_timeouts_and_formats_not_accepted(
+    convert_all, monkeypatch, tmp_path, fast_limits
+):
+    log = tmp_path / "calls.txt"  # the fake runs in the worker process, so it reports through a file
 
     def fake(path: Path) -> str:
-        calls.append(path.name)
+        with log.open("a") as handle:
+            handle.write(path.name + "\n")
         if path.name == "broken.pdf":
             raise ValueError("bad xref")
         if path.name == "slow.pdf":
@@ -186,10 +202,11 @@ def test_a_run_records_output_errors_timeouts_and_formats_not_accepted(convert_a
         return f"# {path.stem}"
 
     data = _run(convert_all, monkeypatch, tmp_path, "marker-fast", fake)
-    files = {f["name"]: f for f in data["files"]}
+    files = _files(data)
+    calls = log.read_text().split()
 
     assert data["tool"] == "marker-fast" and data["version"] == "9.9" and data["complete"]
-    assert data["mode"] == "fast"
+    assert data["mode"] == "fast" and data["in_progress"] is None
     assert data["time_limit_s"] == 1
     assert data["runner"]["cores"] >= 1 and data["runner"]["cpu"]
     # Warm-up on the smallest PDF the tool accepts, untimed, then every file.
@@ -203,12 +220,12 @@ def test_a_run_records_output_errors_timeouts_and_formats_not_accepted(convert_a
     assert files["paper.pdf"]["status"] == "ok"
     assert files["broken.pdf"]["status"] == "error"
     assert files["slow.pdf"]["status"] == "timeout"
+    assert data["restarts"] == 0  # the alarm handled the slow file; the worker lived
     assert (tmp_path / "out" / "marker-fast" / "paper.pdf.md").read_text() == "# paper"
 
 
-def test_a_timeout_swallowed_by_the_tool_still_counts(convert_all, monkeypatch, tmp_path):
+def test_a_timeout_swallowed_by_the_tool_still_counts(convert_all, monkeypatch, tmp_path, fast_limits):
     """A tool that catches every exception can't hide a document that ran past the limit."""
-    monkeypatch.setattr(convert_all, "TIME_LIMIT_S", 1)
 
     def fake(path: Path) -> str:
         if path.name == "slow.pdf":
@@ -218,25 +235,119 @@ def test_a_timeout_swallowed_by_the_tool_still_counts(convert_all, monkeypatch, 
             time.sleep(0.2)
         return "# ok"
 
-    files = {f["name"]: f for f in _run(convert_all, monkeypatch, tmp_path, "papyrus", fake)["files"]}
+    files = _files(_run(convert_all, monkeypatch, tmp_path, "papyrus", fake))
     assert files["slow.pdf"]["status"] == "timeout"
 
 
-def test_a_tool_that_fails_to_load_still_reports_every_file(convert_all, monkeypatch, tmp_path):
+def test_a_tool_stuck_where_the_alarm_cant_reach_is_killed_and_the_run_goes_on(
+    convert_all, monkeypatch, tmp_path, fast_limits
+):
+    """Stuck in native code, the alarm never fires: the parent kills and restarts the worker."""
+
+    def fake(path: Path) -> str:
+        if path.name == "b-hang.pdf":
+            os.kill(os.getpid(), signal.SIGSTOP)  # stopped: no signal handler will ever run
+        return f"# {path.stem}"
+
+    names = {"a-first.pdf": 1, "b-hang.pdf": 5, "c-after.pdf": 5}
+    data = _run(convert_all, monkeypatch, tmp_path, "papyrus", fake, names)
+    files = _files(data)
+    assert files["b-hang.pdf"]["status"] == "timeout"
+    assert files["b-hang.pdf"]["error"].startswith("timeout: worker killed after 2s")
+    assert files["a-first.pdf"]["ok"] and files["c-after.pdf"]["ok"]
+    assert data["restarts"] == 1 and data["complete"]
+
+
+def test_a_worker_that_dies_mid_file_fails_that_file_and_is_restarted(
+    convert_all, monkeypatch, tmp_path, fast_limits
+):
+    def fake(path: Path) -> str:
+        if path.name == "b-crash.pdf":
+            os._exit(3)  # as a segfault or the OOM killer would end it: no exception, no cleanup
+        return f"# {path.stem}"
+
+    names = {"a-first.pdf": 1, "b-crash.pdf": 5, "c-after.pdf": 5}
+    data = _run(convert_all, monkeypatch, tmp_path, "papyrus", fake, names)
+    files = _files(data)
+    assert files["b-crash.pdf"]["status"] == "error"
+    assert files["b-crash.pdf"]["error"] == "worker crashed (exit code 3)"
+    assert files["c-after.pdf"]["ok"] and data["restarts"] == 1
+
+
+def test_a_converter_calling_sys_exit_fails_one_file_only(convert_all, monkeypatch, tmp_path, fast_limits):
+    def fake(path: Path) -> str:
+        if path.name == "b-exit.pdf":
+            sys.exit(2)
+        return f"# {path.stem}"
+
+    names = {"a-first.pdf": 1, "b-exit.pdf": 5, "c-after.pdf": 5}
+    data = _run(convert_all, monkeypatch, tmp_path, "papyrus", fake, names)
+    files = _files(data)
+    assert files["b-exit.pdf"]["error"] == "SystemExit: exit code 2"
+    assert files["c-after.pdf"]["ok"] and data["restarts"] == 0
+
+
+def test_the_file_in_progress_is_named_before_it_starts(convert_all, monkeypatch, tmp_path, fast_limits):
+    """If the whole job is killed mid-file, results.json still says which file it was on."""
+    out = tmp_path / "out" / "papyrus"
+    seen = tmp_path / "seen.txt"
+
+    def fake(path: Path) -> str:
+        if (out / "results.json").exists():
+            with seen.open("a") as handle:
+                handle.write(f"{path.name}={json.loads((out / 'results.json').read_text())['in_progress']}\n")
+        return "# ok"
+
+    names = {"a.docx": 1, "b.pdf": 2}
+    data = _run(convert_all, monkeypatch, tmp_path, "papyrus", fake, names)
+    assert "b.pdf=b.pdf" in seen.read_text().split()
+    assert data["in_progress"] is None
+
+
+def _assert_every_file_failed_to_load(tmp_path: Path, tool: str, startswith: str) -> dict:
+    data = json.loads((tmp_path / "out" / tool / "results.json").read_text())
+    assert data["complete"] and data["load_error"].startswith(startswith), data["load_error"]
+    accepted = [f for f in data["files"] if f["status"] != "n/a"]
+    assert accepted and all(f["status"] == "error" and "failed to load" in f["error"] for f in accepted)
+    return data
+
+
+def test_a_tool_that_fails_to_load_still_reports_every_file(convert_all, monkeypatch, tmp_path, fast_limits):
     def broken(tool):
         raise ModuleNotFoundError("No module named 'marker'")
 
     monkeypatch.setattr(convert_all, "load", broken)
-    monkeypatch.setattr(convert_all, "_version", lambda t: None)
     monkeypatch.setattr(
         sys, "argv", ["convert_all.py", "marker-balanced", str(_corpus(tmp_path)), str(tmp_path / "out")]
     )
     assert convert_all.main() == 1
-    data = json.loads((tmp_path / "out" / "marker-balanced" / "results.json").read_text())
-    assert data["complete"] and data["load_error"].startswith("ModuleNotFoundError")
-    accepted = [f for f in data["files"] if f["status"] != "n/a"]
-    assert len(accepted) == 4
-    assert all(f["status"] == "error" and "failed to load" in f["error"] for f in accepted)
+    data = _assert_every_file_failed_to_load(tmp_path, "marker-balanced", "ModuleNotFoundError")
+    assert len([f for f in data["files"] if f["status"] != "n/a"]) == 4
+    assert (tmp_path / "out" / "marker-balanced" / "load.error.txt").exists()
+
+
+def test_a_loader_calling_sys_exit_is_a_load_error(convert_all, monkeypatch, tmp_path, fast_limits):
+    def exits(tool):
+        sys.exit(2)  # as a CLI-style entry point (click's Exit included) might
+
+    _run(convert_all, monkeypatch, tmp_path, "papyrus", None, loader=exits)
+    _assert_every_file_failed_to_load(tmp_path, "papyrus", "SystemExit: exit code 2")
+
+
+def test_a_load_past_its_limit_is_a_load_error(convert_all, monkeypatch, tmp_path, fast_limits):
+    def slow(tool):
+        time.sleep(5)
+
+    _run(convert_all, monkeypatch, tmp_path, "papyrus", None, loader=slow)
+    _assert_every_file_failed_to_load(tmp_path, "papyrus", "load timed out after 1s")
+
+
+def test_a_load_stuck_where_the_alarm_cant_reach_is_killed(convert_all, monkeypatch, tmp_path, fast_limits):
+    def stuck(tool):
+        os.kill(os.getpid(), signal.SIGSTOP)
+
+    _run(convert_all, monkeypatch, tmp_path, "papyrus", None, loader=stuck)
+    _assert_every_file_failed_to_load(tmp_path, "papyrus", "load timed out: worker killed after 2s")
 
 
 # ── the report ───────────────────────────────────────────────────────
@@ -535,6 +646,14 @@ def test_the_workflow_runs_every_tool_on_the_same_runner_and_always_reports():
     run_step = next(s for s in steps if "convert_all.py" in s.get("run", ""))
     # The conversion step has its own limit, so the upload after it still runs.
     assert run_step.get("timeout-minutes")
+    # Installing and downloading weights are bounded too, and the llama.cpp binary is checked.
+    for word in ('pip" install', "models download"):
+        step = next(s for s in steps if word in s.get("run", ""))
+        assert step.get("timeout-minutes") == 30, word
+    llama = next(s for s in steps if "llama.cpp" in s.get("name", ""))
+    assert len(llama["env"]["LLAMA_CPP_SHA256"]) == 64 and "sha256sum --check" in llama["run"]
+    total = sum(s.get("timeout-minutes", 0) for s in steps)
+    assert convert["timeout-minutes"] >= total, "the job limit must leave room for every step's own"
     upload = next(s for s in steps if "upload-artifact" in s.get("uses", ""))
     assert upload["if"] == "always()"
     assert any("lscpu" in s.get("run", "") for s in steps)
@@ -545,3 +664,43 @@ def test_the_workflow_runs_every_tool_on_the_same_runner_and_always_reports():
     assert "score.py" in report_run and "--expect" in report_run
     assert "RESULTS.md" in report_run and "results.json" in report_run
     assert any("upload-artifact" in s.get("uses", "") for s in report["steps"])
+
+
+def test_a_job_killed_mid_file_names_the_file_it_hung_on(score, tmp_path, monkeypatch):
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    for name in ("a.html", "b.html", "c.html"):
+        (corpus / name).write_text("<html><body><p>words here</p></body></html>")
+    out = tmp_path / "out"
+    _write_run(out, "docling", "2.156.0", [_ok("a.html", 0.1)], {"a.html": "words here"})
+    results = out / "bench-docling" / "results.json"
+    data = json.loads(results.read_text())
+    data.update(complete=False, in_progress="b.html")
+    results.write_text(json.dumps(data))
+
+    text, scored = score.build(corpus, out, expect=["docling"], manifest={"documents": []})
+    entries = {d["name"]: d["tools"]["docling"] for d in scored["documents"]}
+    assert entries["b.html"]["status"] == "timeout"
+    assert "killed while converting" in entries["b.html"]["error"]
+    assert entries["c.html"]["status"] == "not run"
+    failures = text.split("## Failures and timeouts", 1)[1]
+    assert "b.html" in failures and "c.html" in failures
+
+
+def test_the_report_links_the_hand_written_analysis(report):
+    text, _ = report
+    assert "[`ANALYSIS.md`](ANALYSIS.md)" in text
+    method = text.split("## Method", 1)[1].split("\n## Reproduce", 1)[0]
+    assert (
+        "ANALYSIS.md" in method.split("## Caveats", 1)[0]
+        and "ANALYSIS.md" in method.split("## Caveats", 1)[1]
+    )
+    assert (BENCH / "ANALYSIS.md").exists()
+
+
+def test_the_results_json_defaults_to_results_json(score, report, tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    monkeypatch.setattr(score, "load_manifest", lambda path=None: {"documents": []})
+    monkeypatch.setattr(sys, "argv", ["score.py", str(tmp_path / "corpus"), str(out)])
+    assert score.main() == 0
+    assert (out / "results.json").exists() and not (out / "scores.json").exists()
