@@ -1,0 +1,26 @@
+name: Parser request
+description: Ask for a file format Papyrus does not read yet.
+labels: [parser-request]
+body:
+  - type: input
+    id: format
+    attributes:
+      label: Format
+      description: The format and its usual extension.
+      placeholder: "OpenDocument text (.odt)"
+    validations:
+      required: true
+  - type: textarea
+    id: samples
+    attributes:
+      label: Sample links
+      description: Links to example files, and to the format specification if there is one. Only link files you are allowed to share.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What you are trying to do, and what you use today.
+    validations:
+      required: true
