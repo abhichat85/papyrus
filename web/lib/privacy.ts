@@ -150,7 +150,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     icon: "key",
     title: "Papyrus Dev accounts.",
     paragraphs: [
-      "Papyrus Dev is in private beta, and you sign in with GitHub. If we invite you by email, your email and our note are on the invite list before you sign in; nothing else in this section is kept until you sign in. Your session is kept in an encrypted cookie in your browser, not in our database.",
+      "Papyrus Dev is in private beta, and you sign in with GitHub. If we invite you by email, your email and our note are on the invite list before you sign in; nothing else in this section is kept until you sign in. Your session is kept in an encrypted cookie in your browser, not in our database. A second, plain cookie, pd_hint, holds only the value 1 so the menu can say Dashboard instead of Sign in; it carries no identity, lasts 30 days, and is removed when you sign out.",
       "A Papyrus Dev account holds:",
     ],
     items: [
