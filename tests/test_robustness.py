@@ -326,3 +326,50 @@ def test_parser_bugs_surface_as_parse_errors_not_tracebacks(fixtures):
     converter = Converter(registry=ParserRegistry([Exploding()]))
     with pytest.raises(ParseError, match="ZeroDivisionError"):
         converter.convert_bytes(b"hello", "x.txt")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "..\\..\\win.ini",
+        "a/..\\..\\b.txt",
+        "a\\..\\..\\b.txt",
+        "C:\\x.txt",
+        "C:/x.txt",
+        "c:x.txt",
+        "\\\\server\\share\\x.txt",
+        "\\x.txt",
+        "/etc/passwd",
+        "../../etc/passwd",
+        "a/../../b.txt",
+        "ok\x00.txt",
+    ],
+)
+def test_archive_member_names_that_escape_are_refused(name):
+    """Windows separators, drive letters, UNC paths and NUL are traversal too."""
+    import zipfile as zf
+
+    from papyrus.parsers.archive import _wanted
+
+    member = zf.ZipInfo("placeholder.txt")
+    member.filename = name  # bypass ZipInfo's own normalisation, as a crafted archive can
+    assert not _wanted(member), name
+
+
+@pytest.mark.parametrize("name", ["report.pdf", "sub/dir/notes.txt", "a..b.txt", "dots../x.txt"])
+def test_archive_member_names_that_stay_inside_are_kept(name):
+    import zipfile as zf
+
+    from papyrus.parsers.archive import _wanted
+
+    assert _wanted(zf.ZipInfo(name)), name
+
+
+def test_backslash_traversal_member_is_not_converted(convert_bytes):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("..\\..\\win.ini", "should not appear")
+        archive.writestr("ok.txt", "visible content")
+    result = convert_bytes(buffer.getvalue(), "t.zip")
+    assert "should not appear" not in result.markdown
+    assert "visible content" in result.markdown
