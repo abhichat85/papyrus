@@ -37,10 +37,11 @@ test("Download all gives a zip with one .md per finished file", async ({ page })
   ]);
   expect(download.suggestedFilename()).toBe("papyrus-markdown.zip");
   const files = unzipSync(new Uint8Array(await readFile(await download.path())));
-  expect(Object.keys(files).sort()).toEqual(["a.md", "c.md"]);
-  expect(new TextDecoder().decode(files["a.md"])).toContain("# Executive Summary");
+  // Each entry keeps its source extension, so a.pdf and a.docx could never collide.
+  expect(Object.keys(files).sort()).toEqual(["a.pdf.md", "c.docx.md"]);
+  expect(new TextDecoder().decode(files["a.pdf.md"])).toContain("# Executive Summary");
   // c.docx took the 429 retry first; its Markdown must still be the successful answer.
-  expect(new TextDecoder().decode(files["c.md"])).toContain("# Executive Summary");
+  expect(new TextDecoder().decode(files["c.docx.md"])).toContain("# Executive Summary");
 });
 
 test("a finished file downloads as .md, and as the agent package", async ({ page }) => {
