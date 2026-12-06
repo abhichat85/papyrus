@@ -6,7 +6,8 @@
 
 Claims are collected from the homepage (web/lib/claims.ts), the README, the
 format pages (web/lib/format-pages.ts), /pricing and /cloud (their pages,
-web/lib/plans.ts and web/lib/limits.ts) and the docs/*.md pages. A claim is a
+web/lib/plans.ts and web/lib/limits.ts), /privacy (web/lib/privacy.ts, with the cites of
+docs/privacy-evidence.md), /sponsor, /security and the docs/*.md pages. A claim is a
 sentence (or table row) with a figure (a number with a unit) or a comparative
 (faster, fastest, leads, more ... than). Each is paired with evidence:
 
@@ -25,6 +26,7 @@ knows today's figures. The script uses only the standard library.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import math
 import re
@@ -779,6 +781,34 @@ def collect_facts(root: Path, res: Results) -> Facts:
         facts.add(documents, "documents", "bench/RESULTS.md (documents scored)")
     if pdfs is not None:
         facts.add(pdfs, "pdfs", "bench/RESULTS.md (PDFs scored)")
+    keys = read(root, "web/lib/keys.ts")
+    m = re.search(r"^const DISPLAY_PREFIX_LENGTH = (\d+);", keys, re.M)
+    if m:
+        facts.add(
+            int(m.group(1)), "characters", f"web/lib/keys.ts DISPLAY_PREFIX_LENGTH = {m.group(1)}", ("first",)
+        )
+    m = re.search(r"input\.filename\.slice\(0, (\d+)\)", read(root, "web/lib/share.ts"))
+    if m:
+        facts.add(
+            int(m.group(1)), "characters", f"web/lib/share.ts filename.slice(0, {m.group(1)})", ("file name",)
+        )
+    m = re.search(r"under (\d+) characters", read(root, "web/lib/sponsors.ts"))
+    if m:
+        facts.add(
+            int(m.group(1)),
+            "characters",
+            f"web/lib/sponsors.ts Sponsor.line: under {m.group(1)} characters",
+            ("one line",),
+        )
+    m = re.search(r"Number\(process\.env\.PAPYRUS_MAX_UPLOAD_BYTES \?\? (\d+) \* 1024 \* 1024\)", link)
+    if m:
+        facts.add(
+            int(m.group(1)),
+            "mb",
+            f"web/lib/server/convert-link.ts MAX_BYTES default {m.group(1)} MB",
+            ("fetch",),
+            "hosted",
+        )
     return facts
 
 
@@ -1407,6 +1437,380 @@ def plan_claims(ctx: Context) -> list[Claim]:
 
 
 # ---------------------------------------------------------------------------
+# /privacy, /sponsor and /security
+# ---------------------------------------------------------------------------
+
+
+def _cites(cell: str) -> list[str]:
+    """The ``path:lines`` and bare-path cites in an evidence cell, as written."""
+    out = re.findall(r"`([^\s`():,]+\.[A-Za-z0-9]+:\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*)`", cell)
+    out += [
+        m for m in re.findall(r"`([^\s`():,]+\.(?:ts|tsx|py|sh|sql|ya?ml|md|json))`", cell) if m not in out
+    ]
+    return out
+
+
+def _privacy_checker(root: Path):
+    spec = importlib.util.spec_from_file_location(
+        "check_privacy_evidence", Path(__file__).resolve().parent / "check_privacy_evidence.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def privacy_rows(root: Path) -> list[tuple[int, str, str]]:
+    """``(line, statement, evidence)`` for each /privacy row of docs/privacy-evidence.md (the /terms facts are not /privacy)."""
+    rows = []
+    for number, line in enumerate(read(root, "docs/privacy-evidence.md").splitlines(), start=1):
+        if line.startswith("## /terms"):
+            break
+        cells = re.split(r"(?<!\\)\|", line.strip().strip("|"))
+        if len(cells) == 2 and not set(line) <= set("|-: ") and not line.startswith("| Statement"):
+            rows.append((number, cells[0].strip(), cells[1].strip()))
+    return rows
+
+
+#: A /privacy sentence with a figure, and the evidence row that states the same thing.
+PRIVACY_FIGURE_ROWS = (
+    (r"\b24 hours\b", "A converted public link is treated as fresh for 24 hours"),
+    (r"\b60 characters\b", "A share link carries its excerpt"),
+    (r"\b13 characters\b", "Papyrus Dev account: API keys, hashed"),
+    (r"\b60 seconds\b", "Papyrus Dev account deletion"),
+)
+
+
+def privacy_claims(ctx: Context, constants: dict[str, float]) -> list[Claim]:
+    """/privacy: each row of docs/privacy-evidence.md (cites verified by its own checker), then the page's figures."""
+    claims: list[Claim] = []
+    rows = privacy_rows(ctx.root)
+    if not rows:
+        return claims
+    bad: dict[int, list[str]] = {}
+    for problem in _privacy_checker(ctx.root).check(ctx.root / "docs/privacy-evidence.md", ctx.root):
+        m = re.match(r"[^:]+:(\d+):", problem)
+        bad.setdefault(int(m.group(1)) if m else 0, []).append(problem)
+    for number, statement, evidence in rows:
+        claim = Claim("/privacy", f"web/lib/privacy.ts, docs/privacy-evidence.md line {number}", statement)
+        cites = _cites(evidence)
+        if not cites:
+            continue  # a statement about a platform (no file here to cite): reported, not ledgered
+        claim.evidence.append(
+            "docs/privacy-evidence.md cites (each resolved by scripts/check_privacy_evidence.py): "
+            + ", ".join(cites[:4])
+            + (" ..." if len(cites) > 4 else "")
+        )
+        claim.problems.extend(bad.get(number, []))
+        claims.append(claim)
+
+    source = read(ctx.root, "web/lib/privacy.ts")
+    start = source.find("export const PRIVACY_SECTIONS")
+    end = source.find("export const TERMS_SECTIONS")
+    if start < 0 or end < 0:
+        return claims
+    for m in re.finditer(r'"((?:[^"\\]|\\.)*)"|`([^`]*)`', source[start:end]):
+        raw = (m.group(1) or m.group(2) or "").replace('\\"', '"')
+        if " " not in raw:
+            continue
+        text = re.sub(
+            r"\$\{(\w+)\}", lambda k: f"{constants[k.group(1)]:g}" if k.group(1) in constants else "", raw
+        )
+        text = re.sub(r"\$\{[^}]*\}", "", text)
+        for piece in sentences(text):
+            if not is_claim_text(piece):
+                continue
+            claim = Claim("/privacy", "web/lib/privacy.ts", piece)
+            check_text(ctx, claim, piece, default_domain="hosted")
+            row = next((label for pattern, label in PRIVACY_FIGURE_ROWS if re.search(pattern, piece)), None)
+            found = next((r for r in rows if row and r[1].startswith(row)), None)
+            if found:
+                claim.evidence.append(f"docs/privacy-evidence.md line {found[0]}: {found[1][:70]}")
+            else:
+                claim.problems.append("no row of docs/privacy-evidence.md states this figure")
+            claims.append(claim)
+    return claims
+
+
+def _has(root: Path, rel: str, *snippets: str) -> Check:
+    text = read(root, rel)
+    if not text:
+        return False, f"{rel} is missing"
+    absent = [s for s in snippets if s not in text]
+    if absent:
+        return False, f"{rel} does not contain {', '.join(repr(s) for s in absent)}"
+    return True, f"{rel}: " + ", ".join(repr(s) for s in snippets)
+
+
+def _never_mentions(root: Path, rels: tuple[str, ...], word: str) -> Check:
+    hits = []
+    for rel in rels:
+        base = root / rel
+        for path in [base] if base.is_file() else sorted(base.rglob("*")) if base.is_dir() else []:
+            if (
+                path.is_file()
+                and path.suffix in {".py", ".ts", ".tsx"}
+                and word in path.read_text(encoding="utf-8", errors="replace").lower()
+            ):
+                hits.append(path.relative_to(root).as_posix())
+    if hits:
+        return False, f"mentions '{word}': {', '.join(hits)}"
+    return True, f"no mention of '{word}' under {', '.join(rels)}"
+
+
+def sponsor_claims(ctx: Context) -> list[Claim]:
+    """/sponsor: the page's promises, each against the component, list or test that keeps it."""
+    root = ctx.root
+    if not read(root, "web/app/sponsor/page.tsx"):
+        return []
+    page = "web/app/sponsor/page.tsx"
+    sponsors, component = "web/lib/sponsors.ts", "web/components/Sponsors.tsx"
+    items: list[tuple[str, list[Check]]] = [
+        (
+            'A slot is marked Sponsored and links with rel="sponsored".',
+            [
+                _has(
+                    root,
+                    component,
+                    'rel="sponsored noopener"',
+                    '<span className="sponsor-label">Sponsored</span>',
+                )
+            ],
+        ),
+        (
+            "The tools index shows a strip across the top, and tool pages one sponsor per category.",
+            [
+                _has(root, "web/app/tools/page.tsx", "<SponsorStrip />"),
+                _has(root, "web/app/tools/[slug]/page.tsx", "<SponsorSlot category={tool.category} />"),
+                _has(root, sponsors, "export const SLOTS: Partial<Record<ToolCategory, Sponsor>>"),
+            ],
+        ),
+        (
+            "Link results show a slot under the converted text of a shared link.",
+            [_has(root, "web/components/LinkResult.tsx", "<LinkSponsorSlot />")],
+        ),
+        (
+            "Format pages show a slot under the converter.",
+            [_has(root, "web/app/convert/[format]/page.tsx", "<FormatSponsorSlot slug={page.slug} />")],
+        ),
+        (
+            "The README carries a line about the sponsor slot.",
+            [_has(root, "README.md", "**Sponsors.**", "sponsor slot")],
+        ),
+        (
+            "A sponsor never appears in converted Markdown, in MCP responses or in the API.",
+            [
+                _never_mentions(root, ("src/papyrus", "web/app/api", "web/lib/package.ts"), "sponsor"),
+                _has(root, "web/lib/sponsors.test.ts", "never include a document-parsing competitor"),
+            ],
+        ),
+        (
+            "Products that convert or parse documents are not sold a slot.",
+            [
+                _has(root, sponsors, "export const EXCLUDED_SPONSORS", '"Docling"', '"MarkItDown"'),
+                _has(root, "web/lib/sponsors.test.ts", "never include a document-parsing competitor"),
+            ],
+        ),
+        (
+            "Every slot carries UTM tags.",
+            [
+                _has(root, sponsors, '"utm_source"', '"utm_medium"', '"utm_campaign"'),
+                _has(root, component, "sponsorHref(sponsor, slot)"),
+                _has(root, "web/lib/sponsors.test.ts", "adds UTM tags"),
+            ],
+        ),
+        (
+            "A slot is a name and one line, with no images, scripts or tracking pixels.",
+            [
+                _has(root, component, '<span className="sponsor-name">', '<span className="sponsor-line">'),
+                _never_mentions(root, ("web/components/Sponsors.tsx",), "<img"),
+                _never_mentions(root, ("web/components/Sponsors.tsx",), "<script"),
+                _never_mentions(root, ("web/components/Sponsors.tsx",), "next/image"),
+            ],
+        ),
+        (
+            "The block of reach figures is hidden until real figures exist.",
+            [
+                _has(root, page, "SPONSOR_STATS.length > 0 &&"),
+                _has(root, sponsors, "export const SPONSOR_STATS: { label: string; value: string }[] = [];"),
+            ],
+        ),
+        (
+            "The price shows the deployment's weekly price, or says it is on request.",
+            [
+                _has(root, page, "Price on request", "SPONSOR_WEEKLY_PRICE"),
+                _has(root, sponsors, "NEXT_PUBLIC_SPONSOR_WEEKLY_PRICE"),
+            ],
+        ),
+        (
+            "Papyrus is free and open source.",
+            [
+                _has(root, "LICENSE", "Apache License"),
+                _has(root, "web/lib/privacy.ts", "licensed under Apache-2.0"),
+            ],
+        ),
+    ]
+    claims = []
+    for text, checks in items:
+        claim = Claim("/sponsor", page, text)
+        for ok, ev in checks:
+            (claim.evidence if ok else claim.problems).append(ev)
+        claims.append(claim)
+    # The one figure: "under 90 characters".
+    line = "A name and one line in your words, under 90 characters."
+    if "under 90 characters" in read(root, page):
+        claim = Claim("/sponsor", page, line)
+        check_text(ctx, claim, line)
+        claims.append(claim)
+    return claims
+
+
+def _ts_values(text: str) -> dict[str, float | str]:
+    """``export const NAME = <number | "label">;`` by name, numbers evaluated."""
+    out: dict[str, float | str] = {}
+    for m in re.finditer(r"^export const ([A-Z][A-Z0-9_]*)\s*=\s*([^;\n]+);", text, re.M):
+        name, expr = m.group(1), m.group(2).strip()
+        if expr.startswith('"') and expr.endswith('"'):
+            out[name] = expr[1:-1]
+            continue
+        for other, v in out.items():
+            if isinstance(v, float):
+                expr = re.sub(rf"\b{other}\b", repr(v), expr)
+        value = safe_eval(expr)
+        if value is not None:
+            out[name] = value
+    return out
+
+
+def _cell_value(cell: str, values: dict[str, float | str]) -> str | None:
+    """A cell of /security's limits table as the text a visitor reads, or None if it cannot be resolved."""
+    cell = cell.strip()
+    if cell.startswith('"') and cell.endswith('"'):
+        return cell[1:-1]
+    m = re.fullmatch(r"String\((\w+)\)", cell)
+    if m and isinstance(values.get(m.group(1)), float):
+        return f"{values[m.group(1)]:g}"
+    if cell.startswith("`") and cell.endswith("`"):
+
+        def fill(k: re.Match[str]) -> str:
+            v = values.get(k.group(1))
+            return f"{v:g}" if isinstance(v, float) else str(v)
+
+        return re.sub(r"\$\{(\w+)\}", fill, cell[1:-1])
+    if isinstance(values.get(cell), str):
+        return str(values[cell])
+    return None
+
+
+def _as_number(text: str) -> float | None:
+    """What a limit reads as: "50 MB" bytes, "2,000", "200 to 1", "40 seconds"; none and off are 0."""
+    t = text.strip().lower()
+    if t in ("none", "off"):
+        return 0.0
+    m = re.fullmatch(r"(\d[\d,]*(?:\.\d+)?)\s*(mb|gb|kb|seconds?|to 1)?", t)
+    if not m:
+        return None
+    n = float(m.group(1).replace(",", ""))
+    return n * {"mb": 1024**2, "gb": 1024**3, "kb": 1024}.get(m.group(2) or "", 1)
+
+
+def security_claims(ctx: Context, constants: dict[str, float]) -> list[Claim]:
+    """/security: each row of the limits table against config.py and deploy/cloudrun.sh, and the link fetch's figures."""
+    root = ctx.root
+    page_rel = "web/app/security/page.tsx"
+    page = read(root, page_rel)
+    if not page:
+        return []
+    values = _ts_values(read(root, "web/lib/limits.ts"))
+    config = read(root, "src/papyrus/config.py")
+    defaults = {
+        m.group(1): safe_eval(m.group(2))
+        for m in re.finditer(
+            r'_int_env\(\s*"(PAPYRUS_[A-Z_]+)",\s*([\d\s*_]+)\)', config.replace("_000", "000")
+        )
+    }
+    recursion = re.search(r"max_recursion_depth: int = (\d+)", config)
+    rate = re.search(
+        r'os\.environ\.get\("PAPYRUS_RATE_LIMIT_PER_MINUTE",\s*"(\d+)"\)',
+        read(root, "src/papyrus/api/main.py"),
+    )
+    if rate:
+        defaults["PAPYRUS_RATE_LIMIT_PER_MINUTE"] = float(rate.group(1))
+    env_match = re.search(r'--set-env-vars\s+"([^"]+)"', read(root, "deploy/cloudrun.sh"))
+    cloud_env = dict(p.split("=", 1) for p in env_match.group(1).split(",")) if env_match else {}
+
+    claims: list[Claim] = []
+    table = re.search(r"const LIMITS[^=]*=\s*\[(.*?)\n\];", page, re.S)
+    listed: set[str] = set()
+    for line in (table.group(1) if table else "").splitlines():
+        cell = r'(?:"[^"]*"|`[^`]*`|[\w]+(?:\(\w+\))?)'
+        m = re.match(rf'\s*\["([^"]+)",\s*"([^"]+)",\s*({cell}),\s*({cell})\],?\s*$', line)
+        if not m:
+            continue
+        key, label, core_cell, hosted_cell = m.groups()
+        core, hosted = _cell_value(core_cell, values), _cell_value(hosted_cell, values)
+        claim = Claim("/security", page_rel, f"{label}: Papyrus Core default {core}, hosted demo {hosted}")
+        if key.startswith("PAPYRUS_"):
+            listed.add(key)
+            default = defaults.get(key)
+            if default is None:
+                claim.problems.append(f"the engine reads no {key}")
+            else:
+                expected_core = default
+                if _as_number(core or "") != expected_core:
+                    claim.problems.append(f"Core default is {expected_core:g}, the page says {core}")
+                else:
+                    claim.evidence.append(f"src/papyrus/config.py {key} default {default:g}")
+                if key in cloud_env:
+                    expected_hosted = float(cloud_env[key])
+                    if _as_number(hosted or "") != expected_hosted:
+                        claim.problems.append(
+                            f"deploy/cloudrun.sh sets {key}={cloud_env[key]}, the page says {hosted}"
+                        )
+                    else:
+                        claim.evidence.append(f"deploy/cloudrun.sh sets {key}={cloud_env[key]}")
+                elif _as_number(hosted or "") != default:
+                    claim.problems.append(
+                        f"deploy/cloudrun.sh does not set {key}, so the hosted value is the default {default:g}, not {hosted}"
+                    )
+                else:
+                    claim.evidence.append(f"deploy/cloudrun.sh does not set {key}, so the default applies")
+        elif key == "(fixed)":
+            depth = float(recursion.group(1)) if recursion else None
+            if depth is not None and _as_number(core or "") == depth == _as_number(hosted or ""):
+                claim.evidence.append(f"src/papyrus/config.py max_recursion_depth = {recursion.group(1)}")
+            else:
+                claim.problems.append("src/papyrus/config.py max_recursion_depth differs from the page")
+        claims.append(claim)
+
+    absent = sorted(set(defaults) - listed)
+    census = Claim(
+        "/security", page_rel, "The limits table lists every limit the engine reads from its environment"
+    )
+    if absent:
+        census.problems.append(f"not in the table: {', '.join(absent)}")
+    else:
+        census.evidence.append(
+            f"src/papyrus/config.py and src/papyrus/api/main.py read {len(defaults)} limit variables; the table lists all of them"
+        )
+    claims.append(census)
+
+    fetch = re.search(r"const FETCH[^=]*=\s*\[(.*?)\n\];", page, re.S)
+    for m in re.finditer(r'\["([^"]+)",\s*"([^"]*)"\]', fetch.group(1) if fetch else ""):
+        lead, text = m.groups()
+        if is_claim_text(text):
+            claim = Claim("/security", page_rel, f"{lead}. {text}")
+            check_text(ctx, claim, text, default_domain="hosted")
+            if "25 MB" in text:
+                ok, ev = _has(
+                    root, "web/lib/server/convert-link.ts", "25 * 1024 * 1024", "maxBytes: MAX_BYTES"
+                )
+                (claim.evidence if ok else claim.problems).append(ev)
+            claims.append(claim)
+    claims += markdown_claims(ctx, "web/content/SECURITY.md", "/security")
+    return claims
+
+
+# ---------------------------------------------------------------------------
 # Collect, render, check
 # ---------------------------------------------------------------------------
 
@@ -1423,13 +1827,19 @@ SOURCE_FILES = (
     "web/app/cloud/page.tsx",
     "bench/RESULTS.md",
     "src/papyrus/formats.json",
+    "web/lib/privacy.ts",
+    "web/app/sponsor/page.tsx",
+    "web/app/security/page.tsx",
+    "docs/privacy-evidence.md",
 )
 
 #: Homepage claims that must be collected (the benchmark and repo-backed ones). Others are read from claims.ts.
 REQUIRED_HOMEPAGE_IDS = ("speed", "pdf-text", "pdf-headings", "no-llm", "limits", "mcp-tools")
 
 #: Each ledger group, and what it must yield at least one claim from.
-REQUIRED_GROUPS = ("Homepage", "README", "Format pages", "/pricing", "/cloud", "Docs")
+REQUIRED_GROUPS = (
+    "Homepage", "README", "Format pages", "/pricing", "/cloud", "/privacy", "/sponsor", "/security", "Docs",
+)  # fmt: skip
 
 
 def collection_problems(root: Path, claims: list[Claim]) -> list[str]:
@@ -1477,6 +1887,9 @@ def collect(root: Path = ROOT) -> list[Claim]:
     claims += ts_line_claims(ctx, "web/lib/plans.ts", "/pricing", constants, "dev")
     claims += ts_line_claims(ctx, "web/app/pricing/page.tsx", "/pricing", constants)
     claims += ts_line_claims(ctx, "web/app/cloud/page.tsx", "/cloud", constants, "hosted")
+    claims += privacy_claims(ctx, constants)
+    claims += sponsor_claims(ctx)
+    claims += security_claims(ctx, constants)
     docs = sorted(
         p.relative_to(root).as_posix()
         for pattern in ("docs/*.md", "docs/guides/*.md", "docs/dev/*.md")
@@ -1509,6 +1922,12 @@ GROUPS = [
     ("Format pages", "The /convert/[format] pages."),
     ("/pricing", "Plans and figures on /pricing."),
     ("/cloud", "Papyrus Cloud's limits."),
+    ("/privacy", "What /privacy says, row by row of docs/privacy-evidence.md, and its figures."),
+    ("/sponsor", "What /sponsor promises, each against the component, list or test that keeps it."),
+    (
+        "/security",
+        "The limits table on /security against the engine's defaults and Cloud Run's settings, and the link fetch's figures.",
+    ),
     ("Docs", "Figures in the docs pages."),
     ("Collection", "The checker's own collection. This section appears only when a source went missing."),
 ]

@@ -264,7 +264,15 @@ def test_key_never_appears_in_curl_argv_or_environment(stub, tmp_path):
 
 @pytest.mark.parametrize(
     "api_url",
-    ["http://example.com", "http://localhost.evil.com", "http://localhost:1@evil.com", "ftp://example.com"],
+    [
+        "http://example.com",
+        "http://localhost.evil.com",
+        "http://localhost:1@evil.com",
+        "ftp://example.com",
+        "https://example.com\nhttp://evil.com",
+        "https://example.com/ with-space",
+        "http://localhost\nhttp://evil.com",
+    ],
 )
 def test_non_https_api_url_is_refused_without_sending_the_key(stub, tmp_path, api_url):
     _, url = stub
