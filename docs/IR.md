@@ -196,9 +196,11 @@ JSON leaves.
 
 ### raw
 
-Verbatim Markdown, the escape hatch. Used for content that already is
-Markdown (a `.md` file, a notebook's Markdown cell) so it passes through
-untouched.
+Markdown passed through, the escape hatch. Used for content that already is
+Markdown (a `.md` file, a notebook's Markdown cell) so it passes through as
+written, except for active HTML (`<script>`, `on*=` handlers, `javascript:`
+URLs), which is removed when the block is made and again when it is
+rendered. See [HTML in the Markdown](output.md#html-in-the-markdown).
 
 ```json
 {"type": "raw", "content": "Some prose."}
