@@ -86,10 +86,11 @@ def convert(
         bool, typer.Option("--chunk", metavar=FLAG, help="Also write heading-aware chunks.jsonl (needs -o).")
     ] = False,
     chunk_size: Annotated[
-        int, typer.Option("--chunk-size", metavar="CHARS", help="Target characters per chunk.")
+        int, typer.Option("--chunk-size", min=1, metavar="CHARS", help="Target characters per chunk.")
     ] = 1200,
     chunk_overlap: Annotated[
-        int, typer.Option("--chunk-overlap", metavar="CHARS", help="Characters carried between chunks.")
+        int,
+        typer.Option("--chunk-overlap", min=0, metavar="CHARS", help="Characters carried between chunks."),
     ] = 120,
     ir: Annotated[
         bool, typer.Option("--ir", metavar=FLAG, help="Also write the Document IR as JSON (needs -o).")

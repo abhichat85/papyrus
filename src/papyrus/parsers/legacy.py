@@ -49,10 +49,12 @@ class LegacyOfficeParser(BaseParser):
     priority = 55
 
     def parse(self, data: bytes, filename: str, detection: Detection, options: ConvertOptions) -> Document:
+        # The OLE2 container is the same for all three; the name says which it is.
+        target = {".xls": "xlsx", ".ppt": "pptx"}.get(detection.extension.lower(), "docx")
         raise UnsupportedFormatError(
             "Legacy binary Office format (.doc/.xls/.ppt). Convert it to the "
             "OOXML equivalent (.docx/.xlsx/.pptx) first — "
-            "`soffice --headless --convert-to docx <file>` does this locally."
+            f"`soffice --headless --convert-to {target} <file>` does this locally."
         )
 
 

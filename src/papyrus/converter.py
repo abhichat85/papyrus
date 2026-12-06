@@ -18,7 +18,7 @@ from typing import Any
 from papyrus.chunking import Chunk, chunk_document, to_jsonl
 from papyrus.config import ConvertOptions
 from papyrus.detect import Detection, detect
-from papyrus.errors import FileTooLargeError, PapyrusError, ParseError
+from papyrus.errors import FileTooLargeError, NotAFileError, PapyrusError, ParseError
 from papyrus.ir import SCHEMA_VERSION, Document
 from papyrus.naming import sanitize_stem
 from papyrus.registry import ParserRegistry, default_registry
@@ -231,7 +231,7 @@ class Converter:
     def convert(self, path: str | Path, options: ConvertOptions | None = None) -> ConversionResult:
         path = Path(path)
         if not path.is_file():
-            raise ParseError(f"Not a file: {path}")
+            raise NotAFileError(f"Not a file: {path}")
         return self.convert_bytes(path.read_bytes(), path.name, options)
 
     # ── introspection ────────────────────────────────────────────

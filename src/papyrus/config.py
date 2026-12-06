@@ -85,6 +85,21 @@ class ConvertOptions:
     include_speaker_notes: bool = True
     limits: Limits = field(default_factory=Limits)
 
+    def __post_init__(self) -> None:
+        # A typo here would otherwise be silently treated as some default.
+        for name, allowed in (
+            ("images", ("extract", "reference", "placeholder", "omit")),
+            ("table_format", ("pipe", "html", "csv")),
+            ("spreadsheet_values", ("displayed", "stored")),
+        ):
+            value = getattr(self, name)
+            if value not in allowed:
+                raise ValueError(f"{name} must be one of {', '.join(allowed)}, not {value!r}")
+        if self.chunk_size <= 0:
+            raise ValueError(f"chunk_size must be a positive number of characters, not {self.chunk_size}")
+        if self.chunk_overlap < 0:
+            raise ValueError(f"chunk_overlap must not be negative, not {self.chunk_overlap}")
+
     def with_(self, **kwargs: object) -> ConvertOptions:
         from dataclasses import replace
 

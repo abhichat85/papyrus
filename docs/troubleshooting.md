@@ -61,8 +61,9 @@ Legacy binary Office format (.doc/.xls/.ppt). Convert it to the OOXML equivalent
 
 Papyrus recognises `.doc`, `.xls` and `.ppt` files but does not convert
 them. Save the file as `.docx`, `.xlsx` or `.pptx` in Word, Excel,
-PowerPoint or LibreOffice, or use the `soffice` line in the message, then
-convert the new file. Over HTTP this is `415 unsupported_format`.
+PowerPoint or LibreOffice, or use the `soffice` line in the message (it
+names `xlsx` for a `.xls` and `pptx` for a `.ppt`), then convert the new
+file. Over HTTP this is `415 unsupported_format`.
 
 ### A PDF is password-protected
 
