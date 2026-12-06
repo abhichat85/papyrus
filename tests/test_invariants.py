@@ -101,11 +101,11 @@ def test_frontmatter_is_valid_yaml_with_provenance(converter, path):
 
 @pytest.mark.parametrize("path", EVERY, ids=ids(EVERY))
 def test_conversion_is_deterministic(converter, path):
-    """Same bytes in, same Markdown out — modulo the timestamp."""
-    options = ConvertOptions(frontmatter=False)
-    first = converter.convert(path, options).markdown
-    second = converter.convert(path, options).markdown
+    """Same bytes in, same Markdown out — byte for byte, frontmatter included."""
+    first = converter.convert(path).markdown
+    second = converter.convert(path).markdown
     assert first == second
+    assert "converted_at" not in first
 
 
 @pytest.mark.parametrize("path", EVERY, ids=ids(EVERY))

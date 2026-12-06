@@ -43,6 +43,15 @@ The ZIP is named `<stem>-papyrus.zip` and holds:
 | `assets/` | when images are extracted (`images=extract`) |
 | `manifest.json` | always: the conversion summary and the list of files in the ZIP |
 
+## Same file, same output
+
+Converting the same bytes with the same options gives byte-identical
+Markdown, IR and chunks, frontmatter included: the frontmatter records the
+source (file name, format, size, sha256) and the document's own metadata,
+never the time of the run. The only per-run values are in `manifest.json`:
+`converted_at` (ISO-8601 UTC, to the second) and `duration_ms`. In a bundle,
+every file except `manifest.json` is identical from run to run.
+
 ## HTML in the Markdown
 
 Papyrus reads hostile files, and its Markdown is often rendered as HTML

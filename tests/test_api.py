@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import io
 import json
-import re
 import zipfile
 
 import pytest
@@ -424,13 +423,28 @@ def test_ir_and_manifest_leave_markdown_responses_alone(client, fixtures):
     )
     assert extra.status_code == 200
 
-    # Each request stamps its own `converted_at`; two requests can straddle
-    # a second boundary, so compare everything except that line.
-    def without_timestamp(text: str) -> str:
-        return re.sub(r"(?m)^converted_at: .*$", "converted_at: <t>", text)
+    # The Markdown carries no timestamp, so the two responses are identical.
+    assert "converted_at" not in plain.text
+    assert extra.text == plain.text
 
-    assert "converted_at: " in plain.text
-    assert without_timestamp(extra.text) == without_timestamp(plain.text)
+
+def test_bundles_of_the_same_bytes_are_identical_apart_from_the_manifest(client, fixtures):
+    def entries() -> dict[str, bytes]:
+        r = client.post(
+            "/v1/convert",
+            files=_upload(fixtures, "sample.docx"),
+            data={"response_format": "bundle", "chunk": "true"},
+        )
+        assert r.status_code == 200
+        with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+            return {name: z.read(name) for name in z.namelist()}
+
+    first, second = entries(), entries()
+    assert first.keys() == second.keys()
+    # manifest.json records when and how long; everything else is the conversion.
+    for name in first.keys() - {"manifest.json"}:
+        assert first[name] == second[name], name
+    assert "converted_at" in json.loads(first["manifest.json"])
 
 
 def test_pages_header_on_convert_and_chunk(client, fixtures):

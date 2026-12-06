@@ -268,7 +268,8 @@ def test_manifest_has_strategy_fields_and_keeps_old_ones(convert, fixtures):
     assert m["schema_version"] == "1.0" and m["engine_version"] == papyrus.__version__
     assert m["sha256"] == r.document.source.sha256
     assert m["pages"] == r.document.metadata["pages"] and m["outputs"] == ["sample.md"]
-    assert f"converted_at: '{m['converted_at']}'" in r.markdown
+    # The timestamp is in the manifest only: the Markdown is byte-identical per input.
+    assert m["converted_at"] and "converted_at" not in r.markdown
 
 
 def test_manifest_options_slides_and_defaults(convert_bytes, fixtures):
@@ -293,15 +294,19 @@ def test_manifest_options_slides_and_defaults(convert_bytes, fixtures):
     json.dumps(m)  # the manifest is written as JSON; every value must serialise
 
 
-def test_converted_at_is_utc_to_the_second_and_rendered_once(convert_bytes):
+def test_converted_at_is_utc_to_the_second_and_kept_out_of_the_markdown(convert_bytes):
     import re
 
     r = convert_bytes(b"# Hello\n\nWorld.\n", "a.md")
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", r.converted_at)
-    assert r.markdown.count(r.converted_at) == 1
+    assert r.summary()["converted_at"] == r.converted_at
+    assert r.converted_at not in r.markdown and "converted_at" not in r.markdown
 
 
-def test_renderer_uses_a_given_timestamp():
-    doc = Document(source=SourceInfo(filename="x.txt"), title="X")
-    out = MarkdownRenderer().render(doc, converted_at="2026-01-02T03:04:05+00:00")
-    assert "converted_at: '2026-01-02T03:04:05+00:00'" in out
+def test_default_markdown_is_byte_identical_across_runs(convert_bytes, fixtures):
+    data = (fixtures / "sample.docx").read_bytes()
+    first = convert_bytes(data, "sample.docx")
+    second = convert_bytes(data, "sample.docx")
+    assert first.markdown.startswith("---\n")
+    assert first.markdown == second.markdown
+    assert first.document.to_json() == second.document.to_json()
