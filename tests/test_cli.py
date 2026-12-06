@@ -237,7 +237,12 @@ def test_help_shows_no_internal_type_names():
         usage = next(line for line in text.splitlines() if "Usage:" in line)
         assert "{paths}" not in usage and "{path}" not in usage, command
         # Typer's own --help row says <bool> from 0.28 on, which pyproject excludes.
-        options = [line for line in text.splitlines() if " --" in line and "--help" not in line]
+        # Match option names wherever the layout puts them ("│ --show", "--show", "-s, --show").
+        options = [
+            line
+            for line in text.splitlines()
+            if "--" in line and "--help" not in line and "Usage:" not in line
+        ]
         assert options, command
         for line in options:
             assert "<bool>" not in line and "<str>" not in line and "<int>" not in line, (command, line)
