@@ -758,3 +758,41 @@ def test_main_converts_with_a_real_key_against_postgres(conn, database_url):
     )
     assert out["status"] == 200 and "hello hosted" in out["markdown"]
     assert out["slot_free_after"] is True
+
+
+def test_a_slot_is_held_until_a_threaded_conversion_finishes(world, monkeypatch):
+    """Conversion runs off the event loop; the slot must cover the whole thread.
+
+    Meanwhile the loop stays free (health answers), and the lease is released
+    only once the worker thread has returned, never while it still runs.
+    """
+    import threading
+
+    started, release = threading.Event(), threading.Event()
+    original = main._converter.convert_bytes
+
+    def slow(*args, **kwargs):
+        started.set()
+        release.wait(5)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(main._converter, "convert_bytes", slow)
+    statuses: list[int] = []
+    with TestClient(world.app) as shared:
+        worker = threading.Thread(
+            target=lambda: statuses.append(
+                shared.post("/v1/convert", files=_txt(), headers=world.auth()).status_code
+            )
+        )
+        worker.start()
+        try:
+            assert started.wait(5)
+            began = time.perf_counter()
+            assert shared.get("/v1/health").status_code == 200
+            assert time.perf_counter() - began < 2, "health waited behind the conversion"
+            assert world.store._held == {1}, "the slot must be held while the thread runs"
+        finally:
+            release.set()
+            worker.join(10)
+    assert statuses == [200]
+    assert world.store._held == set()

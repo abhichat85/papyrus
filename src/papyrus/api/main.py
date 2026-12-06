@@ -26,6 +26,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from papyrus import __version__
@@ -129,6 +130,18 @@ app.openapi = _openapi  # type: ignore[method-assign]
 _registry = default_registry()
 _converter = Converter(registry=_registry)
 _limits = Limits()
+
+# Conversion is CPU-bound and synchronous. Run on the event loop it would
+# stall every other request — /health included — for as long as one
+# document takes, so every heavy call goes through `run_in_threadpool`.
+#
+# The await is deliberately not abandon-on-cancel: if the request is
+# cancelled, the endpoint still waits for its thread to return. The hosted
+# gate releases a Free slot in a `finally` around the endpoint, so a slot is
+# held exactly as long as its conversion actually runs — never released
+# while a worker thread is still burning CPU, and never leaked. The time
+# budget (`Limits.max_seconds`) is opened inside the converter, in the
+# worker thread, so its semantics are unchanged.
 
 
 # ── deployment guards ────────────────────────────────────────────────
@@ -384,8 +397,8 @@ async def inspect_endpoint(request: Request, file: Annotated[UploadFile, File()]
     _hosted_note(request, data, detected.format)
     return InspectResponse(
         **detected.model_dump(),
-        pages=count_pages(data, filename),
-        billable_pages_estimate=estimate_pages(data, filename, limits),
+        pages=await run_in_threadpool(count_pages, data, filename),
+        billable_pages_estimate=await run_in_threadpool(estimate_pages, data, filename, limits),
     )
 
 
@@ -453,8 +466,8 @@ async def convert_endpoint(
     options.spreadsheet_values = spreadsheet_values  # type: ignore[assignment]
     data = await _read(file, limits)
     filename = safe_name(file.filename or "upload")
-    _hosted_preflight(request, data, filename)
-    result = _converter.convert_bytes(data, filename, options)
+    await run_in_threadpool(_hosted_preflight, request, data, filename)
+    result = await run_in_threadpool(_converter.convert_bytes, data, filename, options)
     _hosted_check(request, result)
 
     pages_header = {"X-Papyrus-Pages": str(billable_pages(result))}
@@ -463,7 +476,7 @@ async def convert_endpoint(
             result.markdown, media_type="text/markdown; charset=utf-8", headers=pages_header
         )
     if response_format == "bundle":
-        bundle = _bundle(result, filename)
+        bundle = await run_in_threadpool(_bundle, result, filename)
         bundle.headers.update(pages_header)
         return bundle
     if response_format != "json":
@@ -488,7 +501,7 @@ async def convert_endpoint(
     if "compare" in extras:
         from papyrus.compare import compare as build_comparison
 
-        comparison = build_comparison(data, result).to_dict()
+        comparison = (await run_in_threadpool(build_comparison, data, result)).to_dict()
         body.update(
             baseline=comparison["baseline"],
             recovered=comparison["recovered"],
@@ -516,11 +529,11 @@ async def compare_endpoint(
     limits = _limits_for(request)
     data = await _read(file, limits)
     filename = safe_name(file.filename or "upload")
-    _hosted_preflight(request, data, filename)
+    await run_in_threadpool(_hosted_preflight, request, data, filename)
     options = ConvertOptions(frontmatter=True, images="placeholder", limits=limits)
-    result = _converter.convert_bytes(data, filename, options)
+    result = await run_in_threadpool(_converter.convert_bytes, data, filename, options)
     _hosted_check(request, result)
-    comparison = build_comparison(data, result)
+    comparison = await run_in_threadpool(build_comparison, data, result)
     if _hosted(request):
         # Billed only on Papyrus Dev; without it /v1/compare sends no such header, as before.
         response.headers["X-Papyrus-Pages"] = str(billable_pages(result))
@@ -551,8 +564,8 @@ async def chunk_endpoint(
     )
     data = await _read(file, limits)
     filename = safe_name(file.filename or "upload")
-    _hosted_preflight(request, data, filename)
-    result = _converter.convert_bytes(data, filename, options)
+    await run_in_threadpool(_hosted_preflight, request, data, filename)
+    result = await run_in_threadpool(_converter.convert_bytes, data, filename, options)
     _hosted_check(request, result)
     response.headers["X-Papyrus-Pages"] = str(billable_pages(result))
 
