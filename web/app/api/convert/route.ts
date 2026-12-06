@@ -1,4 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { SeverityNumber } from "@opentelemetry/api-logs";
+import { after, NextRequest, NextResponse } from "next/server";
+import { flushPostHogLogs, posthogLogger } from "@/instrumentation";
 import { engineForm, relayHeaders } from "@/lib/server/convert-proxy";
 
 /**
@@ -102,7 +104,23 @@ export async function POST(request: NextRequest) {
     const answered = Date.now();
     const payload = await response.json();
     const relayed = relayHeaders(response);
-    // One line per conversion: sizes and timings only, never names or content.
+    // One dedicated PostHog log per conversion: sizes and timings only, never names or content.
+    posthogLogger?.emit({
+      body: "conversion completed",
+      severityNumber: response.ok ? SeverityNumber.INFO : SeverityNumber.ERROR,
+      attributes: {
+        event: "conversion.completed",
+        outcome: response.ok ? "succeeded" : "failed",
+        http_status_code: response.status,
+        file_size_bytes: file.size,
+        read_ms: received - started,
+        engine_ms: answered - received,
+        body_ms: Date.now() - answered,
+      },
+    });
+    after(flushPostHogLogs);
+
+    // Keep the existing local diagnostic output unchanged.
     console.log(
       JSON.stringify({
         convert: { bytes: file.size, status: response.status, read_ms: received - started, engine_ms: answered - received, body_ms: Date.now() - answered },
@@ -135,6 +153,18 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ...payload, chunks, ...comparison }, { headers: relayed });
   } catch {
+    posthogLogger?.emit({
+      body: "conversion engine unavailable",
+      severityNumber: SeverityNumber.ERROR,
+      attributes: {
+        event: "conversion.completed",
+        outcome: "engine_unreachable",
+        file_size_bytes: file.size,
+        elapsed_ms: Date.now() - started,
+      },
+    });
+    after(flushPostHogLogs);
+
     return NextResponse.json(
       {
         error: "The Papyrus engine is not reachable. Start it with `papyrus serve`.",

@@ -17,6 +17,10 @@
   "dependencies": {
     "@auth/neon-adapter": "1.11.3",
     "@neondatabase/serverless": "1.2.2",
+    "@opentelemetry/api-logs": "^0.223.0",
+    "@opentelemetry/exporter-logs-otlp-http": "^0.302.0",
+    "@opentelemetry/resources": "^3.1.2",
+    "@opentelemetry/sdk-logs": "^3.1.2",
     "@vercel/analytics": "^1.5.0",
     "dompurify": "^3.5.0",
     "fflate": "^0.8.3",
@@ -25,6 +29,7 @@
     "next": "^16.4.6",
     "next-auth": "5.0.0-beta.32",
     "pdf-lib": "^1.17.1",
+    "posthog-js": "^1.457.11",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "turndown": "^7.2.0",

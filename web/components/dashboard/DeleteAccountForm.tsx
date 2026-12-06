@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import Ico from "@/components/Ico";
+import { capturePostHog, resetPostHogIdentity } from "@/components/SiteAnalytics";
 
 type State = { error?: string };
 
@@ -9,7 +10,14 @@ const PHRASE = "delete my account";
 
 /** Account deletion, behind a typed confirmation (the server checks it too). */
 export default function DeleteAccountForm({ action }: { action: (state: State, form: FormData) => Promise<State> }) {
-  const [state, submit, pending] = useActionState(action, {});
+  const deleteAccount = async (previous: State, form: FormData) => {
+    if (form.get("confirm")?.toString().trim().toLowerCase() === PHRASE) {
+      capturePostHog("account_deletion_requested");
+      resetPostHogIdentity();
+    }
+    return action(previous, form);
+  };
+  const [state, submit, pending] = useActionState(deleteAccount, {});
   const [typed, setTyped] = useState("");
   const ready = typed.trim().toLowerCase() === PHRASE;
   return (

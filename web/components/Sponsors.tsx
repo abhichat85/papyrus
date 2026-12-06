@@ -3,6 +3,7 @@
 import { track } from "@/lib/analytics";
 import { FORMAT_SLOTS, LINK_SLOT, SLOTS, SPONSOR_CONTACT, STRIP, sponsorHref, usableSponsor, type Sponsor } from "@/lib/sponsors";
 import type { ToolCategory } from "@/lib/tools";
+import { capturePostHog } from "@/components/SiteAnalytics";
 
 function SponsorLink({ sponsor, slot }: { sponsor: Sponsor; slot: string }) {
   return (
@@ -11,7 +12,10 @@ function SponsorLink({ sponsor, slot }: { sponsor: Sponsor; slot: string }) {
       href={sponsorHref(sponsor, slot)}
       rel="sponsored noopener"
       target="_blank"
-      onClick={() => track("sponsor_clicked", { sponsor: sponsor.name, slot })}
+      onClick={() => {
+        track("sponsor_clicked", { sponsor: sponsor.name, slot });
+        capturePostHog("sponsor_clicked", { sponsor: sponsor.name, slot });
+      }}
     >
       <span className="sponsor-name">{sponsor.name}</span>
       <span className="sponsor-line">{sponsor.line}</span>

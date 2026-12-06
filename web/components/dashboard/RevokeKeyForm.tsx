@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Ico from "@/components/Ico";
+import { capturePostHog } from "@/components/SiteAnalytics";
 
 /**
  * Revokes one key, behind a second click: revocation can't be undone, so
@@ -12,6 +13,10 @@ export default function RevokeKeyForm({ action, keyId, name }: { action: (form: 
   const confirm = useRef<HTMLButtonElement>(null);
   const ask = useRef<HTMLButtonElement>(null);
   const [returnFocus, setReturnFocus] = useState(false);
+  const revokeKey = async (form: FormData) => {
+    await action(form);
+    capturePostHog("api_key_revoked");
+  };
 
   useEffect(() => {
     if (asking) confirm.current?.focus();
@@ -19,7 +24,7 @@ export default function RevokeKeyForm({ action, keyId, name }: { action: (form: 
   }, [asking, returnFocus]);
 
   return (
-    <form action={action} className="dash-revoke">
+    <form action={revokeKey} className="dash-revoke">
       <input type="hidden" name="keyId" value={keyId} />
       {asking ? (
         <span role="group" aria-label={`Revoke ${name}? This can't be undone.`} className="dash-revoke-ask">

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Ico from "@/components/Ico";
+import { capturePostHog } from "@/components/SiteAnalytics";
 
 type State = { ok?: boolean; error?: string };
 
@@ -20,7 +21,12 @@ export default function AccessRequestForm({
   email: string | null;
   submitLabel: string;
 }) {
-  const [state, submit, pending] = useActionState(action, {});
+  const requestAccess = async (previous: State, form: FormData) => {
+    const next = await action(previous, form);
+    if (next.ok) capturePostHog("access_request_submitted", { request_type: submitLabel === "Ask for more pages" ? "allowance" : "access" });
+    return next;
+  };
+  const [state, submit, pending] = useActionState(requestAccess, {});
   if (state.ok) {
     return (
       <p className="tool-notice" role="status">

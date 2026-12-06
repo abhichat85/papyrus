@@ -9,6 +9,7 @@ import DeleteAccountForm from "@/components/dashboard/DeleteAccountForm";
 import RevokeKeyForm from "@/components/dashboard/RevokeKeyForm";
 import Frame from "@/components/Frame";
 import Ico from "@/components/Ico";
+import { PostHogIdentity, PostHogSignOutForm } from "@/components/SiteAnalytics";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
 import { ALLOWANCE, MAX_ACTIVE_KEYS, isInvited, latestAccessRequest, listKeys, recentCalls, usageThisMonth } from "@/lib/server/dev";
@@ -47,6 +48,7 @@ export default async function DashboardPage() {
 
   return (
     <>
+      <PostHogIdentity account={{ id: String(account.id), email: account.email, name: account.name }} />
       <SiteNav />
       <main>
         <header className="shell pricing-head dash-head">
@@ -58,12 +60,10 @@ export default async function DashboardPage() {
             Signed in as <strong>{email ?? account.name ?? "your GitHub account"}</strong>. Papyrus Dev is in private
             beta, on the Free plan: {number.format(ALLOWANCE)} pages a month.
           </p>
-          <form action={signOutAction}>
-            <button type="submit" className="btn btn--ghost btn--small">
-              <Ico name="signOut" />
-              Sign out
-            </button>
-          </form>
+          <PostHogSignOutForm action={signOutAction}>
+            <Ico name="signOut" />
+            Sign out
+          </PostHogSignOutForm>
         </header>
 
         <Frame

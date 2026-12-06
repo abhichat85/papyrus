@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
 import { tokenize } from "@/lib/markdown";
 import { LinkSponsorSlot } from "@/components/Sponsors";
+import { capturePostHog } from "@/components/SiteAnalytics";
 import { downloadText } from "@/components/tools/kit";
 
 type Props = {
@@ -19,6 +20,7 @@ export default function LinkResult({ markdown, baseline, filename, format, rawHr
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     track("url_converted", { format, view: "page" });
+    capturePostHog("url_converted", { format, view: "page" });
   }, [format]);
   const lines = tokenize(markdown);
   const stem = filename.replace(/\.[^.]+$/, "") || "document";
@@ -45,6 +47,7 @@ export default function LinkResult({ markdown, baseline, filename, format, rawHr
                 setCopied(true);
                 window.setTimeout(() => setCopied(false), 1400);
                 track("output_copied", { source: "link", format });
+                capturePostHog("output_copied", { source: "link", format });
               } catch {
                 // Clipboard refused: the text is still selectable below.
               }
@@ -55,6 +58,7 @@ export default function LinkResult({ markdown, baseline, filename, format, rawHr
           <button type="button" className="btn btn--ghost btn--small" onClick={() => {
               downloadText(markdown, `${stem}.md`);
               track("output_downloaded", { kind: "md", format });
+              capturePostHog("output_downloaded", { kind: "md", format });
             }}>
             Download .md
           </button>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { hexdump, humanBytes, structureMarks, tokenize } from "@/lib/markdown";
-import { durationBand, formatFromName, sizeBucket, track } from "@/lib/analytics";
+import { durationBand, formatFromName, sizeBucket, track, type EventName } from "@/lib/analytics";
 import { buildPayload } from "@/lib/share";
 import BatchList from "@/components/BatchList";
 import Ico from "@/components/Ico";
@@ -22,6 +22,12 @@ import {
 } from "@/lib/batch";
 import { markdownFile, packageZip, stemOf, zipAll } from "@/lib/package";
 import { withArticle } from "@/lib/words";
+import { capturePostHog } from "@/components/SiteAnalytics";
+
+function trackEvent<N extends EventName>(name: N, properties: Parameters<typeof track<N>>[1]) {
+  track(name, properties);
+  capturePostHog(name, properties);
+}
 
 type View = "markdown" | "chunks" | "before";
 
@@ -143,11 +149,11 @@ export default function Converter({
       // structure of the visitor's own file rather than a fixed sample.
       if (item.status === "converting" && before !== "rate_limited") {
         runRef.current.files += 1;
-        track("conversion_started", { format: formatFromName(item.name), size: sizeBucket(item.size), entry });
+        trackEvent("conversion_started", { format: formatFromName(item.name), size: sizeBucket(item.size), entry });
         window.dispatchEvent(new CustomEvent("papyrus:busy", { detail: { name: item.name } }));
       } else if (item.status === "done" && item.result) {
         const result = item.result;
-        track("conversion_completed", {
+        trackEvent("conversion_completed", {
           format: result.format,
           size: sizeBucket(item.size),
           duration: durationBand(result.duration_ms),
@@ -162,7 +168,7 @@ export default function Converter({
         );
       } else if (item.status === "failed" && before) {
         runRef.current.failed += 1;
-        track("conversion_failed", {
+        trackEvent("conversion_failed", {
           format: formatFromName(item.name),
           size: sizeBucket(item.size),
           code: item.code ?? "error",
@@ -186,7 +192,7 @@ export default function Converter({
     runRef.current = { files: 0, failed: 0 };
     // A batch is a run of two or more files; one file is just a conversion.
     const batched = itemsRef.current.filter((item) => item.status === "waiting").length >= 2;
-    if (batched) track("batch_started", { files: itemsRef.current.filter((item) => item.status === "waiting").length, entry });
+    if (batched) trackEvent("batch_started", { files: itemsRef.current.filter((item) => item.status === "waiting").length, entry });
     setRunning(true);
     setStopping(false);
     try {
@@ -203,7 +209,7 @@ export default function Converter({
         signal: controller.signal,
       });
       if (batched && mountedRef.current && !controller.signal.aborted) {
-        track("batch_completed", { files: runRef.current.files, failed: runRef.current.failed, entry });
+        trackEvent("batch_completed", { files: runRef.current.files, failed: runRef.current.failed, entry });
       }
       // The run's last word is the batch's outcome, not its last file's.
       const summary = mountedRef.current ? batchSummary(itemsRef.current) : null;
@@ -356,7 +362,7 @@ export default function Converter({
       }
       const url = `${window.location.origin}${body.path}`;
       setShares((prev) => ({ ...prev, [id]: url }));
-      track("share_created", { format: result.format });
+      trackEvent("share_created", { format: result.format });
       // Copying is a convenience. A clipboard permission prompt that the
       // viewer declines must not read as "the link could not be built" —
       // the link is on screen either way.
@@ -376,14 +382,14 @@ export default function Converter({
     if (!item.result) return;
     const file = markdownFile(item.result);
     save(file.data, file.name, "text/markdown;charset=utf-8");
-    track("output_downloaded", { kind: "md", format: item.result.format });
+    trackEvent("output_downloaded", { kind: "md", format: item.result.format });
   }, []);
 
   const downloadAll = useCallback(() => {
     const results = itemsRef.current.flatMap((item) => (item.status === "done" && item.result ? [item.result] : []));
     if (results.length) {
       save(zipAll(results), "papyrus-markdown.zip", "application/zip");
-      track("zip_downloaded", { kind: "all", files: results.length });
+      trackEvent("zip_downloaded", { kind: "all", files: results.length });
     }
   }, []);
 
@@ -391,7 +397,7 @@ export default function Converter({
     if (!result) return;
     // The engine's bundle names its zip the same way.
     save(packageZip(result), `${stemOf(result.filename)}-papyrus.zip`, "application/zip");
-    track("zip_downloaded", { kind: "package", files: 1 });
+    trackEvent("zip_downloaded", { kind: "package", files: 1 });
   }, [result]);
 
   const lines = useMemo(() => (result ? tokenize(result.markdown) : []), [result]);
@@ -475,7 +481,7 @@ export default function Converter({
                 className="btn btn--ghost btn--small"
                 onClick={() => {
                   void navigator.clipboard?.writeText(result.markdown);
-                  track("output_copied", { source: "converter", format: result.format });
+                  trackEvent("output_copied", { source: "converter", format: result.format });
                 }}
               >
                 <Ico name="copy" />

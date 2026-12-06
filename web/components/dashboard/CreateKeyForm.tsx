@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import CopyButton from "@/components/CopyButton";
 import Ico from "@/components/Ico";
+import { capturePostHog } from "@/components/SiteAnalytics";
 
 type State = { key?: string; error?: string };
 
@@ -11,7 +12,12 @@ type State = { key?: string; error?: string };
  * lives only in this component's state: a reload shows its prefix alone.
  */
 export default function CreateKeyForm({ action }: { action: (state: State, form: FormData) => Promise<State> }) {
-  const [state, submit, pending] = useActionState(action, {});
+  const createKey = async (previous: State, form: FormData) => {
+    const next = await action(previous, form);
+    if (next.key) capturePostHog("api_key_created", { plan: "free" });
+    return next;
+  };
+  const [state, submit, pending] = useActionState(createKey, {});
   return (
     <div className="dash-create">
       <form action={submit} className="dash-form-row">
