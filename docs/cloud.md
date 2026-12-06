@@ -2,13 +2,13 @@
 
 Papyrus Cloud is the hosted converter: drop a file in the browser, or put the
 address in front of a public document link. It runs the same engine as
-Papyrus Core, so the Markdown is identical. Nothing to install.
+Papyrus Core, so the Markdown is identical.
 
 ## Convert in the browser
 
-Open <https://papyrus-web.vercel.app>, drop a file, and copy the Markdown or
-download the package (Markdown, chunks, the IR, a manifest and any images).
-Uploads are never stored.
+There is nothing to install. Open <https://papyrus-web.vercel.app>, drop a
+file, and copy the Markdown or download the package (Markdown, chunks, the
+IR, a manifest and any images). Uploads are never stored.
 
 ## Convert a link
 
@@ -47,3 +47,9 @@ are 50 MB and 2,000 pages.
 
 Privacy details are on the site's `/privacy` page and in
 [Security](security.md).
+
+## Read next
+
+- [Choose your interface](interfaces.md) — when Papyrus Core or Papyrus Dev fits better.
+- [Quickstart](quickstart.md) — run Papyrus Core yourself, with limits you set.
+- [Security](security.md) — how uploads and links are handled.

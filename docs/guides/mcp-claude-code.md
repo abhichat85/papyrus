@@ -4,45 +4,48 @@ Give Claude Code a way to read PDFs, Word, PowerPoint, Excel, HTML and other
 documents as clean Markdown, deterministically and with no LLM in the loop.
 Papyrus Core runs on your machine; the file never leaves it.
 
-## 1. Add the MCP server
+## Set it up
 
-```sh
-claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp
-```
+1. **Add the MCP server**
 
-To run the development version from source, use `uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp`
-in place of `uvx --from papyrus-engine papyrus-mcp`. The five
-tools are `inspect_document`, `convert_document`, `convert_to_file`,
-`convert_to_chunks` and `list_supported_formats`; see [MCP](../mcp.md).
+   ```sh
+   claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp
+   ```
 
-To read scanned pages and images (`ocr=true`), the machine also needs the
-Tesseract program (`brew install tesseract` or `apt install tesseract-ocr`),
-and the line takes the OCR extra:
+   To run the development version from source, use
+   `uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp` in place
+   of `uvx --from papyrus-engine papyrus-mcp`. The five
+   tools are `inspect_document`, `convert_document`, `convert_to_file`,
+   `convert_to_chunks` and `list_supported_formats`; see [MCP](../mcp.md).
 
-```sh
-claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp
-```
+   To read scanned pages and images (`ocr=true`), the machine also needs the
+   Tesseract program (`brew install tesseract` or `apt install tesseract-ocr`),
+   and the line takes the OCR extra:
 
-## 2. Add the skill (optional)
+   ```sh
+   claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp
+   ```
 
-The skill tells Claude when to inspect first, when to write a large document
-to disk instead of reading it, and when to build chunks. Copy it from a clone
-of the repository:
+2. **Add the skill (optional)**
 
-```sh
-mkdir -p ~/.claude/skills/papyrus
-cp integrations/claude-code/skills/papyrus/SKILL.md ~/.claude/skills/papyrus/
-```
+   The skill tells Claude when to inspect first, when to write a large document
+   to disk instead of reading it, and when to build chunks. Copy it from a clone
+   of the repository:
 
-For one project only, use `.claude/skills/papyrus/` instead. Claude Code
-picks the skill up on its next start.
+   ```sh
+   mkdir -p ~/.claude/skills/papyrus
+   cp integrations/claude-code/skills/papyrus/SKILL.md ~/.claude/skills/papyrus/
+   ```
 
-## 3. Ask
+   For one project only, use `.claude/skills/papyrus/` instead. Claude Code
+   picks the skill up on its next start.
 
-In Claude Code: "Use papyrus to read ./report.pdf and summarise it."
-Claude calls `inspect_document` for the size, then `convert_document`, or
-`convert_to_file` for a long report. Long documents paginate, and the footer
-gives the exact next call.
+3. **Ask**
+
+   In Claude Code: "Use papyrus to read ./report.pdf and summarise it."
+   Claude calls `inspect_document` for the size, then `convert_document`, or
+   `convert_to_file` for a long report. Long documents paginate, and the footer
+   gives the exact next call.
 
 ## Scanned PDFs and images
 
@@ -58,3 +61,8 @@ papyrus convert scan.pdf -o out/ --ocr
 ```
 
 Tested on: pending
+
+## Read next
+
+- [MCP](../mcp.md) — the five tools, and the setup for Claude Desktop, Cursor and VS Code.
+- [Troubleshooting](../troubleshooting.md) — what to check when the tools do not appear.

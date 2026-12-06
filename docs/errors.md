@@ -1,5 +1,8 @@
 # Errors
 
+Every error code the HTTP API and Papyrus Dev return, with its HTTP status and
+what it means.
+
 Every non-2xx response from the API has one shape:
 
 ```json
@@ -35,3 +38,9 @@ The server logs one line per request to stderr. One response is not in the
 error shape: a CORS preflight from a disallowed origin is answered by the CORS
 layer with a plain-text `400 Disallowed CORS origin` (the API allows every
 origin, so this only arises if the policy is narrowed).
+
+## Read next
+
+- [HTTP API](http-api.md) — the endpoints, their fields and the request ID.
+- [Papyrus Dev limits](dev/limits.md) — which codes the hosted limits produce, and what to do.
+- [Troubleshooting](troubleshooting.md) — the messages behind the common errors, and their fixes.

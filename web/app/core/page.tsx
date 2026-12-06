@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import AgentInstall from "@/components/AgentInstall";
 import CommandPanel, { type Step } from "@/components/CommandPanel";
 import CopyButton from "@/components/CopyButton";
 import GithubMark from "@/components/GithubMark";
 import Frame from "@/components/Frame";
 import HostingTable from "@/components/HostingTable";
+import Ico from "@/components/Ico";
 import ProductHero from "@/components/ProductHero";
 import SiteFooter from "@/components/SiteFooter";
 import SiteNav from "@/components/SiteNav";
-import { AGENT_PROMPT, INSTALL_SHORT, MCP_ADD, UVX } from "@/lib/install";
+import { INSTALL_SHORT, MCP_ADD, UVX } from "@/lib/install";
 import { GITHUB, LICENSE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -122,13 +124,10 @@ export default function CorePage() {
                 <CopyButton text={INSTALL_SHORT} label="Copy" icon className="btn" />
               </div>
               <div className="phero-row">
-                <CopyButton
-                  text={AGENT_PROMPT}
-                  label="Set up with your coding agent"
-                  icon="agents"
-                  copied="Prompt copied — paste it to your agent"
-                  className="btn btn--ghost"
-                />
+                <a className="btn btn--ghost" href="#agent">
+                  <Ico name="agents" />
+                  Install in your coding agent
+                </a>
                 <a className="text-link" href={GITHUB}>
                   Source on GitHub
                 </a>
@@ -149,6 +148,16 @@ export default function CorePage() {
             { label: "Docker", href: "#docker", icon: "docker" },
           ]}
         />
+
+        <Frame
+          id="agent"
+          rail="In your agent"
+          icon="mcp"
+          title="Install in your coding agent."
+          lede="One click for Cursor, VS Code and LM Studio. A line to copy for Claude Code, and a config block for Claude Desktop and every other MCP host."
+        >
+          <AgentInstall title={false} />
+        </Frame>
 
         <Frame
           id="surfaces"

@@ -98,3 +98,13 @@ def test_a_failing_file_does_not_abort_the_batch(tmp_path, fixtures):
 def test_bad_option_values_are_rejected(fixtures):
     result = runner.invoke(app, ["convert", str(fixtures / "sample.md"), "--images", "sideways"])
     assert result.exit_code != 0
+
+
+def test_the_file_ceiling_comes_from_the_environment_unless_max_mb_is_given(tmp_path, monkeypatch):
+    big = tmp_path / "big.txt"
+    big.write_text("x" * 2048)
+    monkeypatch.setenv("PAPYRUS_MAX_FILE_BYTES", "1024")
+    refused = runner.invoke(app, ["convert", str(big)])
+    assert refused.exit_code != 0 and "PAPYRUS_MAX_FILE_BYTES" in refused.output + str(refused.exception)
+    allowed = runner.invoke(app, ["convert", str(big), "--max-mb", "1"])
+    assert allowed.exit_code == 0, allowed.output

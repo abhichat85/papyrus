@@ -6,13 +6,13 @@
       "version": "0.1.0",
       "mode": null,
       "runner": {
-        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpu": "Intel(R) Xeon(R) 6975P-C",
         "cores": 4,
-        "memory_gb": 15.6,
-        "os": "Linux 7.0.0-1020-azure",
+        "memory_gb": 15.3,
+        "os": "Linux 7.0.0-1018-aws",
         "python": "3.11.18"
       },
-      "commit": "1c576f2db9da49b11ce4d0bacaf50b08a5f41bdf",
+      "commit": "b92e3265ba37910a79fb58875fe4ea7279611534",
       "time_limit_s": 300,
       "load_error": null,
       "load_error_where": null,
@@ -24,18 +24,77 @@
       "version": "0.1.9",
       "mode": null,
       "runner": {
-        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cpu": "AMD EPYC 7763 64-Core Processor",
         "cores": 4,
         "memory_gb": 15.6,
         "os": "Linux 7.0.0-1020-azure",
         "python": "3.11.18"
       },
-      "commit": "1c576f2db9da49b11ce4d0bacaf50b08a5f41bdf",
+      "commit": "b92e3265ba37910a79fb58875fe4ea7279611534",
       "time_limit_s": 300,
       "load_error": null,
       "load_error_where": null,
       "load_error_harness": false,
-      "label": "MarkItDown 0.1.9"
+      "label": "MarkItDown 0.1.9",
+      "reference": {
+        "version": "0.1.0",
+        "commit": "b92e3265ba37910a79fb58875fe4ea7279611534",
+        "runner": {
+          "cpu": "AMD EPYC 7763 64-Core Processor",
+          "cores": 4,
+          "memory_gb": 15.6,
+          "os": "Linux 7.0.0-1020-azure",
+          "python": "3.11.18"
+        },
+        "complete": true,
+        "load_error": null,
+        "seconds": {
+          "51187.pptx": 0.071,
+          "AverageTaxRates.xlsx": 0.188,
+          "Bug51170.docx": 0.088,
+          "DataTableCities.xlsx": 0.016,
+          "Excel_file_with_trash_item.xlsx": 0.056,
+          "IllustrativeCases.docx": 0.03,
+          "MultipleBodyBug.docx": 0.007,
+          "NumberFormatTests.xlsx": 0.03,
+          "RepeatingRowsCols.xlsx": 0.011,
+          "SampleShow.pptx": 0.011,
+          "SmartArt.pptx": 0.006,
+          "WithChartSheet.xlsx": 0.031,
+          "attention.pdf": 5.347,
+          "bar-chart.pptx": 0.007,
+          "bert.pdf": 5.933,
+          "bib-chernigovka.netdo.ru_download_docs_17459.docx": 0.11,
+          "bug58144-headers-footers-2007.pptx": 0.01,
+          "chartex.docx": 0.01,
+          "commentTest.xlsx": 0.01,
+          "fomc-projections.pdf": 4.393,
+          "form_footnotes.docx": 0.035,
+          "gdp.csv": 0.134,
+          "gpt3.pdf": 36.223,
+          "heading123.docx": 0.005,
+          "irs-f1040.pdf": 2.945,
+          "irs-fw4.pdf": 4.371,
+          "irs-p15.pdf": 21.129,
+          "issue_51265_2.docx": 0.004,
+          "npe.xlsx": 0.018,
+          "numpy-types.ipynb": 0.002,
+          "pride-and-prejudice.epub": 0.298,
+          "python-csv-docs.html": 0.201,
+          "sample_pptx_grouping_issues.pptx": 0.015,
+          "scanned-telegram-1965.pdf": 0.116,
+          "table_test2.pptx": 0.011,
+          "testComment.docx": 0.005,
+          "wikipedia-pdf.html": 0.301
+        },
+        "against_papyrus": {
+          "documents": 36,
+          "tool_median_s": 0.135,
+          "papyrus_median_s": 0.0305,
+          "ratio_of_medians": 4.426229508196721,
+          "median_of_ratios": 1.9
+        }
+      }
     },
     "docling": {
       "status": "ok",
@@ -48,54 +107,302 @@
         "os": "Linux 7.0.0-1020-azure",
         "python": "3.11.18"
       },
-      "commit": "1c576f2db9da49b11ce4d0bacaf50b08a5f41bdf",
+      "commit": "b92e3265ba37910a79fb58875fe4ea7279611534",
       "time_limit_s": 300,
       "load_error": null,
       "load_error_where": null,
       "load_error_harness": false,
-      "label": "Docling 2.156.0"
+      "label": "Docling 2.156.0",
+      "reference": {
+        "version": "0.1.0",
+        "commit": "b92e3265ba37910a79fb58875fe4ea7279611534",
+        "runner": {
+          "cpu": "AMD EPYC 9V45 96-Core Processor",
+          "cores": 4,
+          "memory_gb": 15.6,
+          "os": "Linux 7.0.0-1020-azure",
+          "python": "3.11.18"
+        },
+        "complete": true,
+        "load_error": null,
+        "seconds": {
+          "51187.pptx": 0.037,
+          "AverageTaxRates.xlsx": 0.105,
+          "Bug51170.docx": 0.04,
+          "DataTableCities.xlsx": 0.008,
+          "Excel_file_with_trash_item.xlsx": 0.026,
+          "IllustrativeCases.docx": 0.013,
+          "MultipleBodyBug.docx": 0.004,
+          "NumberFormatTests.xlsx": 0.014,
+          "RepeatingRowsCols.xlsx": 0.005,
+          "SampleShow.pptx": 0.005,
+          "SmartArt.pptx": 0.003,
+          "WithChartSheet.xlsx": 0.014,
+          "attention.pdf": 2.636,
+          "bar-chart.pptx": 0.004,
+          "bert.pdf": 2.908,
+          "bib-chernigovka.netdo.ru_download_docs_17459.docx": 0.053,
+          "bug58144-headers-footers-2007.pptx": 0.005,
+          "chartex.docx": 0.005,
+          "commentTest.xlsx": 0.005,
+          "fomc-projections.pdf": 2.138,
+          "form_footnotes.docx": 0.012,
+          "gdp.csv": 0.074,
+          "gpt3.pdf": 17.584,
+          "heading123.docx": 0.003,
+          "irs-f1040.pdf": 1.57,
+          "irs-fw4.pdf": 2.29,
+          "irs-p15.pdf": 10.564,
+          "issue_51265_2.docx": 0.002,
+          "npe.xlsx": 0.009,
+          "numpy-types.ipynb": 0.001,
+          "pride-and-prejudice.epub": 0.154,
+          "python-csv-docs.html": 0.108,
+          "sample_pptx_grouping_issues.pptx": 0.008,
+          "scanned-telegram-1965.pdf": 0.068,
+          "table_test2.pptx": 0.005,
+          "testComment.docx": 0.002,
+          "wikipedia-pdf.html": 0.154
+        },
+        "against_papyrus": {
+          "documents": 34,
+          "tool_median_s": 0.094,
+          "papyrus_median_s": 0.02,
+          "ratio_of_medians": 4.7,
+          "median_of_ratios": 5.061783439490446
+        }
+      }
     },
     "marker-fast": {
       "status": "ok",
       "version": "2.2.1",
       "mode": "fast",
       "runner": {
-        "cpu": "Intel(R) Xeon(R) 6975P-C",
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
         "cores": 4,
-        "memory_gb": 15.3,
-        "os": "Linux 7.0.0-1018-aws",
+        "memory_gb": 15.6,
+        "os": "Linux 7.0.0-1020-azure",
         "python": "3.11.18"
       },
-      "commit": "1c576f2db9da49b11ce4d0bacaf50b08a5f41bdf",
+      "commit": "b92e3265ba37910a79fb58875fe4ea7279611534",
       "time_limit_s": 300,
       "load_error": null,
       "load_error_where": null,
       "load_error_harness": false,
-      "label": "Marker 2.2.1 fast"
+      "label": "Marker 2.2.1 fast",
+      "reference": {
+        "version": "0.1.0",
+        "commit": "b92e3265ba37910a79fb58875fe4ea7279611534",
+        "runner": {
+          "cpu": "AMD EPYC 9V74 80-Core Processor",
+          "cores": 4,
+          "memory_gb": 15.6,
+          "os": "Linux 7.0.0-1020-azure",
+          "python": "3.11.18"
+        },
+        "complete": true,
+        "load_error": null,
+        "seconds": {
+          "51187.pptx": 0.054,
+          "AverageTaxRates.xlsx": 0.138,
+          "Bug51170.docx": 0.06,
+          "DataTableCities.xlsx": 0.012,
+          "Excel_file_with_trash_item.xlsx": 0.039,
+          "IllustrativeCases.docx": 0.02,
+          "MultipleBodyBug.docx": 0.005,
+          "NumberFormatTests.xlsx": 0.022,
+          "RepeatingRowsCols.xlsx": 0.007,
+          "SampleShow.pptx": 0.007,
+          "SmartArt.pptx": 0.004,
+          "WithChartSheet.xlsx": 0.02,
+          "attention.pdf": 4.179,
+          "bar-chart.pptx": 0.006,
+          "bert.pdf": 4.694,
+          "bib-chernigovka.netdo.ru_download_docs_17459.docx": 0.078,
+          "bug58144-headers-footers-2007.pptx": 0.007,
+          "chartex.docx": 0.007,
+          "commentTest.xlsx": 0.007,
+          "fomc-projections.pdf": 3.595,
+          "form_footnotes.docx": 0.021,
+          "gdp.csv": 0.101,
+          "gpt3.pdf": 27.825,
+          "heading123.docx": 0.004,
+          "irs-f1040.pdf": 2.43,
+          "irs-fw4.pdf": 3.455,
+          "irs-p15.pdf": 16.968,
+          "issue_51265_2.docx": 0.003,
+          "npe.xlsx": 0.013,
+          "numpy-types.ipynb": 0.001,
+          "pride-and-prejudice.epub": 0.213,
+          "python-csv-docs.html": 0.154,
+          "sample_pptx_grouping_issues.pptx": 0.01,
+          "scanned-telegram-1965.pdf": 0.093,
+          "table_test2.pptx": 0.008,
+          "testComment.docx": 0.003,
+          "wikipedia-pdf.html": 0.206
+        },
+        "against_papyrus": {
+          "documents": 28,
+          "tool_median_s": 2.5865,
+          "papyrus_median_s": 0.0305,
+          "ratio_of_medians": 84.8032786885246,
+          "median_of_ratios": 58.35714285714286
+        }
+      }
     },
     "marker-balanced": {
-      "status": "no results",
-      "version": null,
+      "status": "ok",
+      "version": "2.2.1",
       "mode": "balanced",
-      "label": "Marker balanced"
+      "runner": {
+        "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+        "cores": 4,
+        "memory_gb": 15.6,
+        "os": "Linux 7.0.0-1020-azure",
+        "python": "3.11.18"
+      },
+      "commit": "b92e3265ba37910a79fb58875fe4ea7279611534",
+      "time_limit_s": 300,
+      "load_error": null,
+      "load_error_where": null,
+      "load_error_harness": false,
+      "label": "Marker 2.2.1 balanced",
+      "reference": {
+        "version": "0.1.0",
+        "commit": "b92e3265ba37910a79fb58875fe4ea7279611534",
+        "runner": {
+          "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+          "cores": 4,
+          "memory_gb": 15.6,
+          "os": "Linux 7.0.0-1020-azure",
+          "python": "3.11.18"
+        },
+        "complete": true,
+        "load_error": null,
+        "seconds": {
+          "51187.pptx": 0.102,
+          "AverageTaxRates.xlsx": 0.251,
+          "Bug51170.docx": 0.177,
+          "DataTableCities.xlsx": 0.028,
+          "Excel_file_with_trash_item.xlsx": 0.114,
+          "IllustrativeCases.docx": 0.054,
+          "MultipleBodyBug.docx": 0.012,
+          "NumberFormatTests.xlsx": 0.059,
+          "RepeatingRowsCols.xlsx": 0.018,
+          "SampleShow.pptx": 0.019,
+          "SmartArt.pptx": 0.011,
+          "WithChartSheet.xlsx": 0.053,
+          "attention.pdf": 7.728,
+          "bar-chart.pptx": 0.013,
+          "bert.pdf": 9.167,
+          "bib-chernigovka.netdo.ru_download_docs_17459.docx": 0.102,
+          "bug58144-headers-footers-2007.pptx": 0.009,
+          "chartex.docx": 0.009,
+          "commentTest.xlsx": 0.008,
+          "fomc-projections.pdf": 6.059,
+          "form_footnotes.docx": 0.045,
+          "gdp.csv": 0.221,
+          "gpt3.pdf": 48.097,
+          "heading123.docx": 0.008,
+          "irs-f1040.pdf": 4.716,
+          "irs-fw4.pdf": 7.671,
+          "irs-p15.pdf": 29.941,
+          "issue_51265_2.docx": 0.006,
+          "npe.xlsx": 0.028,
+          "numpy-types.ipynb": 0.003,
+          "pride-and-prejudice.epub": 0.497,
+          "python-csv-docs.html": 0.337,
+          "sample_pptx_grouping_issues.pptx": 0.023,
+          "scanned-telegram-1965.pdf": 0.2,
+          "table_test2.pptx": 0.012,
+          "testComment.docx": 0.006,
+          "wikipedia-pdf.html": 0.466
+        },
+        "against_papyrus": {
+          "documents": 15,
+          "tool_median_s": 3.182,
+          "papyrus_median_s": 0.018,
+          "ratio_of_medians": 176.7777777777778,
+          "median_of_ratios": 199.0
+        }
+      }
     },
     "mineru": {
       "status": "ok",
       "version": "4.3.0",
       "mode": "basic",
       "runner": {
-        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
         "cores": 4,
         "memory_gb": 15.6,
         "os": "Linux 7.0.0-1020-azure",
         "python": "3.11.18"
       },
-      "commit": "1c576f2db9da49b11ce4d0bacaf50b08a5f41bdf",
+      "commit": "b92e3265ba37910a79fb58875fe4ea7279611534",
       "time_limit_s": 300,
       "load_error": null,
       "load_error_where": null,
       "load_error_harness": false,
-      "label": "MinerU 4.3.0 basic"
+      "label": "MinerU 4.3.0 basic",
+      "reference": {
+        "version": "0.1.0",
+        "commit": "b92e3265ba37910a79fb58875fe4ea7279611534",
+        "runner": {
+          "cpu": "AMD EPYC 9V45 96-Core Processor",
+          "cores": 4,
+          "memory_gb": 15.6,
+          "os": "Linux 7.0.0-1020-azure",
+          "python": "3.11.18"
+        },
+        "complete": true,
+        "load_error": null,
+        "seconds": {
+          "51187.pptx": 0.085,
+          "AverageTaxRates.xlsx": 0.118,
+          "Bug51170.docx": 0.043,
+          "DataTableCities.xlsx": 0.009,
+          "Excel_file_with_trash_item.xlsx": 0.029,
+          "IllustrativeCases.docx": 0.015,
+          "MultipleBodyBug.docx": 0.004,
+          "NumberFormatTests.xlsx": 0.017,
+          "RepeatingRowsCols.xlsx": 0.006,
+          "SampleShow.pptx": 0.006,
+          "SmartArt.pptx": 0.003,
+          "WithChartSheet.xlsx": 0.016,
+          "attention.pdf": 2.763,
+          "bar-chart.pptx": 0.005,
+          "bert.pdf": 3.123,
+          "bib-chernigovka.netdo.ru_download_docs_17459.docx": 0.059,
+          "bug58144-headers-footers-2007.pptx": 0.006,
+          "chartex.docx": 0.005,
+          "commentTest.xlsx": 0.005,
+          "fomc-projections.pdf": 2.258,
+          "form_footnotes.docx": 0.014,
+          "gdp.csv": 0.085,
+          "gpt3.pdf": 18.575,
+          "heading123.docx": 0.003,
+          "irs-f1040.pdf": 1.702,
+          "irs-fw4.pdf": 2.317,
+          "irs-p15.pdf": 11.386,
+          "issue_51265_2.docx": 0.003,
+          "npe.xlsx": 0.011,
+          "numpy-types.ipynb": 0.001,
+          "pride-and-prejudice.epub": 0.164,
+          "python-csv-docs.html": 0.109,
+          "sample_pptx_grouping_issues.pptx": 0.009,
+          "scanned-telegram-1965.pdf": 0.078,
+          "table_test2.pptx": 0.006,
+          "testComment.docx": 0.003,
+          "wikipedia-pdf.html": 0.166
+        },
+        "against_papyrus": {
+          "documents": 8,
+          "tool_median_s": 21.231,
+          "papyrus_median_s": 2.54,
+          "ratio_of_medians": 8.358661417322836,
+          "median_of_ratios": 6.629762289357718
+        }
+      }
     }
   },
   "documents": [
@@ -108,7 +415,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.078,
+          "seconds": 0.089,
           "error": null,
           "where": null,
           "harness": false,
@@ -121,7 +428,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.012,
+          "seconds": 0.015,
           "error": null,
           "where": null,
           "harness": false,
@@ -147,17 +454,20 @@
         "marker-fast": {
           "status": "error",
           "ok": false,
-          "seconds": 2.108,
+          "seconds": 0.822,
           "error": "TypeError: 'NoneType' object is not iterable",
           "where": "processors/sectionheader.py:46 in __call__",
           "harness": false,
           "trace": "sectionheader.py:46 in __call__ <- pdf.py:217 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "error",
           "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "seconds": 133.8,
+          "error": "empty output",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -179,7 +489,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.232,
+          "seconds": 0.17,
           "error": null,
           "where": null,
           "harness": false,
@@ -192,7 +502,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.199,
+          "seconds": 0.257,
           "error": null,
           "where": null,
           "harness": false,
@@ -205,7 +515,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.101,
+          "seconds": 0.102,
           "error": null,
           "where": null,
           "harness": false,
@@ -218,7 +528,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 20.597,
+          "seconds": 8.643,
           "error": null,
           "where": null,
           "harness": false,
@@ -229,10 +539,17 @@
           "tables_found": 14
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 15.277,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.7107913669064748,
+          "heading_recall": null,
+          "cell_recall": 0.9530685920577617,
+          "tables_found": 14
         },
         "mineru": {
           "status": "n/a",
@@ -254,7 +571,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.085,
+          "seconds": 0.054,
           "error": null,
           "where": null,
           "harness": false,
@@ -267,7 +584,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.1,
+          "seconds": 0.138,
           "error": null,
           "where": null,
           "harness": false,
@@ -280,7 +597,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.049,
+          "seconds": 0.05,
           "error": null,
           "where": null,
           "harness": false,
@@ -293,7 +610,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 3.158,
+          "seconds": 2.059,
           "error": null,
           "where": null,
           "harness": false,
@@ -304,10 +621,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 2.545,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.9815986198964922,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
         },
         "mineru": {
           "status": "n/a",
@@ -329,7 +653,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.016,
+          "seconds": 0.011,
           "error": null,
           "where": null,
           "harness": false,
@@ -342,7 +666,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.038,
+          "seconds": 0.058,
           "error": null,
           "where": null,
           "harness": false,
@@ -355,7 +679,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.017,
+          "seconds": 0.018,
           "error": null,
           "where": null,
           "harness": false,
@@ -368,7 +692,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 5.082,
+          "seconds": 2.158,
           "error": null,
           "where": null,
           "harness": false,
@@ -379,10 +703,17 @@
           "tables_found": 7
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 2.802,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.7698863636363636,
+          "heading_recall": null,
+          "cell_recall": 0.7945945945945946,
+          "tables_found": 7
         },
         "mineru": {
           "status": "n/a",
@@ -404,7 +735,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.055,
+          "seconds": 0.035,
           "error": null,
           "where": null,
           "harness": false,
@@ -417,7 +748,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.363,
+          "seconds": 0.539,
           "error": null,
           "where": null,
           "harness": false,
@@ -430,7 +761,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.238,
+          "seconds": 0.236,
           "error": null,
           "where": null,
           "harness": false,
@@ -443,7 +774,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 95.54,
+          "seconds": 38.395,
           "error": null,
           "where": null,
           "harness": false,
@@ -454,10 +785,17 @@
           "tables_found": 49
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 51.848,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 49
         },
         "mineru": {
           "status": "n/a",
@@ -479,12 +817,12 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.03,
+          "seconds": 0.019,
           "error": null,
           "where": null,
           "harness": false,
           "trace": null,
-          "text_recall": 0.998330550918197,
+          "text_recall": 0.9991334488734835,
           "heading_recall": 1.0,
           "cell_recall": 1.0,
           "tables_found": 8
@@ -492,7 +830,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.305,
+          "seconds": 0.381,
           "error": null,
           "where": null,
           "harness": false,
@@ -505,7 +843,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.121,
+          "seconds": 0.126,
           "error": null,
           "where": null,
           "harness": false,
@@ -518,21 +856,28 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 8.414,
+          "seconds": 4.317,
           "error": null,
           "where": null,
           "harness": false,
           "trace": null,
-          "text_recall": 0.998330550918197,
+          "text_recall": 0.9965337954939342,
           "heading_recall": 1.0,
-          "cell_recall": 0.6666666666666666,
+          "cell_recall": 0.09523809523809523,
           "tables_found": 11
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 5.106,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.9965337954939342,
+          "heading_recall": 1.0,
+          "cell_recall": 0.09523809523809523,
+          "tables_found": 11
         },
         "mineru": {
           "status": "n/a",
@@ -554,7 +899,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.007,
+          "seconds": 0.005,
           "error": null,
           "where": null,
           "harness": false,
@@ -567,7 +912,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.126,
+          "seconds": 0.132,
           "error": null,
           "where": null,
           "harness": false,
@@ -593,7 +938,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 1.821,
+          "seconds": 0.345,
           "error": null,
           "where": null,
           "harness": false,
@@ -604,10 +949,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.488,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
         },
         "mineru": {
           "status": "n/a",
@@ -629,7 +981,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.03,
+          "seconds": 0.02,
           "error": null,
           "where": null,
           "harness": false,
@@ -642,7 +994,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.109,
+          "seconds": 0.178,
           "error": null,
           "where": null,
           "harness": false,
@@ -655,7 +1007,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.03,
+          "seconds": 0.031,
           "error": null,
           "where": null,
           "harness": false,
@@ -668,7 +1020,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 39.499,
+          "seconds": 14.884,
           "error": null,
           "where": null,
           "harness": false,
@@ -679,10 +1031,13 @@
           "tables_found": 18
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -704,7 +1059,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.011,
+          "seconds": 0.007,
           "error": null,
           "where": null,
           "harness": false,
@@ -717,7 +1072,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.019,
+          "seconds": 0.031,
           "error": null,
           "where": null,
           "harness": false,
@@ -743,7 +1098,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 1.878,
+          "seconds": 0.788,
           "error": null,
           "where": null,
           "harness": false,
@@ -754,10 +1109,17 @@
           "tables_found": 4
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 4.604,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 4
         },
         "mineru": {
           "status": "n/a",
@@ -779,528 +1141,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.01,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 1.0,
-          "heading_recall": 1.0,
-          "cell_recall": null,
-          "tables_found": 0
-        },
-        "markitdown": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 0.014,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 1.0,
-          "heading_recall": 1.0,
-          "cell_recall": null,
-          "tables_found": 0
-        },
-        "docling": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 0.009,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 1.0,
-          "heading_recall": 1.0,
-          "cell_recall": null,
-          "tables_found": 0
-        },
-        "marker-fast": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 1.704,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 1.0,
-          "heading_recall": 0.5,
-          "cell_recall": null,
-          "tables_found": 0
-        },
-        "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
-        },
-        "mineru": {
-          "status": "n/a",
-          "ok": false,
-          "seconds": null,
-          "error": "format not accepted by this tool",
-          "where": null,
-          "harness": false,
-          "trace": null
-        }
-      }
-    },
-    {
-      "name": "SmartArt.pptx",
-      "family": "pptx",
-      "fuzz": false,
-      "pages": null,
-      "tools": {
-        "papyrus": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 0.006,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": null,
-          "heading_recall": null,
-          "cell_recall": null,
-          "tables_found": 0
-        },
-        "markitdown": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 0.01,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": null,
-          "heading_recall": null,
-          "cell_recall": null,
-          "tables_found": 0
-        },
-        "docling": {
-          "status": "error",
-          "ok": false,
-          "seconds": 0.003,
-          "error": "empty output",
-          "where": null,
-          "harness": false,
-          "trace": null
-        },
-        "marker-fast": {
-          "status": "error",
-          "ok": false,
-          "seconds": 0.353,
-          "error": "TypeError: 'NoneType' object is not iterable",
-          "where": "processors/sectionheader.py:46 in __call__",
-          "harness": false,
-          "trace": "sectionheader.py:46 in __call__ <- pdf.py:217 in build_document <- pdf.py:223 in __call__"
-        },
-        "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
-        },
-        "mineru": {
-          "status": "n/a",
-          "ok": false,
-          "seconds": null,
-          "error": "format not accepted by this tool",
-          "where": null,
-          "harness": false,
-          "trace": null
-        }
-      }
-    },
-    {
-      "name": "WithChartSheet.xlsx",
-      "family": "xlsx",
-      "fuzz": false,
-      "pages": null,
-      "tools": {
-        "papyrus": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 0.028,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 0.7197943444730077,
-          "heading_recall": null,
-          "cell_recall": 1.0,
-          "tables_found": 6
-        },
-        "markitdown": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 0.053,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 0.9511568123393316,
-          "heading_recall": null,
-          "cell_recall": 1.0,
-          "tables_found": 6
-        },
-        "docling": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 0.026,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 0.9537275064267352,
-          "heading_recall": null,
-          "cell_recall": 1.0,
-          "tables_found": 7
-        },
-        "marker-fast": {
-          "status": "error",
-          "ok": false,
-          "seconds": 0.154,
-          "error": "RuntimeError: Failed to convert corpus/WithChartSheet.xlsx to PDF: 'Chartsheet' object has no attribute 'merged_cells'",
-          "where": "providers/spreadsheet.py:46 in __init__",
-          "harness": false,
-          "trace": "spreadsheet.py:46 in __init__ <- pdf.py:209 in build_document <- pdf.py:223 in __call__"
-        },
-        "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
-        },
-        "mineru": {
-          "status": "n/a",
-          "ok": false,
-          "seconds": null,
-          "error": "format not accepted by this tool",
-          "where": null,
-          "harness": false,
-          "trace": null
-        }
-      }
-    },
-    {
-      "name": "attention.pdf",
-      "family": "pdf",
-      "fuzz": false,
-      "pages": 15,
-      "tools": {
-        "papyrus": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 5.237,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 0.9890092879256966,
-          "heading_recall": 1.0,
-          "cell_recall": null,
-          "tables_found": 4
-        },
-        "markitdown": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 1.858,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 0.2718266253869969,
-          "heading_recall": 0.0,
-          "cell_recall": null,
-          "tables_found": 13
-        },
-        "docling": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 43.973,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 0.9431888544891641,
-          "heading_recall": 1.0,
-          "cell_recall": null,
-          "tables_found": 4
-        },
-        "marker-fast": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 47.628,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 0.9702786377708978,
-          "heading_recall": 0.9545454545454546,
-          "cell_recall": null,
-          "tables_found": 11
-        },
-        "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
-        },
-        "mineru": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 83.88,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 0.9453560371517028,
-          "heading_recall": 1.0,
-          "cell_recall": null,
-          "tables_found": 4
-        }
-      }
-    },
-    {
-      "name": "bar-chart.pptx",
-      "family": "pptx",
-      "fuzz": false,
-      "pages": null,
-      "tools": {
-        "papyrus": {
-          "status": "ok",
-          "ok": true,
           "seconds": 0.007,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 1.0,
-          "heading_recall": 1.0,
-          "cell_recall": null,
-          "tables_found": 1
-        },
-        "markitdown": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 0.013,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 1.0,
-          "heading_recall": 1.0,
-          "cell_recall": null,
-          "tables_found": 1
-        },
-        "docling": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 0.298,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 1.0,
-          "heading_recall": 1.0,
-          "cell_recall": null,
-          "tables_found": 1
-        },
-        "marker-fast": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 1.113,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 1.0,
-          "heading_recall": 0.0,
-          "cell_recall": null,
-          "tables_found": 0
-        },
-        "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
-        },
-        "mineru": {
-          "status": "n/a",
-          "ok": false,
-          "seconds": null,
-          "error": "format not accepted by this tool",
-          "where": null,
-          "harness": false,
-          "trace": null
-        }
-      }
-    },
-    {
-      "name": "bert.pdf",
-      "family": "pdf",
-      "fuzz": false,
-      "pages": 16,
-      "tools": {
-        "papyrus": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 6.178,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 0.9898626243486499,
-          "heading_recall": null,
-          "cell_recall": null,
-          "tables_found": 6
-        },
-        "markitdown": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 1.828,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 0.6683088583609663,
-          "heading_recall": null,
-          "cell_recall": null,
-          "tables_found": 134
-        },
-        "docling": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 34.281,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 0.9658929417337755,
-          "heading_recall": null,
-          "cell_recall": null,
-          "tables_found": 8
-        },
-        "marker-fast": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 41.136,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 0.983041212695405,
-          "heading_recall": null,
-          "cell_recall": null,
-          "tables_found": 14
-        },
-        "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
-        },
-        "mineru": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 57.436,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 0.9728090952155377,
-          "heading_recall": null,
-          "cell_recall": null,
-          "tables_found": 8
-        }
-      }
-    },
-    {
-      "name": "bib-chernigovka.netdo.ru_download_docs_17459.docx",
-      "family": "docx",
-      "fuzz": false,
-      "pages": null,
-      "tools": {
-        "papyrus": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 0.107,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 1.0,
-          "heading_recall": null,
-          "cell_recall": 1.0,
-          "tables_found": 1
-        },
-        "markitdown": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 1.36,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 1.0,
-          "heading_recall": null,
-          "cell_recall": 1.0,
-          "tables_found": 1
-        },
-        "docling": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 0.661,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 1.0,
-          "heading_recall": null,
-          "cell_recall": 1.0,
-          "tables_found": 1
-        },
-        "marker-fast": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 32.38,
-          "error": null,
-          "where": null,
-          "harness": false,
-          "trace": null,
-          "text_recall": 1.0,
-          "heading_recall": null,
-          "cell_recall": 1.0,
-          "tables_found": 32
-        },
-        "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
-        },
-        "mineru": {
-          "status": "n/a",
-          "ok": false,
-          "seconds": null,
-          "error": "format not accepted by this tool",
-          "where": null,
-          "harness": false,
-          "trace": null
-        }
-      }
-    },
-    {
-      "name": "bug58144-headers-footers-2007.pptx",
-      "family": "pptx",
-      "fuzz": false,
-      "pages": null,
-      "tools": {
-        "papyrus": {
-          "status": "ok",
-          "ok": true,
-          "seconds": 0.009,
           "error": null,
           "where": null,
           "harness": false,
@@ -1331,6 +1172,556 @@
           "where": null,
           "harness": false,
           "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "marker-fast": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.465,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 0.5,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "marker-balanced": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.883,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 0.5,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "mineru": {
+          "status": "n/a",
+          "ok": false,
+          "seconds": null,
+          "error": "format not accepted by this tool",
+          "where": null,
+          "harness": false,
+          "trace": null
+        }
+      }
+    },
+    {
+      "name": "SmartArt.pptx",
+      "family": "pptx",
+      "fuzz": false,
+      "pages": null,
+      "tools": {
+        "papyrus": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.004,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": null,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.013,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": null,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "status": "error",
+          "ok": false,
+          "seconds": 0.003,
+          "error": "empty output",
+          "where": null,
+          "harness": false,
+          "trace": null
+        },
+        "marker-fast": {
+          "status": "error",
+          "ok": false,
+          "seconds": 0.186,
+          "error": "TypeError: 'NoneType' object is not iterable",
+          "where": "processors/sectionheader.py:46 in __call__",
+          "harness": false,
+          "trace": "sectionheader.py:46 in __call__ <- pdf.py:217 in build_document <- pdf.py:223 in __call__"
+        },
+        "marker-balanced": {
+          "status": "timeout",
+          "ok": false,
+          "seconds": null,
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
+        },
+        "mineru": {
+          "status": "n/a",
+          "ok": false,
+          "seconds": null,
+          "error": "format not accepted by this tool",
+          "where": null,
+          "harness": false,
+          "trace": null
+        }
+      }
+    },
+    {
+      "name": "WithChartSheet.xlsx",
+      "family": "xlsx",
+      "fuzz": false,
+      "pages": null,
+      "tools": {
+        "papyrus": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.023,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.7197943444730077,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 6
+        },
+        "markitdown": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.077,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.9511568123393316,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 6
+        },
+        "docling": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.027,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.9537275064267352,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 7
+        },
+        "marker-fast": {
+          "status": "error",
+          "ok": false,
+          "seconds": 0.042,
+          "error": "RuntimeError: Failed to convert corpus/WithChartSheet.xlsx to PDF: 'Chartsheet' object has no attribute 'merged_cells'",
+          "where": "providers/spreadsheet.py:46 in __init__",
+          "harness": false,
+          "trace": "spreadsheet.py:46 in __init__ <- pdf.py:209 in build_document <- pdf.py:223 in __call__"
+        },
+        "marker-balanced": {
+          "status": "error",
+          "ok": false,
+          "seconds": 0.495,
+          "error": "RuntimeError: Failed to convert corpus/WithChartSheet.xlsx to PDF: 'Chartsheet' object has no attribute 'merged_cells'",
+          "where": "providers/spreadsheet.py:46 in __init__",
+          "harness": false,
+          "trace": "spreadsheet.py:46 in __init__ <- pdf.py:209 in build_document <- pdf.py:223 in __call__"
+        },
+        "mineru": {
+          "status": "n/a",
+          "ok": false,
+          "seconds": null,
+          "error": "format not accepted by this tool",
+          "where": null,
+          "harness": false,
+          "trace": null
+        }
+      }
+    },
+    {
+      "name": "attention.pdf",
+      "family": "pdf",
+      "fuzz": false,
+      "pages": 15,
+      "tools": {
+        "papyrus": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 3.841,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.9890092879256966,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 4
+        },
+        "markitdown": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 2.562,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.2718266253869969,
+          "heading_recall": 0.0,
+          "cell_recall": null,
+          "tables_found": 13
+        },
+        "docling": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 45.771,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.9431888544891641,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 4
+        },
+        "marker-fast": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 15.832,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.9702786377708978,
+          "heading_recall": 0.9545454545454546,
+          "cell_recall": null,
+          "tables_found": 11
+        },
+        "marker-balanced": {
+          "status": "timeout",
+          "ok": false,
+          "seconds": null,
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
+        },
+        "mineru": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 39.78,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.9453560371517028,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 4
+        }
+      }
+    },
+    {
+      "name": "bar-chart.pptx",
+      "family": "pptx",
+      "fuzz": false,
+      "pages": null,
+      "tools": {
+        "papyrus": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.005,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 1
+        },
+        "markitdown": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.017,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 1
+        },
+        "docling": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.007,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 1
+        },
+        "marker-fast": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.135,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 0.0,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "marker-balanced": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 3.137,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 0.0,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "mineru": {
+          "status": "n/a",
+          "ok": false,
+          "seconds": null,
+          "error": "format not accepted by this tool",
+          "where": null,
+          "harness": false,
+          "trace": null
+        }
+      }
+    },
+    {
+      "name": "bert.pdf",
+      "family": "pdf",
+      "fuzz": false,
+      "pages": 16,
+      "tools": {
+        "papyrus": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 4.283,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.9898626243486499,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 6
+        },
+        "markitdown": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 2.577,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.6683088583609663,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 134
+        },
+        "docling": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 32.905,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.9658929417337755,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 8
+        },
+        "marker-fast": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 13.072,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.983041212695405,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 14
+        },
+        "marker-balanced": {
+          "status": "timeout",
+          "ok": false,
+          "seconds": null,
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
+        },
+        "mineru": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 25.884,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 0.9728090952155377,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 8
+        }
+      }
+    },
+    {
+      "name": "bib-chernigovka.netdo.ru_download_docs_17459.docx",
+      "family": "docx",
+      "fuzz": false,
+      "pages": null,
+      "tools": {
+        "papyrus": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.074,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 1
+        },
+        "markitdown": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 1.726,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 1
+        },
+        "docling": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.681,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 1
+        },
+        "marker-fast": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 15.09,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 0.9906103286384976,
+          "tables_found": 32
+        },
+        "marker-balanced": {
+          "status": "timeout",
+          "ok": false,
+          "seconds": null,
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
+        },
+        "mineru": {
+          "status": "n/a",
+          "ok": false,
+          "seconds": null,
+          "error": "format not accepted by this tool",
+          "where": null,
+          "harness": false,
+          "trace": null
+        }
+      }
+    },
+    {
+      "name": "bug58144-headers-footers-2007.pptx",
+      "family": "pptx",
+      "fuzz": false,
+      "pages": null,
+      "tools": {
+        "papyrus": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.007,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "markitdown": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.019,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
+        },
+        "docling": {
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.008,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
           "text_recall": 0.8333333333333334,
           "heading_recall": 1.0,
           "cell_recall": null,
@@ -1339,7 +1730,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.966,
+          "seconds": 0.367,
           "error": null,
           "where": null,
           "harness": false,
@@ -1350,10 +1741,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 3.182,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
         },
         "mineru": {
           "status": "n/a",
@@ -1375,7 +1773,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.009,
+          "seconds": 0.007,
           "error": null,
           "where": null,
           "harness": false,
@@ -1388,7 +1786,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.032,
+          "seconds": 0.05,
           "error": null,
           "where": null,
           "harness": false,
@@ -1401,7 +1799,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.031,
+          "seconds": 0.028,
           "error": null,
           "where": null,
           "harness": false,
@@ -1414,7 +1812,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.722,
+          "seconds": 0.395,
           "error": null,
           "where": null,
           "harness": false,
@@ -1425,10 +1823,13 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -1459,7 +1860,7 @@
         "markitdown": {
           "status": "error",
           "ok": false,
-          "seconds": 0.006,
+          "seconds": 0.007,
           "error": "FileConversionException: File conversion failed after 1 attempts:\n - PptxConverter threw BadZipFile with message: Bad magic number for central directory\n",
           "where": "markitdown/_markitdown.py:690 in _convert",
           "harness": false,
@@ -1477,17 +1878,20 @@
         "marker-fast": {
           "status": "error",
           "ok": false,
-          "seconds": 0.006,
+          "seconds": 0.001,
           "error": "ValueError: Error converting PPTX to PDF: Bad magic number for central directory",
           "where": "providers/powerpoint.py:58 in __init__",
           "harness": false,
           "trace": "powerpoint.py:58 in __init__ <- pdf.py:209 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "error",
           "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "seconds": 0.001,
+          "error": "ValueError: Error converting PPTX to PDF: Bad magic number for central directory",
+          "where": "providers/powerpoint.py:58 in __init__",
+          "harness": false,
+          "trace": "powerpoint.py:58 in __init__ <- pdf.py:209 in build_document <- pdf.py:223 in __call__"
         },
         "mineru": {
           "status": "n/a",
@@ -1518,7 +1922,7 @@
         "markitdown": {
           "status": "error",
           "ok": false,
-          "seconds": 0.005,
+          "seconds": 0.007,
           "error": "FileConversionException: File conversion failed after 1 attempts:\n - DocxConverter threw BadZipFile with message: Bad magic number for central directory\n",
           "where": "markitdown/_markitdown.py:690 in _convert",
           "harness": false,
@@ -1527,7 +1931,7 @@
         "docling": {
           "status": "error",
           "ok": false,
-          "seconds": 0.001,
+          "seconds": 0.0,
           "error": "ConversionError: Conversion failed for: clusterfuzz-testcase-minimized-POIXWPFFuzzer-6120975439364096.docx with status: failure. Errors: MsWordDocumentBackend could not load document with hash 7d34e905b8df2a09b9b671e1",
           "where": "docling/document_converter.py:896 in convert_all",
           "harness": false,
@@ -1543,10 +1947,13 @@
           "trace": "document.py:66 in __init__ <- pdf.py:209 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "error",
           "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "seconds": 0.001,
+          "error": "RuntimeError: Failed to convert corpus/clusterfuzz-testcase-minimized-POIXWPFFuzzer-6120975439364096.docx to PDF: Bad magic number for central directory",
+          "where": "providers/document.py:66 in __init__",
+          "harness": false,
+          "trace": "document.py:66 in __init__ <- pdf.py:209 in build_document <- pdf.py:223 in __call__"
         },
         "mineru": {
           "status": "n/a",
@@ -1568,7 +1975,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.009,
+          "seconds": 0.007,
           "error": null,
           "where": null,
           "harness": false,
@@ -1581,7 +1988,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.012,
+          "seconds": 0.019,
           "error": null,
           "where": null,
           "harness": false,
@@ -1594,7 +2001,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.006,
+          "seconds": 0.005,
           "error": null,
           "where": null,
           "harness": false,
@@ -1607,7 +2014,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.94,
+          "seconds": 0.397,
           "error": null,
           "where": null,
           "harness": false,
@@ -1618,10 +2025,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 3.352,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 0.0,
+          "tables_found": 0
         },
         "mineru": {
           "status": "n/a",
@@ -1643,7 +2057,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 4.335,
+          "seconds": 3.06,
           "error": null,
           "where": null,
           "harness": false,
@@ -1656,7 +2070,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 1.234,
+          "seconds": 1.767,
           "error": null,
           "where": null,
           "harness": false,
@@ -1669,7 +2083,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 47.785,
+          "seconds": 46.651,
           "error": null,
           "where": null,
           "harness": false,
@@ -1682,7 +2096,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 42.727,
+          "seconds": 13.652,
           "error": null,
           "where": null,
           "harness": false,
@@ -1693,15 +2107,18 @@
           "tables_found": 20
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "ok",
           "ok": true,
-          "seconds": 27.153,
+          "seconds": 11.964,
           "error": null,
           "where": null,
           "harness": false,
@@ -1722,7 +2139,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.031,
+          "seconds": 0.016,
           "error": null,
           "where": null,
           "harness": false,
@@ -1735,47 +2152,50 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.16,
+          "seconds": 0.23,
           "error": null,
           "where": null,
           "harness": false,
           "trace": null,
           "text_recall": 1.0,
           "heading_recall": 0.5,
-          "cell_recall": 0.9333333333333333,
+          "cell_recall": 0.9,
           "tables_found": 6
         },
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.085,
+          "seconds": 0.086,
           "error": null,
           "where": null,
           "harness": false,
           "trace": null,
           "text_recall": 1.0,
           "heading_recall": 1.0,
-          "cell_recall": 0.9333333333333333,
+          "cell_recall": 0.9,
           "tables_found": 5
         },
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 5.727,
+          "seconds": 3.015,
           "error": null,
           "where": null,
           "harness": false,
           "trace": null,
-          "text_recall": 1.0,
+          "text_recall": 0.9972826086956522,
           "heading_recall": 0.5,
-          "cell_recall": 0.26666666666666666,
+          "cell_recall": 0.36,
           "tables_found": 7
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -1797,7 +2217,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.119,
+          "seconds": 0.124,
           "error": null,
           "where": null,
           "harness": false,
@@ -1810,7 +2230,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.134,
+          "seconds": 0.17,
           "error": null,
           "where": null,
           "harness": false,
@@ -1823,7 +2243,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.925,
+          "seconds": 0.865,
           "error": null,
           "where": null,
           "harness": false,
@@ -1843,10 +2263,13 @@
           "trace": null
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "n/a",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "format not accepted by this tool",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -1868,7 +2291,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 35.514,
+          "seconds": 24.213,
           "error": null,
           "where": null,
           "harness": false,
@@ -1881,7 +2304,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 4.901,
+          "seconds": 6.685,
           "error": null,
           "where": null,
           "harness": false,
@@ -1894,7 +2317,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 211.143,
+          "seconds": 203.878,
           "error": null,
           "where": null,
           "harness": false,
@@ -1907,7 +2330,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 191.746,
+          "seconds": 66.908,
           "error": null,
           "where": null,
           "harness": false,
@@ -1918,15 +2341,18 @@
           "tables_found": 78
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "ok",
           "ok": true,
-          "seconds": 201.888,
+          "seconds": 89.485,
           "error": null,
           "where": null,
           "harness": false,
@@ -1947,7 +2373,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.005,
+          "seconds": 0.003,
           "error": null,
           "where": null,
           "harness": false,
@@ -1960,7 +2386,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.02,
+          "seconds": 0.029,
           "error": null,
           "where": null,
           "harness": false,
@@ -1986,7 +2412,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.361,
+          "seconds": 0.33,
           "error": null,
           "where": null,
           "harness": false,
@@ -1997,10 +2423,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 3.517,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": 1.0,
+          "cell_recall": null,
+          "tables_found": 0
         },
         "mineru": {
           "status": "n/a",
@@ -2022,7 +2455,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 2.951,
+          "seconds": 2.089,
           "error": null,
           "where": null,
           "harness": false,
@@ -2035,7 +2468,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.441,
+          "seconds": 0.644,
           "error": null,
           "where": null,
           "harness": false,
@@ -2048,7 +2481,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 7.274,
+          "seconds": 7.102,
           "error": null,
           "where": null,
           "harness": false,
@@ -2061,7 +2494,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 6.659,
+          "seconds": 2.151,
           "error": null,
           "where": null,
           "harness": false,
@@ -2072,15 +2505,18 @@
           "tables_found": 3
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "ok",
           "ok": true,
-          "seconds": 22.187,
+          "seconds": 10.39,
           "error": null,
           "where": null,
           "harness": false,
@@ -2101,7 +2537,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 4.377,
+          "seconds": 3.146,
           "error": null,
           "where": null,
           "harness": false,
@@ -2114,7 +2550,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 2.855,
+          "seconds": 4.036,
           "error": null,
           "where": null,
           "harness": false,
@@ -2127,7 +2563,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 35.179,
+          "seconds": 34.117,
           "error": null,
           "where": null,
           "harness": false,
@@ -2140,7 +2576,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 8.819,
+          "seconds": 3.408,
           "error": null,
           "where": null,
           "harness": false,
@@ -2151,15 +2587,18 @@
           "tables_found": 8
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "ok",
           "ok": true,
-          "seconds": 35.297,
+          "seconds": 16.578,
           "error": null,
           "where": null,
           "harness": false,
@@ -2180,7 +2619,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 21.559,
+          "seconds": 16.273,
           "error": null,
           "where": null,
           "harness": false,
@@ -2193,7 +2632,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 9.168,
+          "seconds": 12.576,
           "error": null,
           "where": null,
           "harness": false,
@@ -2206,7 +2645,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 84.595,
+          "seconds": 80.631,
           "error": null,
           "where": null,
           "harness": false,
@@ -2219,7 +2658,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 107.686,
+          "seconds": 41.425,
           "error": null,
           "where": null,
           "harness": false,
@@ -2230,15 +2669,18 @@
           "tables_found": 21
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "ok",
           "ok": true,
-          "seconds": 125.279,
+          "seconds": 61.796,
           "error": null,
           "where": null,
           "harness": false,
@@ -2259,7 +2701,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.004,
+          "seconds": 0.003,
           "error": null,
           "where": null,
           "harness": false,
@@ -2272,7 +2714,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.025,
+          "seconds": 0.037,
           "error": null,
           "where": null,
           "harness": false,
@@ -2285,7 +2727,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.153,
+          "seconds": 0.149,
           "error": null,
           "where": null,
           "harness": false,
@@ -2298,17 +2740,20 @@
         "marker-fast": {
           "status": "error",
           "ok": false,
-          "seconds": 0.429,
+          "seconds": 0.49,
           "error": "TypeError: 'NoneType' object is not iterable",
           "where": "processors/sectionheader.py:46 in __call__",
           "harness": false,
           "trace": "sectionheader.py:46 in __call__ <- pdf.py:217 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -2330,7 +2775,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.017,
+          "seconds": 0.013,
           "error": null,
           "where": null,
           "harness": false,
@@ -2343,7 +2788,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.016,
+          "seconds": 0.024,
           "error": null,
           "where": null,
           "harness": false,
@@ -2356,7 +2801,7 @@
         "docling": {
           "status": "error",
           "ok": false,
-          "seconds": 0.009,
+          "seconds": 0.008,
           "error": "empty output",
           "where": null,
           "harness": false,
@@ -2365,17 +2810,20 @@
         "marker-fast": {
           "status": "error",
           "ok": false,
-          "seconds": 0.779,
+          "seconds": 0.553,
           "error": "TypeError: 'NoneType' object is not iterable",
           "where": "processors/sectionheader.py:46 in __call__",
           "harness": false,
           "trace": "sectionheader.py:46 in __call__ <- pdf.py:217 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -2397,7 +2845,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.002,
+          "seconds": 0.001,
           "error": null,
           "where": null,
           "harness": false,
@@ -2410,7 +2858,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.006,
+          "seconds": 0.008,
           "error": null,
           "where": null,
           "harness": false,
@@ -2423,7 +2871,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.079,
+          "seconds": 0.068,
           "error": null,
           "where": null,
           "harness": false,
@@ -2443,10 +2891,13 @@
           "trace": null
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "n/a",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "format not accepted by this tool",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -2468,7 +2919,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.288,
+          "seconds": 0.196,
           "error": null,
           "where": null,
           "harness": false,
@@ -2481,7 +2932,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.302,
+          "seconds": 0.454,
           "error": null,
           "where": null,
           "harness": false,
@@ -2494,7 +2945,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 1.099,
+          "seconds": 1.078,
           "error": null,
           "where": null,
           "harness": false,
@@ -2507,17 +2958,20 @@
         "marker-fast": {
           "status": "error",
           "ok": false,
-          "seconds": 203.021,
+          "seconds": 108.074,
           "error": "TypeError: 'NoneType' object is not iterable",
           "where": "processors/sectionheader.py:46 in __call__",
           "harness": false,
           "trace": "sectionheader.py:46 in __call__ <- pdf.py:217 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -2539,7 +2993,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.198,
+          "seconds": 0.123,
           "error": null,
           "where": null,
           "harness": false,
@@ -2552,7 +3006,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.091,
+          "seconds": 0.147,
           "error": null,
           "where": null,
           "harness": false,
@@ -2565,7 +3019,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.169,
+          "seconds": 0.16,
           "error": null,
           "where": null,
           "harness": false,
@@ -2578,7 +3032,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 8.686,
+          "seconds": 5.223,
           "error": null,
           "where": null,
           "harness": false,
@@ -2589,10 +3043,13 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -2614,7 +3071,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.014,
+          "seconds": 0.01,
           "error": null,
           "where": null,
           "harness": false,
@@ -2627,7 +3084,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.03,
+          "seconds": 0.044,
           "error": null,
           "where": null,
           "harness": false,
@@ -2640,7 +3097,7 @@
         "docling": {
           "status": "error",
           "ok": false,
-          "seconds": 0.013,
+          "seconds": 0.012,
           "error": "empty output",
           "where": null,
           "harness": false,
@@ -2649,17 +3106,20 @@
         "marker-fast": {
           "status": "error",
           "ok": false,
-          "seconds": 0.284,
+          "seconds": 0.097,
           "error": "TypeError: 'NoneType' object is not iterable",
           "where": "processors/sectionheader.py:46 in __call__",
           "harness": false,
           "trace": "sectionheader.py:46 in __call__ <- pdf.py:217 in build_document <- pdf.py:223 in __call__"
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",
@@ -2681,7 +3141,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.116,
+          "seconds": 0.081,
           "error": null,
           "where": null,
           "harness": false,
@@ -2694,7 +3154,7 @@
         "markitdown": {
           "status": "error",
           "ok": false,
-          "seconds": 0.008,
+          "seconds": 0.01,
           "error": "empty output",
           "where": null,
           "harness": false,
@@ -2703,7 +3163,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 4.827,
+          "seconds": 4.704,
           "error": null,
           "where": null,
           "harness": false,
@@ -2716,7 +3176,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 1.419,
+          "seconds": 0.538,
           "error": null,
           "where": null,
           "harness": false,
@@ -2727,15 +3187,22 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 184.689,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 3
         },
         "mineru": {
           "status": "ok",
           "ok": true,
-          "seconds": 5.861,
+          "seconds": 2.592,
           "error": null,
           "where": null,
           "harness": false,
@@ -2756,7 +3223,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.01,
+          "seconds": 0.006,
           "error": null,
           "where": null,
           "harness": false,
@@ -2769,7 +3236,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.014,
+          "seconds": 0.017,
           "error": null,
           "where": null,
           "harness": false,
@@ -2795,7 +3262,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 1.181,
+          "seconds": 0.512,
           "error": null,
           "where": null,
           "harness": false,
@@ -2806,10 +3273,17 @@
           "tables_found": 1
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 2.388,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": 1.0,
+          "tables_found": 1
         },
         "mineru": {
           "status": "n/a",
@@ -2831,7 +3305,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.005,
+          "seconds": 0.003,
           "error": null,
           "where": null,
           "harness": false,
@@ -2844,7 +3318,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.021,
+          "seconds": 0.03,
           "error": null,
           "where": null,
           "harness": false,
@@ -2857,7 +3331,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.005,
+          "seconds": 0.004,
           "error": null,
           "where": null,
           "harness": false,
@@ -2870,7 +3344,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 1.425,
+          "seconds": 0.18,
           "error": null,
           "where": null,
           "harness": false,
@@ -2881,10 +3355,17 @@
           "tables_found": 0
         },
         "marker-balanced": {
-          "status": "no results",
-          "ok": false,
-          "seconds": null,
-          "error": "no results for this tool"
+          "status": "ok",
+          "ok": true,
+          "seconds": 0.435,
+          "error": null,
+          "where": null,
+          "harness": false,
+          "trace": null,
+          "text_recall": 1.0,
+          "heading_recall": null,
+          "cell_recall": null,
+          "tables_found": 0
         },
         "mineru": {
           "status": "n/a",
@@ -2906,7 +3387,7 @@
         "papyrus": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.276,
+          "seconds": 0.185,
           "error": null,
           "where": null,
           "harness": false,
@@ -2919,7 +3400,7 @@
         "markitdown": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.308,
+          "seconds": 0.5,
           "error": null,
           "where": null,
           "harness": false,
@@ -2932,7 +3413,7 @@
         "docling": {
           "status": "ok",
           "ok": true,
-          "seconds": 0.659,
+          "seconds": 0.951,
           "error": null,
           "where": null,
           "harness": false,
@@ -2945,7 +3426,7 @@
         "marker-fast": {
           "status": "ok",
           "ok": true,
-          "seconds": 41.743,
+          "seconds": 21.967,
           "error": null,
           "where": null,
           "harness": false,
@@ -2956,10 +3437,13 @@
           "tables_found": 2
         },
         "marker-balanced": {
-          "status": "no results",
+          "status": "timeout",
           "ok": false,
           "seconds": null,
-          "error": "no results for this tool"
+          "error": "timeout: worker killed after 330s (stuck past the alarm)",
+          "where": null,
+          "harness": false,
+          "trace": null
         },
         "mineru": {
           "status": "n/a",

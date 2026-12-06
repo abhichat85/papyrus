@@ -95,3 +95,9 @@ Example:
 Repository: https://github.com/abhichat85/papyrus
 Guide: docs/guides/rag-llamaindex.md
 ```
+
+## Read next
+
+- [RAG with LangChain](guides/rag-langchain.md) — load, index and cite with `PapyrusLoader`.
+- [RAG with LlamaIndex](guides/rag-llamaindex.md) — read files with `PapyrusReader`.
+- [Papyrus in Claude Code](guides/mcp-claude-code.md) — the MCP server and the skill.

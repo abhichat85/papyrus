@@ -187,6 +187,9 @@ def small_required_ids(request, monkeypatch):
     """Synthetic trees carry two of the real homepage claims; the real tree keeps the real list."""
     if "tmp_path" in request.fixturenames:
         monkeypatch.setattr(cc, "REQUIRED_HOMEPAGE_IDS", ("speed", "pdf-text"))
+        monkeypatch.setattr(
+            cc, "REQUIRED_GROUPS", ("Homepage", "README", "Format pages", "/pricing", "/cloud", "Docs")
+        )
 
 
 def make_tree(
@@ -200,6 +203,9 @@ def make_tree(
         "web/lib/claims.ts": claims_ts,
         "web/lib/limits.ts": LIMITS_TS,
         "web/lib/privacy.ts": 'export const PRIVACY_SECTIONS = [{ id: "short" }];',
+        "web/app/sponsor/page.tsx": "",  # empty: the new surfaces yield nothing in a synthetic tree
+        "web/app/security/page.tsx": "",
+        "docs/privacy-evidence.md": "# Privacy evidence\n",
         "web/app/benchmark/page.tsx": '<Frame id="results" />',
         "web/app/formats/page.tsx": "export default function Page() {}",
         "src/papyrus/formats.json": json.dumps(
@@ -561,6 +567,7 @@ def test_the_checker_is_standard_library_only():
     imports = set(re.findall(r"^(?:from|import) (\w+)", source, re.M))
     assert imports <= {
         "argparse",
+        "importlib",
         "json",
         "math",
         "re",
@@ -605,7 +612,7 @@ def test_the_readme_speed_line_matches_results():
 def test_the_ledger_is_in_the_docs_nav():
     meta = json.loads((ROOT / "docs-site" / "content" / "meta.json").read_text())
     pages = meta["pages"]
-    assert "claims" in pages and pages.index("claims") > pages.index("---Reference---")
+    assert "claims" in pages and pages.index("claims") > pages.index("---How it works---")
     assert (ROOT / "docs" / "claims.md").is_file()
 
 
@@ -752,3 +759,106 @@ def test_a_second_mode_of_a_tool_is_not_dropped_from_best_and_fastest_checks():
     assert not ok and "Marker balanced" in why
     ok, why = cc.rule_fastest_median(res)
     assert not ok and "Marker balanced" in why
+
+
+def test_best_text_recall_counts_only_tools_that_converted_every_document():
+    res = cc.parse_results(
+        "37 real public documents\n\n"
+        "| | Papyrus 1.0 | MarkItDown 1.1 | Marker 2.2.1 balanced | MinerU 4.3.0 basic |\n"
+        "|---|---:|---:|---:|---:|\n"
+        "| converted (of 37 real documents) | 37 | 36 | 15 of 35 accepted | 8 of 8 accepted |\n"
+        "| text recall | 95% | 97% | 96% | 94% |\n"
+    )
+    ok, why = cc.rule_best_text_recall_of_complete(res, 96, 15, 35)
+    assert ok, why  # MarkItDown missed a document; Marker balanced is stated as partial
+    ok, why = cc.rule_best_text_recall_of_complete(res, 96, 16, 35)
+    assert not ok and "15 of 35" in why
+    res.rows["text recall"][3] = "99%"  # MinerU converted all it accepts and beats Papyrus
+    ok, why = cc.rule_best_text_recall_of_complete(res, 96, 15, 35)
+    assert not ok and "MinerU" in why
+
+
+# --- /privacy, /sponsor and /security (spec section 8) ------------------------
+
+
+def real_tree(tmp: Path) -> Path:
+    """A copy of this repository, small enough to copy, so one line can be broken at a time."""
+    import shutil
+
+    shutil.copytree(
+        ROOT,
+        tmp / "repo",
+        ignore=shutil.ignore_patterns(
+            ".git", ".venv", "node_modules", ".claude", ".next", "superpowers", "__pycache__", ".pytest_cache"
+        ),
+    )
+    return tmp / "repo"
+
+
+def ledger_groups(root: Path) -> dict[str, list]:
+    out: dict[str, list] = {}
+    for claim in cc.collect(root):
+        out.setdefault(claim.group, []).append(claim)
+    return out
+
+
+def test_the_ledger_covers_privacy_sponsor_and_security():
+    groups = ledger_groups(ROOT)
+    for group in ("/privacy", "/sponsor", "/security"):
+        assert groups.get(group), f"no claims for {group}"
+        assert all(c.checked for c in groups[group]), [c.text for c in groups[group] if not c.checked]
+    # Every /privacy row of the evidence file is a claim, and every claim has evidence.
+    assert len(groups["/privacy"]) >= 30
+    assert all(c.evidence for c in groups["/security"] + groups["/sponsor"])
+
+
+def test_a_security_limit_that_disagrees_with_the_engine_fails(tmp_path, capsys):
+    tree = real_tree(tmp_path)
+    edit(tree, "web/app/security/page.tsx", '"Files in an archive", "500"', '"Files in an archive", "501"')
+    assert cc.main(["--root", str(tree), "--write"]) == 1
+    assert "Core default is 500, the page says 501" in capsys.readouterr().err
+
+
+def test_a_hosted_security_limit_that_cloud_run_does_not_set_fails(tmp_path, capsys):
+    tree = real_tree(tmp_path)
+    edit(tree, "deploy/cloudrun.sh", "PAPYRUS_MAX_SECONDS=40", "PAPYRUS_MAX_SECONDS=45")
+    assert cc.main(["--root", str(tree), "--write"]) == 1
+    assert "deploy/cloudrun.sh sets PAPYRUS_MAX_SECONDS=45" in capsys.readouterr().err
+
+
+def test_a_limit_missing_from_the_security_table_fails(tmp_path, capsys):
+    tree = real_tree(tmp_path)
+    page = tree / "web/app/security/page.tsx"
+    page.write_text(
+        "\n".join(line for line in page.read_text().splitlines() if "PAPYRUS_MAX_ASSETS" not in line) + "\n"
+    )
+    assert cc.main(["--root", str(tree), "--write"]) == 1
+    assert "PAPYRUS_MAX_ASSETS" in capsys.readouterr().err
+
+
+def test_a_sponsor_promise_the_code_does_not_keep_fails(tmp_path, capsys):
+    tree = real_tree(tmp_path)
+    edit(tree, "web/components/Sponsors.tsx", 'rel="sponsored noopener"', 'rel="noopener"')
+    assert cc.main(["--root", str(tree), "--write"]) == 1
+    assert 'rel="sponsored"' in capsys.readouterr().err
+
+
+def test_a_sponsor_in_the_engine_fails(tmp_path, capsys):
+    tree = real_tree(tmp_path)
+    (tree / "src/papyrus/ads.py").write_text("SPONSOR = 'x'\n")
+    assert cc.main(["--root", str(tree), "--write"]) == 1
+    assert "mentions 'sponsor'" in capsys.readouterr().err
+
+
+def test_a_privacy_figure_that_drifts_from_its_source_fails(tmp_path, capsys):
+    tree = real_tree(tmp_path)
+    edit(tree, "web/lib/privacy.ts", "stops working within 60 seconds", "stops working within 600 seconds")
+    assert cc.main(["--root", str(tree), "--write"]) == 1
+    assert "'600 seconds' disagrees" in capsys.readouterr().err
+
+
+def test_a_privacy_evidence_cite_that_no_longer_resolves_fails_the_claim(tmp_path, capsys):
+    tree = real_tree(tmp_path)
+    edit(tree, "docs/privacy-evidence.md", "web/lib/share.ts:4", "web/lib/share.ts:9999")
+    assert cc.main(["--root", str(tree), "--write"]) == 1
+    assert "outside the file" in capsys.readouterr().err

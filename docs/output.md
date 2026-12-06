@@ -1,8 +1,9 @@
 # Output package
 
 What Papyrus Core writes when you ask for files rather than Markdown on
-stdout: the CLI's `-o out/` folder and the HTTP server's bundle ZIP. Both
-name their files by the same stem rules (see [Stems](#stems)), with one
+stdout: the CLI's `-o out/` folder and the HTTP server's bundle ZIP.
+
+Both name their files by the same stem rules (see [Stems](#stems)), with one
 difference: the HTTP server first makes the uploaded file name safe, so
 spaces and any character outside `A-Z a-z 0-9 . _ -` become `_`
 (`Annual Report.pdf` gives `Annual_Report.md`), while the CLI keeps the
@@ -55,3 +56,9 @@ draft. .pdf     ->  draft               (trailing dots and spaces dropped)
 ```
 
 An empty stem becomes `document`.
+
+## Read next
+
+- [The Papyrus Document IR](IR.md) — what `report.json` holds.
+- [CLI reference](cli.md) — the flags that decide what goes in the folder.
+- [HTTP API](http-api.md) — `response_format=bundle` and `include=`.

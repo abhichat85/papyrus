@@ -36,6 +36,24 @@ test.describe("home", () => {
     await expect(hero.getByRole("link", { name: "Explore on GitHub" })).toHaveAttribute("href", GITHUB);
   });
 
+  test("the head links the favicon, the SVG icon and the Apple touch icon, and each one serves", async ({ page, request }) => {
+    await page.goto("/");
+    const icons: [string, string][] = [
+      ['link[rel="icon"][type="image/x-icon"]', "image/x-icon"],
+      ['link[rel="icon"][type="image/svg+xml"]', "image/svg+xml"],
+      ['link[rel="apple-touch-icon"]', "image/png"],
+    ];
+    for (const [selector, type] of icons) {
+      const href = await page.locator(selector).first().getAttribute("href");
+      expect(href, selector).toBeTruthy();
+      const response = await request.get(href!);
+      expect(response.status(), href!).toBe(200);
+      expect(response.headers()["content-type"]).toContain(type);
+    }
+    // The link trick must not swallow the icons.
+    expect((await request.get("/favicon.ico")).status()).toBe(200);
+  });
+
   test("every claim on the page is a link to its evidence", async ({ page }) => {
     await page.goto("/");
     const claims = page.locator("[data-claim]");

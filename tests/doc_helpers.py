@@ -6,8 +6,16 @@ import re
 
 
 def fenced(text: str, lang: str) -> list[str]:
-    """The bodies of every ```lang fence."""
-    return re.findall(rf"^```{lang}\n(.*?)^```", text, flags=re.S | re.M)
+    """The bodies of every ```lang fence, dedented.
+
+    A fence may be indented, inside a list item (the docs' numbered steps), so
+    a command in a step is checked like any other.
+    """
+    bodies = []
+    for indent, body in re.findall(rf"^([ \t]*)```{lang}\n(.*?)^\1```", text, flags=re.S | re.M):
+        lines = body.splitlines(keepends=True)
+        bodies.append("".join(ln[len(indent) :] if ln.startswith(indent) else ln for ln in lines))
+    return bodies
 
 
 def bash_block_commands(text: str) -> list[str]:

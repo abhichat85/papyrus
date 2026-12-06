@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { RootProvider } from "fumadocs-ui/provider/next";
 import { DocsAnalytics } from "@/lib/docs-analytics";
 import { source } from "@/lib/source";
 import { SITE_URL } from "@/lib/site";
 import "./global.css";
 
 // The web site's two faces, self-hosted (app/fonts, OFL-1.1): Archivo for
-// every word a person reads, JetBrains Mono for code.
+// every word a person reads, JetBrains Mono for code, data and labels.
 const sans = localFont({
   src: "./fonts/archivo-latin-wdth-normal.woff2",
   weight: "100 900",
@@ -34,9 +33,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" data-theme="light" className={`${sans.variable} ${mono.variable}`}>
       <body>
-        {/* Light only (DESIGN.md): next-themes is off, so no dark class and no toggle. */}
-        <RootProvider theme={{ enabled: false }}>{children}</RootProvider>
-        <DocsAnalytics pages={source.getPages().map((page) => page.url)} />
+        {/* Light only (DESIGN.md): no dark class and no toggle. */}
+        {children}
+        <DocsAnalytics pages={["/", ...source.getPages().map((page) => page.url)]} />
       </body>
     </html>
   );

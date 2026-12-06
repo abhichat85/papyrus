@@ -1,7 +1,9 @@
 import { defineConfig, defineDocs } from "fumadocs-mdx/config";
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
 import { DOCS_DIR_RELATIVE, listContentFiles } from "./lib/content";
+import { rehypeToc } from "fumadocs-core/mdx-plugins";
 import { remarkDocsPage } from "./lib/remark";
+import { rehypeDocsPage } from "./lib/rehype";
 import { papyrusCodeTheme } from "./lib/code-theme";
 
 /**
@@ -27,7 +29,15 @@ export const docs = defineDocs({
 export default defineConfig({
   mdxOptions: {
     remarkPlugins: (plugins) => [remarkDocsPage, ...plugins],
-    // One light theme in the site's materials (lib/code-theme.ts); no dark variant.
-    rehypeCodeOptions: { themes: { light: papyrusCodeTheme } },
+    // The Markdown conventions become the site's components (lib/rehype.ts).
+    // They run before the table of contents is read, so the TOC sees the
+    // renamed "What to read next" heading.
+    rehypePlugins: (plugins) => {
+      const at = plugins.indexOf(rehypeToc);
+      return at === -1 ? [...plugins, rehypeDocsPage] : [...plugins.slice(0, at), rehypeDocsPage, ...plugins.slice(at)];
+    },
+    // One light theme in the site's materials (lib/code-theme.ts); no dark
+    // variant. The language class feeds the code block's label; no icons.
+    rehypeCodeOptions: { themes: { light: papyrusCodeTheme }, addLanguageClass: true, icon: false },
   },
 });

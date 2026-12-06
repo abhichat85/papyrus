@@ -60,3 +60,9 @@ To test the development version, install from source with
   `--stored-values` for the underlying number (`0.05`).
 - To convert through a server instead, start `papyrus serve` and use the
   [HTTP API](../http-api.md).
+
+## Read next
+
+- [CLI reference](../cli.md) — every flag `papyrus convert` takes.
+- [Output package](../output.md) — what lands in `out/`, and how files are named.
+- [Configuration](../configuration.md) — limits to raise for big documents in a pipeline.
