@@ -51,9 +51,26 @@ def test_health_alias_for_cloud_run(client):
 
 def test_formats_lists_every_parser(client):
     body = client.get("/v1/formats").json()
-    assert body["count"] > 15
+    assert body["count"] > 15 and body["count"] == len(body["formats"])
     assert "pdf" in body["formats"] and "docx" in body["formats"]
     assert body["max_file_bytes"] > 0
+    # Formats Papyrus refuses, and the registry's catch-alls, are not "supported".
+    assert not {"binary", "unknown", "ole2", "audio", "video"} & set(body["formats"])
+
+
+def test_formats_presents_the_1_0_matrix(client):
+    from papyrus.formats import support_matrix
+
+    body = client.get("/v1/formats").json()
+    families = body["families"]
+    assert [f["family"] for f in families] == [e["family"] for e in support_matrix()]
+    pdf = families[0]
+    assert pdf["status"] == "supported" and pdf["status_label"] == "Supported"
+    assert pdf["extensions"] == [".pdf"] and pdf["formats"] == ["pdf"]
+    assert "fixtures" not in pdf
+    av = next(f for f in families if f["family"] == "Audio and video")
+    assert av["status"] == "not_supported" and ".mp3" in av["extensions"]
+    assert set(body["statuses"]) == {"supported", "local_only", "detected_only", "not_supported"}
 
 
 def test_openapi_schema_is_served(client):

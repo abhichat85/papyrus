@@ -45,6 +45,7 @@ from papyrus.config import ConvertOptions, Limits
 from papyrus.converter import ConversionResult, Converter
 from papyrus.detect import detect
 from papyrus.errors import PapyrusError, UnsupportedFormatError
+from papyrus.formats import listing
 from papyrus.naming import bundle_stem
 from papyrus.pages import billable_pages, count_pages, estimate_pages
 from papyrus.registry import default_registry
@@ -340,7 +341,7 @@ async def index() -> dict[str, Any]:
             "GET /v1/formats": "Every supported format",
             "GET /health": "Liveness (also /v1/health, and /healthz except on Cloud Run)",
         },
-        "formats": len(_registry.supported_formats()),
+        "formats": len(listing(_registry.supported_formats())["formats"]),
         "example": "curl -F file=@report.pdf http://localhost:8787/v1/convert",
     }
 
@@ -356,7 +357,8 @@ async def healthz() -> dict[str, str]:
 
 @app.get("/v1/formats", response_model=FormatsResponse, tags=["meta"])
 async def formats(request: Request) -> FormatsResponse:
-    supported = _registry.supported_formats()
+    matrix = listing(_registry.supported_formats())
+    supported = matrix["formats"]
     max_file_bytes = _limits.max_file_bytes
     if _hosted(request):
         # Papyrus Dev: the plan's file size, not the engine's. The gate only
@@ -369,6 +371,8 @@ async def formats(request: Request) -> FormatsResponse:
         formats=supported,
         max_file_bytes=max_file_bytes,
         version=__version__,
+        families=matrix["families"],
+        statuses=matrix["statuses"],
     )
 
 

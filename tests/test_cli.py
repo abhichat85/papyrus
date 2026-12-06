@@ -11,10 +11,16 @@ from papyrus.cli import app
 runner = CliRunner()
 
 
-def test_formats_lists_parsers():
+def test_formats_lists_the_1_0_matrix_on_stdout():
     result = runner.invoke(app, ["formats"])
     assert result.exit_code == 0
-    assert "pdf" in result.output and "docx" in result.output
+    out = result.stdout
+    for text in ("PDF (digital)", "Word (DOCX)", ".docx", "Audio and video", "Not in 1.0", "Supported"):
+        assert text in out, text
+    # The internal registry's catch-alls are not formats a user can rely on.
+    for internal in ("binary", "unknown", "ole2", "(unsupported)"):
+        assert internal not in out, internal
+    assert result.stderr == ""
 
 
 def test_version():
@@ -68,6 +74,13 @@ def test_no_frontmatter_flag(fixtures):
     result = runner.invoke(app, ["convert", str(fixtures / "sample.md"), "--no-frontmatter"])
     assert result.exit_code == 0
     assert not result.output.startswith("---")
+
+
+def test_inspect_prints_its_report_on_stdout(fixtures):
+    result = runner.invoke(app, ["inspect", str(fixtures / "sample.docx")])
+    assert result.exit_code == 0
+    assert "docx" in result.stdout and "markdown preview" in result.stdout
+    assert result.stderr == ""
 
 
 def test_inspect_reports_detection_and_structure(fixtures):

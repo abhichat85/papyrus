@@ -13,7 +13,7 @@ extra to install.
 | `convert_document` | Read a file as Markdown. Long documents come back in slices; the footer gives the exact next call. |
 | `convert_to_file` | Write the Markdown to disk, for large files and folders, so it stays out of the context window. |
 | `convert_to_chunks` | Get heading-aware chunks with page numbers, for a retrieval index. |
-| `list_supported_formats` | List every format Papyrus reads. |
+| `list_supported_formats` | List what Papyrus reads, by format family and status, and what it refuses. |
 
 > **Note:** OCR is off by default. A scanned PDF or an image still converts,
 > with a warning (a PDF warns when at least half its pages have no text; an

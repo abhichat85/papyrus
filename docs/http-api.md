@@ -82,6 +82,15 @@ curl http://localhost:8787/v1/formats
 curl http://localhost:8787/health
 ```
 
+`GET /v1/formats` returns `formats` (each format id this engine converts,
+with the parser that reads it) and its `count`, `max_file_bytes`, `version`,
+and the 1.0 support matrix: `families`, one object per row of the
+[formats table](formats.md) (`family`, `status`, `status_label`, `formats`,
+`extensions`, `media_types`, `limits`, `notes`), and `statuses`, what each
+status means. Formats Papyrus recognises only to refuse (legacy Office, audio,
+video) appear in `families`, not in `formats`. `papyrus formats` and the MCP
+tool `list_supported_formats` show the same matrix.
+
 ## Pages
 
 Every `convert` and `chunk` response carries `X-Papyrus-Pages`, the number of

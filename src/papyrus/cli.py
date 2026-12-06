@@ -14,6 +14,7 @@ from typing import Annotated
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table as RichTable
 
 from papyrus import __version__
@@ -21,6 +22,7 @@ from papyrus.config import ConvertOptions, Limits
 from papyrus.converter import ConversionResult, Converter
 from papyrus.detect import detect
 from papyrus.errors import PapyrusError
+from papyrus.formats import listing, plugin_formats
 from papyrus.naming import sanitize_stem
 from papyrus.utils.files import human_bytes
 
@@ -30,6 +32,8 @@ app = typer.Typer(
     no_args_is_help=True,
     add_completion=False,
 )
+# Results (Markdown, `inspect`, `formats`, the version) go to stdout;
+# progress, summaries and errors to stderr.
 console = Console(stderr=True)
 out = Console()
 
@@ -192,8 +196,8 @@ def inspect(
     try:
         result = Converter().convert_bytes(data, path.name)
     except PapyrusError as exc:
-        facts.add_row("conversion", f"[red]{exc}[/red]")
-        console.print(facts)
+        facts.add_row("conversion", f"[red]{escape(str(exc))}[/red]")
+        out.print(facts)
         raise typer.Exit(1) from exc
 
     counts: dict[str, int] = {}
@@ -210,26 +214,30 @@ def inspect(
             facts.add_row(f"meta.{key}", str(value)[:90])
     for warning in result.warnings:
         facts.add_row("[yellow]warning[/yellow]", warning)
-    console.print(facts)
+    out.print(facts)
 
     if show > 0:
-        console.rule("[dim]markdown preview[/dim]")
+        out.rule("[dim]markdown preview[/dim]")
         body = result.markdown.split("---", 2)[-1].strip().splitlines()
         for line in body[:show]:
-            console.print(line, markup=False, highlight=False)
+            out.print(line, markup=False, highlight=False)
         if len(body) > show:
-            console.print(f"[dim]... {len(body) - show} more lines[/dim]")
+            out.print(f"[dim]... {len(body) - show} more lines[/dim]")
 
 
 @app.command()
 def formats() -> None:
-    """List every supported format."""
-    table = RichTable(title="Papyrus supported formats")
-    table.add_column("format", style="bold cyan")
-    table.add_column("handled by")
-    for fmt, label in Converter().supported_formats().items():
-        table.add_row(fmt, label)
-    console.print(table)
+    """List the formats Papyrus reads, and the ones it refuses."""
+    registered = Converter().supported_formats()
+    table = RichTable(title=f"Papyrus {__version__} formats")
+    table.add_column("format", style="bold cyan", no_wrap=True)
+    table.add_column("status", no_wrap=True)
+    table.add_column("extensions")
+    for family in listing(registered)["families"]:
+        table.add_row(escape(family["family"]), family["status_label"], " ".join(family["extensions"]))
+    for fmt, label in plugin_formats(registered).items():
+        table.add_row(escape(label), "Supported (plugin)", escape(fmt))
+    out.print(table)
 
 
 @app.command()

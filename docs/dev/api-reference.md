@@ -150,6 +150,21 @@ Responses: `200`: JSON, `ChunkResponse`. Errors: `400`, `401`, `413`, `415`, `42
 | `formats` | object of string |  |
 | `max_file_bytes` | integer |  |
 | `version` | string |  |
+| `families` | array of `FormatFamily` |  |
+| `statuses` | object of string |  |
+
+### `FormatFamily`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `family` | string |  |
+| `status` | string |  |
+| `status_label` | string |  |
+| `formats` | array of string |  |
+| `extensions` | array of string |  |
+| `media_types` | array of string |  |
+| `limits` | string |  |
+| `notes` | string |  |
 
 ### `DetectResponse`
 

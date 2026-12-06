@@ -39,6 +39,7 @@ from papyrus.config import ConvertOptions, Limits
 from papyrus.converter import Converter
 from papyrus.detect import detect
 from papyrus.errors import PapyrusError
+from papyrus.formats import listing, plugin_formats
 from papyrus.utils.files import human_bytes
 
 #: Roughly 5k tokens — a large but not ruinous slice of an agent's window.
@@ -416,13 +417,16 @@ def build_server(converter: Converter | None = None) -> Any:
     # ── formats ──────────────────────────────────────────────────
     @server.tool(
         title="List supported formats",
-        description="Every file format Papyrus can convert, and what it recovers from each.",
+        description="Every file format Papyrus can convert, what it recovers from each, and what it refuses.",
     )
     def list_supported_formats() -> str:
-        """List the formats this server can read."""
-        supported = engine.supported_formats()
-        lines = [f"Papyrus {__version__} — {len(supported)} formats", ""]
-        lines.extend(f"  {fmt:<10} {label}" for fmt, label in supported.items())
+        """List the formats this server can read, and the ones it refuses."""
+        registered = engine.supported_formats()
+        lines = [f"Papyrus {__version__}: what it reads", ""]
+        for family in listing(registered)["families"]:
+            line = f"- {family['family']} [{family['status_label']}]: {', '.join(family['extensions'])}"
+            lines.append(f"{line}. {family['notes']}" if family["notes"] else line)
+        lines.extend(f"- {label} [Supported, plugin]: {fmt}" for fmt, label in plugin_formats(registered).items())
         lines.append("")
         lines.append(f"Maximum file size: {human_bytes(Limits().max_file_bytes)}")
         return "\n".join(lines)

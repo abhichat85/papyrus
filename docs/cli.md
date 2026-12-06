@@ -27,7 +27,7 @@ papyrus [OPTIONS] COMMAND [ARGS]...
 | Command | What it does |
 | --- | --- |
 | `convert` | Convert files to Markdown. |
-| `formats` | List every supported format. |
+| `formats` | List the formats Papyrus reads, and the ones it refuses. |
 | `inspect` | Identify a file and report what conversion would produce. |
 | `serve` | Run the HTTP API. |
 | `version` | Print the version. |
@@ -62,7 +62,7 @@ papyrus convert [OPTIONS] PATHS...
 
 ## papyrus formats
 
-List every supported format.
+List the formats Papyrus reads, and the ones it refuses.
 
 ```text
 papyrus formats [OPTIONS]

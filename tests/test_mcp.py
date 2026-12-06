@@ -108,10 +108,13 @@ def test_server_advertises_its_tools(session):
     } <= set(names)
 
 
-def test_list_formats_reports_the_whole_registry(session):
+def test_list_formats_reports_the_1_0_matrix(session):
     output = session.call("list_supported_formats")
-    assert "pdf" in output and "docx" in output and "xlsx" in output
-    assert "formats" in output
+    for text in ("PDF (digital)", ".pdf", ".docx", ".xlsx", "Supported", "Audio and video", "Not in 1.0"):
+        assert text in output, text
+    for internal in ("binary", "unknown", "ole2"):
+        assert internal not in output, internal
+    assert "Maximum file size" in output
 
 
 def test_inspect_reports_cost_before_spending_it(session):

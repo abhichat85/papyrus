@@ -80,11 +80,30 @@ class InspectResponse(DetectResponse):
     )
 
 
+class FormatFamily(BaseModel):
+    """One row of the 1.0 format matrix (src/papyrus/formats.json)."""
+
+    family: str
+    status: str
+    status_label: str
+    formats: list[str]
+    extensions: list[str]
+    media_types: list[str]
+    limits: str
+    notes: str
+
+
 class FormatsResponse(BaseModel):
+    # The format ids this engine converts, with the parser that reads each.
+    # Formats it recognises only to refuse (legacy Office, audio, video) are
+    # in `families`, not here.
     count: int
     formats: dict[str, str]
     max_file_bytes: int
     version: str
+    # Added in 1.0: the support matrix, as `papyrus formats` shows it.
+    families: list[FormatFamily] = []
+    statuses: dict[str, str] = {}
 
 
 # Every `code` an error response may carry (spec E6; docs/errors.md).
