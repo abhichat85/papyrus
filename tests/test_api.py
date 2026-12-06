@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import io
 import json
-import re
 import zipfile
 
 import pytest
@@ -52,9 +51,64 @@ def test_health_alias_for_cloud_run(client):
 
 def test_formats_lists_every_parser(client):
     body = client.get("/v1/formats").json()
-    assert body["count"] > 15
+    assert body["count"] > 15 and body["count"] == len(body["formats"])
     assert "pdf" in body["formats"] and "docx" in body["formats"]
     assert body["max_file_bytes"] > 0
+    # Formats Papyrus refuses, and the registry's catch-alls, are not "supported".
+    assert not {"binary", "unknown", "ole2", "audio", "video"} & set(body["formats"])
+
+
+def test_formats_presents_the_1_0_matrix(client):
+    from papyrus.formats import support_matrix
+
+    body = client.get("/v1/formats").json()
+    families = body["families"]
+    assert [f["family"] for f in families] == [e["family"] for e in support_matrix()]
+    pdf = families[0]
+    assert pdf["status"] == "supported" and pdf["status_label"] == "Supported"
+    assert pdf["extensions"] == [".pdf"] and pdf["formats"] == ["pdf"]
+    assert "fixtures" not in pdf
+    av = next(f for f in families if f["family"] == "Audio and video")
+    assert av["status"] == "not_supported" and ".mp3" in av["extensions"]
+    assert set(body["statuses"]) == {"supported", "local_only", "detected_only", "not_supported"}
+
+
+def test_docs_are_served_without_an_engine_key(client, monkeypatch):
+    monkeypatch.delenv("PAPYRUS_API_KEY", raising=False)
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert client.get(path).status_code == 200, path
+    assert client.get("/").json()["docs"] == "/docs"
+
+
+def test_docs_pin_their_cdn_assets(client, monkeypatch):
+    import re as _re
+
+    monkeypatch.delenv("PAPYRUS_API_KEY", raising=False)
+    for path in ("/docs", "/redoc"):
+        html = client.get(path).text
+        urls = _re.findall(r"https://cdn\.jsdelivr\.net/npm/[^\"']+", html)
+        assert urls, path
+        for url in urls:
+            # An exact version (name@x.y.z), never a floating major like @5.
+            assert _re.search(r"@\d+\.\d+\.\d+/", url), url
+
+
+def test_docs_are_hidden_on_a_keyed_engine(client, monkeypatch):
+    """The private engine behind the site does not publish its schema."""
+    monkeypatch.setenv("PAPYRUS_API_KEY", "s3cret")
+    monkeypatch.delenv("PAPYRUS_HOSTED", raising=False)
+    for path in ("/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"):
+        r = client.get(path)
+        assert r.status_code == 404, path
+        assert r.json()["code"] == "not_found"
+    assert client.get("/").json()["docs"] is None
+
+
+def test_docs_stay_on_for_papyrus_dev(client, monkeypatch):
+    monkeypatch.setenv("PAPYRUS_API_KEY", "s3cret")
+    monkeypatch.setenv("PAPYRUS_HOSTED", "1")
+    assert client.get("/docs").status_code == 200
+    assert client.get("/openapi.json").status_code == 200
 
 
 def test_openapi_schema_is_served(client):
@@ -325,6 +379,14 @@ def test_unsupported_format_is_a_415(client):
     assert response.json()["code"] == "unsupported_format"
 
 
+def test_audio_is_a_415_not_mojibake(client):
+    mp3 = b"ID3\x04\x00\x00\x00\x00\x00\x00" + bytes(512)
+    response = client.post("/v1/convert", files={"file": ("song.mp3", mp3, "audio/mpeg")})
+    assert response.status_code == 415
+    assert response.json()["code"] == "unsupported_format"
+    assert "Audio and video" in response.json()["error"]
+
+
 def test_corrupt_document_is_a_422_not_a_500(client, fixtures):
     data = (fixtures / "sample.docx").read_bytes()[:400]
     response = client.post("/v1/convert", files={"file": ("broken.docx", data, "x")})
@@ -424,13 +486,28 @@ def test_ir_and_manifest_leave_markdown_responses_alone(client, fixtures):
     )
     assert extra.status_code == 200
 
-    # Each request stamps its own `converted_at`; two requests can straddle
-    # a second boundary, so compare everything except that line.
-    def without_timestamp(text: str) -> str:
-        return re.sub(r"(?m)^converted_at: .*$", "converted_at: <t>", text)
+    # The Markdown carries no timestamp, so the two responses are identical.
+    assert "converted_at" not in plain.text
+    assert extra.text == plain.text
 
-    assert "converted_at: " in plain.text
-    assert without_timestamp(extra.text) == without_timestamp(plain.text)
+
+def test_bundles_of_the_same_bytes_are_identical_apart_from_the_manifest(client, fixtures):
+    def entries() -> dict[str, bytes]:
+        r = client.post(
+            "/v1/convert",
+            files=_upload(fixtures, "sample.docx"),
+            data={"response_format": "bundle", "chunk": "true"},
+        )
+        assert r.status_code == 200
+        with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+            return {name: z.read(name) for name in z.namelist()}
+
+    first, second = entries(), entries()
+    assert first.keys() == second.keys()
+    # manifest.json records when and how long; everything else is the conversion.
+    for name in first.keys() - {"manifest.json"}:
+        assert first[name] == second[name], name
+    assert "converted_at" in json.loads(first["manifest.json"])
 
 
 def test_pages_header_on_convert_and_chunk(client, fixtures):

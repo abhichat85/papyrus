@@ -38,3 +38,6 @@ def test_sdist_leaks_no_working_files(tmp_path):
         or n.split("/", 1)[-1].startswith(("web/", "docs/superpowers/"))
     ]
     assert not leaked, leaked[:10]
+    # The tests need fixtures the sdist does not carry, so they are not shipped either.
+    assert not any(n.split("/", 1)[-1].startswith("tests/") for n in names)
+    assert any(n.endswith("/src/papyrus/formats.json") for n in names)

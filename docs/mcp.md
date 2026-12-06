@@ -13,7 +13,7 @@ extra to install.
 | `convert_document` | Read a file as Markdown. Long documents come back in slices; the footer gives the exact next call. |
 | `convert_to_file` | Write the Markdown to disk, for large files and folders, so it stays out of the context window. |
 | `convert_to_chunks` | Get heading-aware chunks with page numbers, for a retrieval index. |
-| `list_supported_formats` | List every format Papyrus reads. |
+| `list_supported_formats` | List what Papyrus reads, by format family and status, and what it refuses. |
 
 > **Note:** OCR is off by default. A scanned PDF or an image still converts,
 > with a warning (a PDF warns when at least half its pages have no text; an
@@ -34,6 +34,21 @@ claude mcp add papyrus -- uvx --from "papyrus-engine[ocr] @ git+https://github.c
 Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp`. In a JSON host config, use
 `"papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus"` as the
 `--from` value. Without OCR, the default line above stays the shortest way in.
+
+## Errors and slices
+
+A call that does nothing useful returns a tool error (`isError: true`), so
+the host and the agent can tell it from a result: a path that is not a file,
+a file Papyrus cannot convert (legacy Office, audio, video, a corrupt or
+password-protected file), and a path refused by `PAPYRUS_MCP_ROOT`. A
+`convert_to_file` batch where some files fail still succeeds and lists the
+failures; it is an error only when nothing was converted.
+`inspect_document` answers `"convertible": false`, with the reason, for a
+file it can identify but not convert.
+
+`convert_document` and `convert_to_chunks` return at most `max_chars`
+characters (default 20,000; a smaller value than 1,000 is raised to 1,000).
+An `offset` past the end returns a note with the document's length.
 
 ## What the server can touch
 

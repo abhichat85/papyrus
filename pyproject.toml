@@ -8,7 +8,7 @@ license = { text = "Apache-2.0" }
 authors = [{ name = "Einstein Labs" }]
 keywords = ["markdown", "document", "ingestion", "rag", "llm", "pdf", "docx", "pptx", "xlsx", "mcp"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
@@ -32,7 +32,9 @@ dependencies = [
     "chardet>=5.2.0",
     "pyyaml>=6.0",
     # ── CLI ────────────────────────────────────────────────────
-    "typer>=0.15.0",
+    # Below 0.28: from 0.28 Typer's help prints type names (<bool>, <str>)
+    # beside every option, including its own --help.
+    "typer>=0.15.0,<0.28",
     "rich>=13.9.0",
     # ── MCP server ─────────────────────────────────────────────
     # Core, not an extra: `uvx --from papyrus-engine papyrus-mcp` has to
@@ -82,16 +84,15 @@ packages = ["src/papyrus"]
 # An allow-list, not the default "everything git does not ignore": the
 # sdist must not carry the website, agent scratch dirs or design docs.
 [tool.hatch.build.targets.sdist]
+# Tests are left out: they need the generated fixtures, which are not shipped.
 include = [
     "/src",
-    "/tests",
     "/README.md",
     "/LICENSE",
     "/NOTICE",
     "/CHANGELOG.md",
     "/pyproject.toml",
 ]
-exclude = ["/tests/fixtures/sample.*", "/tests/fixtures/hard", "/tests/fixtures/refused", "/tests/fixtures/generated"]
 
 [tool.ruff]
 line-length = 110

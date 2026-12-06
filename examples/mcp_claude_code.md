@@ -30,7 +30,7 @@ output files are only replaced when a call passes `overwrite=true`. See
 | `convert_document` | Read a file as Markdown (with offset and length for long ones). |
 | `convert_to_file` | Write the Markdown package to disk, for large files or batches. |
 | `convert_to_chunks` | Get heading-aware chunks with page numbers, for a retrieval index. |
-| `list_supported_formats` | List every format Papyrus reads. |
+| `list_supported_formats` | List what Papyrus reads, by format family and status, and what it refuses. |
 
 ## Check it
 

@@ -28,6 +28,14 @@ class ParseError(PapyrusError):
     http_status = 422
 
 
+class NotAFileError(ParseError, FileNotFoundError):
+    """The path given to `convert` is missing or is not a regular file.
+
+    Both a `ParseError` (so `except PapyrusError` still catches it) and a
+    `FileNotFoundError` (what Python callers expect for a missing path).
+    """
+
+
 class FileTooLargeError(PapyrusError):
     """Input exceeded the configured byte ceiling."""
 

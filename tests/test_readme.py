@@ -100,3 +100,19 @@ def test_wording():
     assert "no ai" not in README.lower()
     assert "nothing is stored" not in README.lower()
     assert "vercel.json" not in README and "api/index.py" not in README
+
+
+def test_readme_links_are_absolute_for_pypi():
+    """The README is PyPI's long description, where a relative link 404s."""
+    targets = re.findall(r"\]\(([^)\s]+)\)", README) + re.findall(r'(?:src|href)="([^"]+)"', README)
+    relative = [t for t in targets if not t.startswith(("https://", "http://", "#", "mailto:"))]
+    assert not relative, relative
+    for url in targets:
+        if url.startswith("https://github.com/abhichat85/papyrus/"):
+            prefix = r"^https://github\.com/abhichat85/papyrus/(?:blob|tree)/main/"
+            path = re.sub(prefix, "", url).split("#")[0]
+            assert (ROOT / path).exists(), url
+
+
+def test_readme_has_no_diagram_pypi_cannot_render():
+    assert "```mermaid" not in README

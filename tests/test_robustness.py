@@ -78,17 +78,64 @@ def test_null_bytes_do_not_reach_the_output(convert_bytes):
     assert "\x00" not in result.markdown
 
 
-def test_binary_with_no_parser_recovers_printable_runs(convert_bytes):
+def test_binary_with_no_parser_is_refused_not_dumped(convert_bytes):
+    """A binary blob no parser claims is refused: stray characters are not a conversion."""
     data = b"\x00\x01" * 50 + b"READABLE STRING HERE" + b"\x02\x03" * 50
-    result = convert_bytes(data, "mystery.dat")
-    assert "READABLE STRING HERE" in result.markdown
-    assert result.warnings
+    with pytest.raises(UnsupportedFormatError, match=r"mystery\.dat.*not a format Papyrus reads"):
+        convert_bytes(data, "mystery.dat")
 
 
-def test_legacy_office_fails_with_a_next_step(convert_bytes):
+@pytest.mark.parametrize(
+    ("name", "data"),
+    [
+        ("song.mp3", b"ID3\x04\x00\x00\x00\x00\x00\x00" + bytes(256)),
+        ("talk.wav", b"RIFF\x24\x00\x00\x00WAVEfmt " + bytes(256)),
+        ("clip.mp4", b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00" + bytes(256)),
+        ("renamed.txt", b"\x1a\x45\xdf\xa3\x9f\x42\x86\x81\x01\x42\x82\x84webm" + bytes(256)),
+        ("named-only.mov", b"not really a movie"),
+    ],
+)
+def test_audio_and_video_are_refused_as_unsupported(convert_bytes, name, data):
+    with pytest.raises(UnsupportedFormatError, match=r"Audio and video are not supported in Papyrus 1\.0"):
+        convert_bytes(data, name)
+
+
+@pytest.mark.parametrize(
+    ("name", "target"),
+    [("ancient.doc", "docx"), ("ledger.xls", "xlsx"), ("deck.ppt", "pptx"), ("mystery.bin", "docx")],
+)
+def test_legacy_office_fails_with_the_right_next_step(convert_bytes, name, target):
     ole2 = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 512
-    with pytest.raises(UnsupportedFormatError, match="convert-to docx"):
-        convert_bytes(ole2, "ancient.doc")
+    with pytest.raises(UnsupportedFormatError, match=f"--convert-to {target} "):
+        convert_bytes(ole2, name)
+
+
+# ── the Python API checks what it is given ───────────────────────────
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"images": "sideways"},
+        {"table_format": "markdown"},
+        {"spreadsheet_values": "raw"},
+        {"chunk_size": 0},
+        {"chunk_overlap": -1},
+    ],
+)
+def test_options_refuse_values_they_do_not_know(bad):
+    with pytest.raises(ValueError, match=next(iter(bad))):
+        ConvertOptions(**bad)
+
+
+def test_a_missing_file_is_file_not_found_and_still_a_papyrus_error(tmp_path):
+    from papyrus import convert
+    from papyrus.errors import PapyrusError
+
+    with pytest.raises(FileNotFoundError, match="Not a file"):
+        convert(tmp_path / "missing.pdf")
+    with pytest.raises(PapyrusError):
+        convert(tmp_path)  # a directory is not a file either
 
 
 # ── resource guards ──────────────────────────────────────────────────

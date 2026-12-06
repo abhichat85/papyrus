@@ -68,6 +68,12 @@ except PapyrusError as exc:
 A legacy `.doc`, `.xls` or `.ppt` raises an error that says to save it as
 `.docx`, `.xlsx` or `.pptx` first. See [Formats](formats.md).
 
+A path that is missing or is not a file raises `NotAFileError`, which is
+both a `PapyrusError` and a `FileNotFoundError`, so either `except` catches
+it. An option value `ConvertOptions` does not know (`images="sideways"`,
+`table_format="markdown"`, a `chunk_size` of 0) raises `ValueError` when
+the options are built.
+
 ## Options
 
 `ConvertOptions` takes the same choices as the CLI flags: `frontmatter`,

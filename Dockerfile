@@ -46,4 +46,4 @@ EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
   CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8787\")}/healthz')"
 
-CMD exec uvicorn papyrus.api.main:app --host 0.0.0.0 --port "$PORT" --workers "$WEB_CONCURRENCY"
+CMD exec uvicorn papyrus.api.main:app --host 0.0.0.0 --port "$PORT" --workers "$WEB_CONCURRENCY" --no-access-log

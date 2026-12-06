@@ -102,9 +102,11 @@ Everything structural is inferred, in descending order of trust:
 
 Tables are located geometrically first and their regions excluded from the
 text pass, so cells never also appear as loose paragraphs. Lines that
-repeat near the top or bottom of most pages are detected as running
-headers and dropped — page furniture repeated once per page is the single
-largest source of noise when a model reads a converted PDF. What was
+repeat in the top or bottom tenth of most pages (page numbers aside, in a
+font no bigger than body text) are detected as running headers and
+dropped — page furniture repeated once per page is the single largest
+source of noise when a model reads a converted PDF. A page's own heading
+is never furniture, and no page is emptied by the removal. What was
 removed is recorded in the frontmatter, so the removal is auditable.
 
 ## Rendering

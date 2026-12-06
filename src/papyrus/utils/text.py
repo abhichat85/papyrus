@@ -131,6 +131,8 @@ def _escape_line(line: str) -> str:
         if match:
             indent, marker = match.group(1), match.group(2)
             rest = line[len(indent) + len(marker) :]
+            if marker.isdigit():  # `2.` is escaped as `2\.`: a backslash before a digit is literal
+                return f"{indent}{marker}\\{rest}"
             return f"{indent}\\{marker}{rest}"
     return line
 

@@ -16,7 +16,6 @@ benign HTML and removes active content. See docs/output.md.
 from __future__ import annotations
 
 import textwrap
-from datetime import UTC, datetime
 from typing import Any
 
 from papyrus.config import ConvertOptions
@@ -30,22 +29,17 @@ from papyrus.utils.text import escape_block_start, escape_cell
 _NOT_IN_FRONTMATTER = frozenset({"member_counts"})
 
 
-def utc_now() -> str:
-    """The current UTC time, ISO-8601 to the second: the `converted_at` format."""
-    return datetime.now(UTC).replace(microsecond=0).isoformat()
-
-
 class MarkdownRenderer:
     def __init__(self, options: ConvertOptions | None = None) -> None:
         self.options = options or ConvertOptions()
 
     # ── entry point ──────────────────────────────────────────────
-    def render(self, doc: Document, converted_at: str | None = None) -> str:
-        """Render `doc`. `converted_at` (ISO-8601) goes in the frontmatter;
-        without it, the current UTC time to the second is used."""
+    def render(self, doc: Document) -> str:
+        """Render `doc`. The output depends on the document and the options
+        only: no clock, so the same input renders to the same bytes."""
         parts: list[str] = []
         if self.options.frontmatter:
-            parts.append(self.frontmatter(doc, converted_at))
+            parts.append(self.frontmatter(doc))
         # `passthrough` sources (Markdown in, Markdown out) already carry
         # their own heading structure — adding a title would duplicate it.
         # So does a document whose first heading already says the title,
@@ -70,7 +64,7 @@ class MarkdownRenderer:
         return body + "\n" if body else ""
 
     # ── frontmatter ──────────────────────────────────────────────
-    def frontmatter(self, doc: Document, converted_at: str | None = None) -> str:
+    def frontmatter(self, doc: Document) -> str:
         import yaml
 
         data: dict[str, Any] = {
@@ -82,7 +76,6 @@ class MarkdownRenderer:
                 "bytes": doc.source.size_bytes,
                 "sha256": doc.source.sha256,
             },
-            "converted_at": converted_at or utc_now(),
             "converted_by": "papyrus",
             "word_count": doc.word_count,
         }
@@ -121,6 +114,11 @@ class MarkdownRenderer:
         text = str(block.content).strip()
         if not text:
             return ""
+        if block.metadata.get("line_breaks"):
+            # Each newline is a hard break: a backslash at the end of the line.
+            lines = [escape_block_start(escape_text(line.rstrip())) for line in text.split("\n")]
+            *broken, last = lines
+            return "".join(_even_backslashes(line) + "\\\n" for line in broken) + last
         width = self.options.wrap_width
         if width and len(text) > width:
             text = "\n".join(textwrap.wrap(text, width, break_long_words=False, break_on_hyphens=False))
@@ -265,6 +263,13 @@ def _html(text: str) -> str:
 
 
 # ── helpers ──────────────────────────────────────────────────────────
+
+
+def _even_backslashes(line: str) -> str:
+    """A line about to get a hard-break backslash: if it already ends in an
+    odd number of backslashes, double the last so ours is not escaped."""
+    trailing = len(line) - len(line.rstrip("\\"))
+    return line + "\\" if trailing % 2 else line
 
 
 def _title_is_repeated(doc: Document) -> bool:

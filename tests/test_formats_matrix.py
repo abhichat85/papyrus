@@ -57,7 +57,7 @@ def test_extensions_agree_with_detection():
             known |= set(CODE_LANGS)
         for ext in e["extensions"]:
             assert ext.startswith("."), ext
-            # OLE2 is recognised by magic bytes alone; audio/video by nothing.
+            # OLE2 is recognised by magic bytes alone.
             if e["formats"] and all(fmt in FORMATS for fmt in e["formats"]):
                 assert ext in known, f"{e['family']}: {ext} is not detected as {e['formats']}"
 
@@ -89,3 +89,12 @@ def test_hosted_ocr_notes_match_the_engine_warning():
     root = Path(__file__).resolve().parent.parent
     for page in ("README.md", "docs/formats.md"):
         assert (root / page).read_text().count('"run locally with OCR" warning') == 2, page
+
+
+def test_not_supported_families_are_refused_not_dumped():
+    """Audio and video are not in 1.0: each extension is refused with the documented error."""
+    for e in support_matrix():
+        if e["status"] == "not_supported":
+            for ext in e["extensions"]:
+                with pytest.raises(UnsupportedFormatError, match=r"not supported in Papyrus 1\.0"):
+                    Converter().convert_bytes(b"\x00\x01 media payload", f"file{ext}")

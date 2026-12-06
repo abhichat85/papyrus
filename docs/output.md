@@ -20,7 +20,15 @@ papyrus convert report.pdf --chunk --ir -o out/
 | `out/report.md` | always: the Markdown |
 | `out/report.chunks.jsonl` | with `--chunk`: heading-aware chunks, one JSON object per line |
 | `out/report.json` | with `--ir`: the [Document IR](IR.md) |
-| `out/assets/` | when images are extracted (`--images extract`) |
+| `out/assets/` | when the document has images, unless `--images omit` |
+
+`--chunk` and `--ir` write files, so they need `-o`; without it the command
+stops with a usage error (exit code 2) rather than drop them.
+
+If `-o` ends in `.md` and you convert one file, it names the Markdown file
+itself: `papyrus convert report.pdf -o notes/report.md` writes
+`notes/report.md`, with `report.chunks.jsonl`, `report.json` and `assets/`
+beside it when asked for. Several inputs need a directory.
 
 The CLI writes no `manifest.json`. Converting a folder flattens each path
 into its stem (`a/b/c.pdf` becomes `a-b-c`); if two files would share a
@@ -40,8 +48,17 @@ The ZIP is named `<stem>-papyrus.zip` and holds:
 | `<stem>.md` | always: the Markdown |
 | `<stem>.json` | always: the [Document IR](IR.md) |
 | `<stem>.chunks.jsonl` | when chunks were asked for (`chunk=true` or `include=chunks`) |
-| `assets/` | when images are extracted (`images=extract`) |
+| `assets/` | when the document has images, unless `images=omit` |
 | `manifest.json` | always: the conversion summary and the list of files in the ZIP |
+
+## Same file, same output
+
+Converting the same bytes with the same options gives byte-identical
+Markdown, IR and chunks, frontmatter included: the frontmatter records the
+source (file name, format, size, sha256) and the document's own metadata,
+never the time of the run. The only per-run values are in `manifest.json`:
+`converted_at` (ISO-8601 UTC, to the second) and `duration_ms`. In a bundle,
+every file except `manifest.json` is identical from run to run.
 
 ## HTML in the Markdown
 

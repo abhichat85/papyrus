@@ -45,6 +45,7 @@ from papyrus.config import ConvertOptions, Limits
 from papyrus.converter import ConversionResult, Converter
 from papyrus.detect import detect
 from papyrus.errors import PapyrusError, UnsupportedFormatError
+from papyrus.formats import listing
 from papyrus.naming import bundle_stem
 from papyrus.pages import billable_pages, count_pages, estimate_pages
 from papyrus.registry import default_registry
@@ -96,7 +97,11 @@ app = FastAPI(
     title="Papyrus",
     version=__version__,
     summary="Universal document ingestion — any file in, agent-ready Markdown out.",
-    docs_url="/docs",
+    # Served by the routes under "API docs" below, which hide them on a keyed
+    # engine and pin the Swagger UI and ReDoc assets to exact versions.
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
     responses={
         status: {"model": ErrorResponse, "description": text} for status, text in _ERROR_STATUSES.items()
     },
@@ -219,7 +224,8 @@ _REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
 _HTTP_CODES = {
     400: "bad_request",
     401: "unauthorized",
-    404: "bad_request",
+    404: "not_found",
+    405: "method_not_allowed",
     413: "file_too_large",
     429: "rate_limited",
 }
@@ -316,11 +322,62 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     return _error_response(400, "bad_request", "Invalid request.", request, detail=problems)
 
 
+# ── API docs ─────────────────────────────────────────────────────────
+#
+# /docs, /redoc and /openapi.json are for developers: on for `papyrus serve`
+# and for Papyrus Dev, off for an engine configured with PAPYRUS_API_KEY
+# (the private engine behind the site), where they would only advertise it.
+# The CDN assets are pinned to exact versions rather than FastAPI's
+# floating majors (swagger-ui-dist@5, redoc@2).
+
+SWAGGER_JS = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"
+SWAGGER_CSS = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css"
+REDOC_JS = "https://cdn.jsdelivr.net/npm/redoc@2.1.5/bundles/redoc.standalone.js"
+
+
+def _docs_public(request: Request) -> bool:
+    if os.environ.get("PAPYRUS_HOSTED") == "1" or getattr(request.app.state, "hosted", False):
+        return True
+    return not os.environ.get("PAPYRUS_API_KEY", "")
+
+
+def _require_docs(request: Request) -> None:
+    if not _docs_public(request):
+        raise StarletteHTTPException(404, "Not Found")
+
+
+@app.get("/openapi.json", include_in_schema=False)
+async def openapi_json(request: Request) -> JSONResponse:
+    _require_docs(request)
+    return JSONResponse(app.openapi())
+
+
+@app.get("/docs", include_in_schema=False)
+async def swagger_ui(request: Request) -> Response:
+    from fastapi.openapi.docs import get_swagger_ui_html
+
+    _require_docs(request)
+    return get_swagger_ui_html(
+        openapi_url="/openapi.json",
+        title=f"{app.title} - Swagger UI",
+        swagger_js_url=SWAGGER_JS,
+        swagger_css_url=SWAGGER_CSS,
+    )
+
+
+@app.get("/redoc", include_in_schema=False)
+async def redoc(request: Request) -> Response:
+    from fastapi.openapi.docs import get_redoc_html
+
+    _require_docs(request)
+    return get_redoc_html(openapi_url="/openapi.json", title=f"{app.title} - ReDoc", redoc_js_url=REDOC_JS)
+
+
 # ── endpoints ────────────────────────────────────────────────────────
 
 
 @app.get("/", tags=["meta"])
-async def index() -> dict[str, Any]:
+async def index(request: Request) -> dict[str, Any]:
     """What this service is, for anyone who opens the port in a browser.
 
     Without this, hitting the root gives a bare 404 and the service looks
@@ -330,7 +387,7 @@ async def index() -> dict[str, Any]:
         "service": "papyrus",
         "version": __version__,
         "description": "Universal document ingestion — any file in, agent-ready Markdown out.",
-        "docs": "/docs",
+        "docs": "/docs" if _docs_public(request) else None,
         "endpoints": {
             "POST /v1/convert": "Convert one document (json | markdown | bundle)",
             "POST /v1/chunk": "Convert and split into embedding-ready chunks",
@@ -340,7 +397,7 @@ async def index() -> dict[str, Any]:
             "GET /v1/formats": "Every supported format",
             "GET /health": "Liveness (also /v1/health, and /healthz except on Cloud Run)",
         },
-        "formats": len(_registry.supported_formats()),
+        "formats": len(listing(_registry.supported_formats())["formats"]),
         "example": "curl -F file=@report.pdf http://localhost:8787/v1/convert",
     }
 
@@ -356,7 +413,8 @@ async def healthz() -> dict[str, str]:
 
 @app.get("/v1/formats", response_model=FormatsResponse, tags=["meta"])
 async def formats(request: Request) -> FormatsResponse:
-    supported = _registry.supported_formats()
+    matrix = listing(_registry.supported_formats())
+    supported = matrix["formats"]
     max_file_bytes = _limits.max_file_bytes
     if _hosted(request):
         # Papyrus Dev: the plan's file size, not the engine's. The gate only
@@ -369,6 +427,8 @@ async def formats(request: Request) -> FormatsResponse:
         formats=supported,
         max_file_bytes=max_file_bytes,
         version=__version__,
+        families=matrix["families"],
+        statuses=matrix["statuses"],
     )
 
 
@@ -432,7 +492,7 @@ async def convert_endpoint(
     images: Annotated[str, Form(description="extract | reference | placeholder | omit")] = "reference",
     tables: Annotated[str, Form(description="pipe | html | csv")] = "pipe",
     chunk: Annotated[bool, Form()] = False,
-    chunk_size: Annotated[int, Form()] = 1200,
+    chunk_size: Annotated[int, Form(gt=0)] = 1200,
     ocr: Annotated[
         bool,
         Form(description="Papyrus Core only. The hosted service does not run OCR and returns a warning."),
@@ -549,8 +609,8 @@ async def chunk_endpoint(
     request: Request,
     response: Response,
     file: Annotated[UploadFile, File()],
-    chunk_size: Annotated[int, Form()] = 1200,
-    chunk_overlap: Annotated[int, Form()] = 120,
+    chunk_size: Annotated[int, Form(gt=0)] = 1200,
+    chunk_overlap: Annotated[int, Form(ge=0)] = 120,
     frontmatter: Annotated[bool, Form()] = False,
 ) -> ChunkResponse:
     """Convert and split into embedding-ready chunks in one call."""
