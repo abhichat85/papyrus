@@ -61,8 +61,15 @@ fi
 # Cloud Run's default runtime identity must be able to read it, and runs
 # `--source` builds (same as the engine deploy).
 NUMBER="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')"
+# The service runs as its own account with nothing but read access to its
+# secrets (least privilege); the default compute account only builds.
+RUNTIME_SA="${RUNTIME_SA:-papyrus-run@${PROJECT}.iam.gserviceaccount.com}"
+if ! gcloud iam service-accounts describe "$RUNTIME_SA" --project "$PROJECT" >/dev/null 2>&1; then
+  gcloud iam service-accounts create "${RUNTIME_SA%%@*}" --project "$PROJECT" \
+    --display-name "Papyrus Cloud Run runtime" >/dev/null
+fi
 gcloud secrets add-iam-policy-binding "$SECRET" \
-  --member="serviceAccount:${NUMBER}-compute@developer.gserviceaccount.com" \
+  --member="serviceAccount:${RUNTIME_SA}" \
   --role=roles/secretmanager.secretAccessor >/dev/null
 gcloud projects add-iam-policy-binding "$PROJECT" \
   --member="serviceAccount:${NUMBER}-compute@developer.gserviceaccount.com" \
@@ -71,6 +78,7 @@ gcloud projects add-iam-policy-binding "$PROJECT" \
 gcloud run deploy "$SERVICE" \
   --source . \
   --region "$REGION" \
+  --service-account "$RUNTIME_SA" \
   --allow-unauthenticated \
   --cpu 4 --memory 4Gi \
   --concurrency 1 --min-instances 0 --max-instances 10 \
