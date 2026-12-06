@@ -5,7 +5,7 @@ import { SITE_PATHS } from "./site-paths";
  * (PostHog Cloud, US region unless NEXT_PUBLIC_POSTHOG_HOST says otherwise)
  * through the site's own /ingest path, as anonymous events: no cookie, no
  * localStorage, no person profile, and an id that lives only in this page
- * load's memory. With NEXT_PUBLIC_POSTHOG_KEY unset, nothing is sent at all.
+ * load's memory. With NEXT_PUBLIC_POSTHOG_KEY (or PostHog's own name for it, NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN) unset, nothing is sent at all.
  *
  * No event carries a file name, a URL, a domain or any content. Sponsors
  * are the only named values, and they are the site's own advertisers.
@@ -91,7 +91,7 @@ export function captureBody(key: string, event: string, distinctId: string, prop
 /** Sends one event from the browser, reduced to the page's own path. Never throws. */
 function capture(event: string, properties: Properties) {
   try {
-    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY || process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
     if (!key || typeof window === "undefined") return;
     const address = analyticsUrl(window.location.href);
     if (!address) return;
@@ -125,7 +125,7 @@ export function trackPageview() {
  */
 export async function trackServer<N extends EventName>(name: N, properties: EventProperties<N>): Promise<void> {
   try {
-    const key = process.env.POSTHOG_KEY || process.env.NEXT_PUBLIC_POSTHOG_KEY;
+    const key = process.env.POSTHOG_KEY || process.env.NEXT_PUBLIC_POSTHOG_KEY || process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
     if (!key) return;
     const host = posthogHost(process.env.POSTHOG_HOST || process.env.NEXT_PUBLIC_POSTHOG_HOST);
     await fetch(`${host}/i/v0/e/`, {

@@ -56,7 +56,7 @@ export function captureBody(key: string, event: string, distinctId: string, prop
 /** Sends one event for `address`, already reduced to a known page. Never throws. */
 function capture(event: string, properties: Properties, address: string) {
   try {
-    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY || process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
     if (!key) return;
     pageLoadId ??= randomId();
     fetch(CAPTURE_PATH, {
