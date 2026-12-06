@@ -173,6 +173,33 @@ def test_stopped_flag_belongs_to_one_budget_block():
         assert not deadline.stopped()
 
 
+def test_a_nested_budget_reports_only_its_own_stop():
+    from papyrus.utils import deadline
+
+    with deadline.budget(10):
+        with deadline.budget(5):  # member A runs out of time
+            deadline.mark_stopped()
+            assert deadline.stopped()
+        with deadline.budget(5):  # member B, converted afterwards, finishes
+            assert not deadline.stopped()
+        assert deadline.stopped()  # the outer conversion still stopped early
+    assert not deadline.stopped()
+
+
+def test_a_nested_conversion_after_a_stopped_one_is_not_marked_stopped(fixtures, monkeypatch):
+    from papyrus.utils import deadline
+
+    data = (fixtures / "hard" / "two-column.pdf").read_bytes()
+    options = ConvertOptions(limits=Limits(max_seconds=40))
+    monkeypatch.setattr("papyrus.parsers.pdf.expired", lambda: True)
+    with deadline.budget(40):  # an outer conversion converting two files in turn
+        first = Converter().convert_bytes(data, "long.pdf", options)
+        second = Converter().convert_bytes(b"short and complete", "note.txt", options)
+        assert deadline.stopped()
+    assert first.stopped_early is True
+    assert second.stopped_early is False
+
+
 def test_a_stopped_conversion_does_not_leak_into_the_next(convert_bytes, fixtures, monkeypatch):
     data = (fixtures / "hard" / "two-column.pdf").read_bytes()
     options = ConvertOptions(limits=Limits(max_seconds=40))

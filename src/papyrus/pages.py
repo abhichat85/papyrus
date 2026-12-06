@@ -7,6 +7,10 @@ and what a hosted deployment uses to refuse an oversized document before
 spending any compute on it. It never raises: an upload that can't be
 opened simply has no count.
 
+`estimate_pages` is the same count with each document capped at the page
+and slide limits a conversion would stop at, so it predicts the
+`billable_pages` of a conversion under those limits.
+
 `billable_pages` is the usage unit, counted from a finished conversion:
 pages for a PDF, slides for a deck, one page per 500 words (at least one)
 for everything else, and the sum of the members for an archive.
@@ -26,11 +30,13 @@ from papyrus.detect import detect
 if TYPE_CHECKING:
     from papyrus.converter import ConversionResult
 
-__all__ = ["WORDS_PER_PAGE", "billable_pages", "count_pages"]
+__all__ = ["WORDS_PER_PAGE", "billable_pages", "count_pages", "estimate_pages"]
 
 WORDS_PER_PAGE = 500
 
 _SLIDE_PART = re.compile(r"^ppt/slides/slide\d+\.xml$")
+# What detection can call a member that has pages; its full bytes decide.
+_PAGED = ("pdf", "pptx", "zip")
 
 
 def count_pages(data: bytes, filename: str) -> int | None:
@@ -40,23 +46,43 @@ def count_pages(data: bytes, filename: str) -> int | None:
     members, and for anything that can't be opened: corrupt, encrypted,
     or over the archive limits. Never raises.
     """
+    return _total(data, filename, Limits(), capped=False)
+
+
+def estimate_pages(data: bytes, filename: str, limits: Limits) -> int | None:
+    """`count_pages` with each document capped at `limits.max_pdf_pages` or
+    `limits.max_slides`, and the archive guards taken from `limits`: the
+    pages a conversion under `limits` would count. None where `count_pages`
+    is None. Never raises.
+    """
+    return _total(data, filename, limits, capped=True)
+
+
+def _total(data: bytes, filename: str, limits: Limits, capped: bool) -> int | None:
     try:
-        return _count(data, filename, depth=0, limits=Limits())
+        documents = _count(data, filename, depth=0, limits=limits)
     except Exception:
         return None
-
-
-def _count(data: bytes, filename: str, depth: int, limits: Limits) -> int | None:
-    if not data:
+    if not documents:
         return None
+    caps = {"pages": limits.max_pdf_pages, "slides": limits.max_slides}
+    return sum(min(n, caps[kind]) if capped else n for kind, n in documents)
+
+
+def _count(data: bytes, filename: str, depth: int, limits: Limits) -> list[tuple[str, int]]:
+    """One ("pages" | "slides", count) per paged document; empty when none."""
+    if not data:
+        return []
     fmt = detect(filename, data).format
     if fmt == "pdf":
-        return _pdf_pages(data)
+        pages = _pdf_pages(data)
+        return [] if pages is None else [("pages", pages)]
     if fmt == "pptx":
-        return _slides(data)
+        slides = _slides(data)
+        return [] if slides is None else [("slides", slides)]
     if fmt == "zip":
         return _zip_pages(data, depth, limits)
-    return None
+    return []
 
 
 def _pdf_pages(data: bytes) -> int | None:
@@ -82,39 +108,37 @@ def _slides(data: bytes) -> int | None:
         return None
 
 
-def _zip_pages(data: bytes, depth: int, limits: Limits) -> int | None:
-    """Sum the paged members, with the same guards as ArchiveParser."""
+def _zip_pages(data: bytes, depth: int, limits: Limits) -> list[tuple[str, int]]:
+    """The paged members' counts, with the same guards as ArchiveParser."""
     from papyrus.parsers.archive import _wanted  # the parser's own member filter
 
     if depth >= limits.max_recursion_depth:
-        return None
+        return []
     try:
         archive = zipfile.ZipFile(BytesIO(data))
     except Exception:
-        return None
+        return []
     with archive:
         members = [m for m in archive.infolist() if _wanted(m)][: limits.max_archive_members]
         expanded = sum(m.file_size for m in members)
         packed = sum(m.compress_size for m in members) or 1
         if expanded > limits.max_archive_bytes or expanded / packed > limits.max_archive_ratio:
-            return None  # a likely zip bomb: no count, and nothing expanded
+            return []  # a likely zip bomb: no count, and nothing expanded
 
-        total: int | None = None
+        documents: list[tuple[str, int]] = []
         for member in members:
-            if member.file_size > limits.max_file_bytes:
-                continue
             try:
                 with archive.open(member) as stream:
-                    head = stream.read(8)
-                # Only PDFs and zip containers (decks, nested archives) have pages.
-                if not (head.startswith(b"%PDF") or head.startswith(b"PK\x03\x04")):
+                    head = stream.read(16)
+                # Skip what can't have pages without reading it all. The
+                # archive detects members by name as well as by magic, so a
+                # "report.pdf" with junk before %PDF still counts here.
+                if detect(member.filename, head).format not in _PAGED:
                     continue
-                count = _count(archive.read(member), member.filename, depth + 1, limits)
+                documents.extend(_count(archive.read(member), member.filename, depth + 1, limits))
             except Exception:
                 continue
-            if count is not None:
-                total = (total or 0) + count
-        return total
+        return documents
 
 
 def billable_pages(result: ConversionResult) -> int:

@@ -72,7 +72,11 @@ class InspectResponse(DetectResponse):
         default=None, description="Page or slide count; null when not paged or unreadable."
     )
     billable_pages_estimate: int | None = Field(
-        default=None, description="Pages a conversion would be billed for; null when not paged."
+        default=None,
+        description=(
+            "Pages a conversion would be billed for, each document stopped at the page or "
+            "slide limit; null when not paged."
+        ),
     )
 
 

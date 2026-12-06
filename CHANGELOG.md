@@ -143,6 +143,13 @@ follows [Semantic Versioning](https://semver.org/).
 - Long PDFs no longer time out or stall the hosted demo.
 - The package version has one source of truth.
 - CORS is the outermost layer, so error responses carry CORS headers.
+- A ZIP's page count (`/v1/inspect`, and the hosted check before converting) includes a member
+  named `.pdf` with junk before its `%PDF` header, and a member over the file size limit, as the
+  conversion does.
+- `/v1/inspect`'s `billable_pages_estimate` stops each document at the page or slide limit, so
+  it matches `X-Papyrus-Pages` for a document the limit cuts short; `pages` is still the file's own count.
+- A conversion run inside another (`convert_bytes` within an outer time budget) no longer reports
+  `stopped_early` because an earlier one stopped; the outer conversion still does.
 
 ### Removed
 

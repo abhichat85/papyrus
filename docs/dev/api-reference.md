@@ -67,7 +67,9 @@ Responses: `200`: JSON, `DetectResponse`. Errors: `400`, `401`, `413`, `415`, `4
 Identify a file and count its pages, without converting it.
 
 `pages` is null when the format has no pages or the file cannot be read;
-inspecting never fails because of what is inside the upload.
+inspecting never fails because of what is inside the upload. The
+estimate stops each document where this request's page and slide limits
+would stop a conversion, so it can be lower than `pages`.
 
 Form fields (`multipart/form-data`):
 
@@ -177,7 +179,7 @@ Responses: `200`: JSON, `ChunkResponse`. Errors: `400`, `401`, `413`, `415`, `42
 | `supported` | boolean |  |
 | `handled_by` | string or null |  |
 | `pages` | integer or null | Page or slide count; null when not paged or unreadable. |
-| `billable_pages_estimate` | integer or null | Pages a conversion would be billed for; null when not paged. |
+| `billable_pages_estimate` | integer or null | Pages a conversion would be billed for, each document stopped at the page or slide limit; null when not paged. |
 
 ### `CompareResponse`
 
