@@ -26,7 +26,7 @@ printf '%s' "$DATABASE_URL" | gcloud secrets create papyrus-database-url --data-
 
 `deploy/cloudrun-api.sh` (step 5) grants the service's own account,
 `papyrus-run@papyrus-engine.iam.gserviceaccount.com`, read access to this
-secret; nothing else needs it.
+secret (`roles/secretmanager.secretAccessor` on this secret only); nothing else needs it.
 
 `DATABASE_URL` stays exported in this shell for the helpers in steps 3 and 6;
 never echo it, and close the shell when done. To rotate later, `gcloud secrets versions add papyrus-database-url
