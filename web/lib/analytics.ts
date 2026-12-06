@@ -1,10 +1,11 @@
-import { track as vercelTrack } from "@vercel/analytics";
 import { SITE_PATHS } from "./site-paths";
 
 /**
- * The events the site measures, and nothing else. Vercel Web Analytics is
- * cookieless (no banner needed) and stores no personal data; custom events
- * are recorded on Vercel's Pro plan, page views on any plan.
+ * The events the site measures, and nothing else. They go to PostHog
+ * (PostHog Cloud, US region unless NEXT_PUBLIC_POSTHOG_HOST says otherwise)
+ * through the site's own /ingest path, as anonymous events: no cookie, no
+ * localStorage, no person profile, and an id that lives only in this page
+ * load's memory. With NEXT_PUBLIC_POSTHOG_KEY (or PostHog's own name for it, NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN) unset, nothing is sent at all.
  *
  * No event carries a file name, a URL, a domain or any content. Sponsors
  * are the only named values, and they are the site's own advertisers.
@@ -39,24 +40,100 @@ export const EVENT_NAMES = Object.keys(EVENTS) as EventName[];
 
 /** Exactly the properties `EVENTS` declares for this event, so an undisclosed one fails tsc. */
 type EventProperties<N extends EventName> = { [K in (typeof EVENTS)[N][number]]: string | number | boolean };
+type Properties = Record<string, string | number | boolean>;
 
-export function track<N extends EventName>(name: N, properties: EventProperties<N>) {
+/** PostHog Cloud's US ingestion host, used when NEXT_PUBLIC_POSTHOG_HOST is unset. */
+export const DEFAULT_POSTHOG_HOST = "https://us.i.posthog.com";
+/** Same-origin capture path; next.config.ts rewrites it to PostHog's /i/v0/e/. */
+export const CAPTURE_PATH = "/ingest/i/v0/e";
+
+/** The ingestion host from an env value: an https origin, else PostHog's US host. */
+export function posthogHost(value: string | undefined): string {
   try {
-    vercelTrack(name, properties);
+    const url = new URL(value || DEFAULT_POSTHOG_HOST);
+    return url.protocol === "https:" ? url.origin : DEFAULT_POSTHOG_HOST;
+  } catch {
+    return DEFAULT_POSTHOG_HOST;
+  }
+}
+
+/** A random id, in memory only, for the events of one page load (or one server event). */
+function randomId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Module memory, never storage: a full page load starts a new id, a
+// client-side navigation keeps it, and nothing links two page loads.
+let pageLoadId: string | null = null;
+
+/**
+ * One capture request body. `$process_person_profile: false` makes the
+ * event anonymous (no person profile); `$geoip_disable` asks PostHog not
+ * to derive a location from the network address. The page, when there is
+ * one, is only the reduced address (`analyticsUrl`). Nothing else is added:
+ * no title, no referrer, no screen size, no user agent property.
+ */
+export function captureBody(key: string, event: string, distinctId: string, properties: Properties, address?: string) {
+  const page: Properties = {};
+  if (address !== undefined) {
+    page.$current_url = address;
+    page.$pathname = new URL(address).pathname;
+  }
+  return {
+    api_key: key,
+    event,
+    distinct_id: distinctId,
+    properties: { ...properties, ...page, $process_person_profile: false, $geoip_disable: true },
+  };
+}
+
+/** Sends one event from the browser, reduced to the page's own path. Never throws. */
+function capture(event: string, properties: Properties) {
+  try {
+    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY || process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+    if (!key || typeof window === "undefined") return;
+    const address = analyticsUrl(window.location.href);
+    if (!address) return;
+    pageLoadId ??= randomId();
+    fetch(CAPTURE_PATH, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(captureBody(key, event, pageLoadId, properties, address)),
+      keepalive: true,
+      credentials: "omit",
+    }).catch(() => {});
   } catch {
     // Analytics must never break the page.
   }
 }
 
+export function track<N extends EventName>(name: N, properties: EventProperties<N>) {
+  capture(name, properties);
+}
+
+/** A page view of the current page, by its reduced address. */
+export function trackPageview() {
+  capture("$pageview", {});
+}
+
 /**
- * The same, sent from the server with `@vercel/analytics/server` (for
- * events with no page to fire them, like a key being issued). Imported
- * lazily so the client bundle never carries it. Never throws.
+ * The same, sent from the server straight to PostHog (for events with no
+ * page to fire them, like a key being issued): POSTHOG_KEY, or the public
+ * key, and a fresh random id per event, so server events link to nothing.
+ * No page address. Gives up after two seconds. Never throws.
  */
 export async function trackServer<N extends EventName>(name: N, properties: EventProperties<N>): Promise<void> {
   try {
-    const { track: serverTrack } = await import("@vercel/analytics/server");
-    await serverTrack(name, properties);
+    const key = process.env.POSTHOG_KEY || process.env.NEXT_PUBLIC_POSTHOG_KEY || process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+    if (!key) return;
+    const host = posthogHost(process.env.POSTHOG_HOST || process.env.NEXT_PUBLIC_POSTHOG_HOST);
+    await fetch(`${host}/i/v0/e/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(captureBody(key, name, randomId(), properties)),
+      signal: AbortSignal.timeout(2000),
+    });
   } catch {
     // Analytics must never break the action that sent it.
   }
@@ -118,12 +195,12 @@ export function formatFromName(name: string): string {
 const OWNED = new RegExp(`^(?:${SITE_PATHS})`);
 
 /**
- * The address Vercel Analytics may record for a page view or event: the
- * site's own page path and nothing else. The link trick claims every path
- * the site does not own (SITE_PATHS), so such a path is a converted
- * address and becomes `/[link]`; a share link's path carries its excerpt
- * and becomes `/s/[token]`. Query strings and fragments are always
- * dropped. Null when the address cannot be parsed, so nothing is sent.
+ * The address analytics may record for a page view or event: the site's
+ * own page path and nothing else. The link trick claims every path the
+ * site does not own (SITE_PATHS), so such a path is a converted address
+ * and becomes `/[link]`; a share link's path carries its excerpt and
+ * becomes `/s/[token]`. Query strings and fragments are always dropped.
+ * Null when the address cannot be parsed, so nothing is sent.
  */
 export function analyticsUrl(address: string): string | null {
   let url: URL;
@@ -137,10 +214,4 @@ export function analyticsUrl(address: string): string | null {
   if (path.startsWith("s/")) return `${url.origin}/s/[token]`;
   if (!OWNED.test(path)) return `${url.origin}/[link]`;
   return `${url.origin}/${path}`;
-}
-
-/** `beforeSend` for the site's `<Analytics />`: the event with its address reduced by `analyticsUrl`. */
-export function analyticsEvent<E extends { type: string; url: string }>(event: E): E | null {
-  const url = analyticsUrl(event.url);
-  return url ? { ...event, url } : null;
 }

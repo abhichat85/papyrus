@@ -2236,6 +2236,8 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
   padding: 0.25rem 0;
   border-bottom: 1px solid var(--mat-line);
 }
+/* The bar under the list draws the last rule itself. */
+.batch-row:last-child { border-bottom: 0; }
 
 .batch-pick {
   flex: 1;
@@ -2279,6 +2281,7 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+.batch-size { white-space: nowrap; }
 .batch-rid { font-family: var(--mono); font-size: 0.66rem; color: var(--mat-faint); overflow-wrap: anywhere; }
 
 .batch-row[data-status="waiting"] .batch-name { color: var(--mat-faint); }
@@ -2317,7 +2320,21 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
 .converter-bar .tabs > .tablist { white-space: normal; }
 .tablist > * { white-space: nowrap; }
 
-.batch-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+/* Download all, Stop and Clear stay in reach of a long queue: the bar rides
+   the foot of the pane while rows scroll under it, then settles below the
+   last one. Its rule is the list's closing rule. */
+.batch-actions {
+  position: sticky;
+  bottom: -0.95rem;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: -0.85rem -0.95rem 0;
+  padding: 0.6rem 0.95rem 0.95rem;
+  border-top: 1px solid var(--mat-line);
+  background: var(--mat);
+}
 
 .batch-detail { padding-top: 0.85rem; border-top: 1px solid var(--mat-line); }
 .batch-detail .hex { overflow-x: auto; }
@@ -2327,6 +2344,8 @@ main:has(> section:last-child) + .site-footer { margin-top: 0; }
 @media (max-width: 860px) {
   .batch-pane { max-height: none; }
   .batch-detail .hex { display: none; }
+  /* Nothing scrolls under the bar here, so it needs no ground of its own. */
+  .batch-actions { position: static; background: none; }
 }
 
 /* A finger needs 44 px: on touch screens and narrow windows every action in

@@ -12,6 +12,7 @@ import {
   abortableSleep,
   addFiles,
   announcements,
+  batchSummary,
   runQueue,
   selectionAfterAdd,
   type BatchItem,
@@ -204,6 +205,9 @@ export default function Converter({
       if (batched && mountedRef.current && !controller.signal.aborted) {
         track("batch_completed", { files: runRef.current.files, failed: runRef.current.failed, entry });
       }
+      // The run's last word is the batch's outcome, not its last file's.
+      const summary = mountedRef.current ? batchSummary(itemsRef.current) : null;
+      if (summary) setSaid((prev) => [...prev, { n: ++saidRef.current, text: summary }].slice(-6));
     } finally {
       runningRef.current = false;
       abortRef.current = null;
@@ -283,7 +287,8 @@ export default function Converter({
   const selected = items.find((item) => item.id === selectedId) ?? null;
   const result = selected?.result ?? null;
   const done = items.filter((item) => item.status === "done" && item.result);
-  const finished = items.filter((item) => item.status === "done" || item.status === "failed").length;
+  const failed = items.filter((item) => item.status === "failed").length;
+  const finished = items.filter((item) => item.status === "done").length + failed;
   const waiting = items.filter((item) => item.status === "waiting").length;
   const shareUrl = selected ? shares[selected.id] : undefined;
   const busy = selected?.status === "converting" || selected?.status === "rate_limited";
@@ -496,6 +501,7 @@ export default function Converter({
             {items.length > 0 && (
               <span className="count">
                 {finished} of {items.length} finished
+                {failed > 0 && ` · ${failed} failed`}
               </span>
             )}
           </div>
@@ -520,7 +526,7 @@ export default function Converter({
             </div>
           ) : (
             <div className="pane-scroll batch-pane">
-              {items.length < MAX_BATCH && (
+              {items.length < MAX_BATCH ? (
                 <div className="drop drop--more" data-over={over}>
                   <button ref={addRef} className="btn btn--ghost btn--small" onClick={() => inputRef.current?.click()}>
                     <Ico name="add" />
@@ -529,6 +535,9 @@ export default function Converter({
                   <span className="drop-more-note">or drop them here, or add a sample:</span>
                   {sampleButtons}
                 </div>
+              ) : (
+                // The add zone is gone at the cap; say why, unless a refusal already did.
+                !notice && <p className="batch-notice">{CAP_MESSAGE} Clear the list to add others.</p>
               )}
               {notice && <p className="batch-notice">{notice}</p>}
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { track } from "@/lib/analytics";
-import { FORMAT_SLOTS, LINK_SLOT, SLOTS, SPONSOR_CONTACT, STRIP, sponsorHref, type Sponsor } from "@/lib/sponsors";
+import { FORMAT_SLOTS, LINK_SLOT, SLOTS, SPONSOR_CONTACT, STRIP, sponsorHref, usableSponsor, type Sponsor } from "@/lib/sponsors";
 import type { ToolCategory } from "@/lib/tools";
 
 function SponsorLink({ sponsor, slot }: { sponsor: Sponsor; slot: string }) {
@@ -31,12 +31,15 @@ function BrandHere() {
 
 /** The strip on /tools. Renders nothing until there is something to show. */
 export function SponsorStrip() {
-  if (!STRIP.length && !SPONSOR_CONTACT) return null;
+  const sponsors = STRIP.map((sponsor) => usableSponsor(sponsor, "tools-strip")).filter(
+    (sponsor): sponsor is Sponsor => sponsor !== null,
+  );
+  if (!sponsors.length && !SPONSOR_CONTACT) return null;
   return (
     <aside className="sponsor-strip" aria-label="Sponsors">
-      <span className="sponsor-label">{STRIP.length ? "Sponsored by" : "Sponsorship"}</span>
+      <span className="sponsor-label">{sponsors.length ? "Sponsored by" : "Sponsorship"}</span>
       <div className="sponsor-row">
-        {STRIP.map((sponsor) => (
+        {sponsors.map((sponsor) => (
           <SponsorLink key={sponsor.name} sponsor={sponsor} slot="tools-strip" />
         ))}
         <BrandHere />
@@ -47,7 +50,7 @@ export function SponsorStrip() {
 
 /** One slot on a tool page, for the tool's category. */
 export function SponsorSlot({ category }: { category: ToolCategory }) {
-  const sponsor = SLOTS[category];
+  const sponsor = usableSponsor(SLOTS[category], `category-${category}`);
   if (!sponsor) return null;
   return (
     <aside className="sponsor-slot" aria-label="Sponsor">
@@ -59,18 +62,19 @@ export function SponsorSlot({ category }: { category: ToolCategory }) {
 
 /** The slot under a shared link's converted text. Never inside the output itself. */
 export function LinkSponsorSlot() {
-  if (!LINK_SLOT) return null;
+  const sponsor = usableSponsor(LINK_SLOT, "link-result");
+  if (!sponsor) return null;
   return (
     <aside className="sponsor-slot" aria-label="Sponsor">
       <span className="sponsor-label">Sponsored</span>
-      <SponsorLink sponsor={LINK_SLOT} slot="link-result" />
+      <SponsorLink sponsor={sponsor} slot="link-result" />
     </aside>
   );
 }
 
 /** The slot on a format page, below the converter. */
 export function FormatSponsorSlot({ slug }: { slug: string }) {
-  const sponsor = FORMAT_SLOTS[slug];
+  const sponsor = usableSponsor(FORMAT_SLOTS[slug], `format-${slug}`);
   if (!sponsor) return null;
   return (
     <aside className="sponsor-slot shell" aria-label="Sponsor">

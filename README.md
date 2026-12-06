@@ -383,8 +383,9 @@ Full results, method and versions: [`bench/RESULTS.md`](bench/RESULTS.md).
 
 Papyrus is built to eat untrusted files. It never executes input. The
 only external program is Tesseract, when the optional OCR extra is installed
-and enabled. Uploads are read into memory, not written to temporary files,
-and are never stored. Enforced ceilings cover
+and enabled. Papyrus reads uploads into memory and never writes them to disk
+itself (the web framework can buffer a large upload in temporary scratch space
+while it arrives), and they are never stored. Enforced ceilings cover
 file size, PDF pages, spreadsheet cells, CSV rows, archive members,
 compression ratio (zip bombs), recursion depth and extracted assets. Uploaded
 filenames are sanitised against path traversal before they touch disk. There

@@ -5,7 +5,7 @@ import { DOCS_DIR, EXCLUDED, listContentFiles, titleOf } from "@/lib/content";
 import { createDocsSource } from "@/lib/tree";
 import { renderLlmsIndex } from "@/lib/llms";
 import { resolveDocHref } from "@/lib/links";
-import { analyticsEvent, viewedPage } from "@/lib/analytics";
+import { CAPTURE_PATH, captureBody, pageAddress, posthogHost, viewedPage } from "@/lib/analytics";
 
 /** What the docs folder holds, worked out here independently of lib/content. */
 function expectedFiles(): string[] {
@@ -187,11 +187,31 @@ describe("analytics", () => {
 
   it("sends page views only for known pages, without query or fragment", () => {
     const known = new Set(["/quickstart", "/guides/ci"]);
-    expect(analyticsEvent({ type: "pageview", url: "https://d.test/guides/ci?q=secret#x" }, known)).toEqual({
-      type: "pageview",
-      url: "https://d.test/guides/ci",
+    expect(pageAddress("https://d.test/guides/ci?q=secret#x", known)).toBe("https://d.test/guides/ci");
+    expect(pageAddress("https://d.test/https:/x.com/file.pdf", known)).toBeNull();
+    expect(pageAddress("https://d.test/nope", known)).toBeNull();
+    expect(pageAddress("::", known)).toBeNull();
+  });
+
+  it("builds an anonymous PostHog event with the page path and nothing else", () => {
+    expect(captureBody("k", "docs_viewed", "id", { page: "guides/ci" }, "https://d.test/guides/ci")).toEqual({
+      api_key: "k",
+      event: "docs_viewed",
+      distinct_id: "id",
+      properties: {
+        page: "guides/ci",
+        $current_url: "https://d.test/guides/ci",
+        $pathname: "/guides/ci",
+        $process_person_profile: false,
+        $geoip_disable: true,
+      },
     });
-    expect(analyticsEvent({ type: "pageview", url: "https://d.test/https:/x.com/file.pdf" }, known)).toBeNull();
-    expect(analyticsEvent({ type: "event", url: "https://d.test/nope" }, known)).toBeNull();
+  });
+
+  it("sends through the same-origin capture path, PostHog Cloud US by default", () => {
+    expect(CAPTURE_PATH).toBe("/ingest/i/v0/e");
+    expect(posthogHost(undefined)).toBe("https://us.i.posthog.com");
+    expect(posthogHost("https://eu.i.posthog.com/")).toBe("https://eu.i.posthog.com");
+    expect(posthogHost("http://evil.test")).toBe("https://us.i.posthog.com");
   });
 });

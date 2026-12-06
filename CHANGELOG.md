@@ -116,6 +116,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Site and docs analytics go to PostHog instead of Vercel Web Analytics, without `posthog-js`:
+  the site posts anonymous events through its own `/ingest` path, with no cookie, no browser
+  storage, no person profile and an id that lasts one page load. Page views keep only the reduced
+  page path. Nothing is sent until `NEXT_PUBLIC_POSTHOG_KEY` is set. `/privacy` says so.
 - An Excel cell holding a very large integer under a percent or other number format shows in
   scientific notation instead of failing its sheet. (A cell of over 4,300 digits is still refused
   by Python's integer limit, which stays in place, and drops only its own sheet with a warning.)

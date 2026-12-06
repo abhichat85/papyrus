@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-// Vercel's analytics script is not served locally, so what is tested is what
-// the site controls: the browser's referrer policy and that in-site links are
-// client-side navigations. Vercel's script reads `document.referrer`, which
-// `beforeSend` cannot rewrite, so the referrer must never carry a converted address.
+// Analytics sends nothing locally (NEXT_PUBLIC_POSTHOG_KEY is unset), and its
+// payload is pinned by lib/analytics.test.ts. What is tested here is what the
+// browser decides: the referrer policy and that in-site links are client-side
+// navigations, so `document.referrer` never carries a converted address to
+// another site or into the next page.
 
 test("every response carries Referrer-Policy: strict-origin", async ({ request }) => {
   for (const path of ["/", "/benchmark", "/https:/example.com/a.pdf"]) {
