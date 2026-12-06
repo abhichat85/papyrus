@@ -48,6 +48,12 @@ GitHub, Settings, Developer settings, OAuth Apps, New:
 - Homepage URL: `https://papyrus-web.vercel.app`
 - Authorization callback URL: `https://papyrus-web.vercel.app/api/auth/callback/github`
 
+Make it an **OAuth App** (client ID starts with `Ov23`). If you made a
+**GitHub App** instead (client ID starts with `Iv23`), it ignores OAuth
+scopes: give it Account permissions → Email addresses → Read-only, or every
+sign-in lands on "No verified email" because GitHub refuses `/user/emails`.
+After changing the permission, sign out and back in to approve it.
+
 Then on `papyrus-web` (Production) set `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`
 and a generated `AUTH_SECRET`. Vercel needs nothing else; on any other host,
 also set `AUTH_TRUST_HOST=true`, or Auth.js refuses the host it is served from:
