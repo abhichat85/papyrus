@@ -279,3 +279,20 @@ def test_the_container_logs_each_request_once():
     dockerfile = (Path(__file__).resolve().parents[1] / "Dockerfile").read_text()
     cmd = next(line for line in dockerfile.splitlines() if line.startswith("CMD exec uvicorn"))
     assert "--no-access-log" in cmd
+
+
+def test_python_dash_m_papyrus_runs_the_cli():
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from papyrus import __version__
+
+    src = str(Path(__file__).resolve().parents[1] / "src")
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join([src, os.environ.get("PYTHONPATH", "")])}
+    proc = subprocess.run(
+        [sys.executable, "-m", "papyrus", "--version"], capture_output=True, text=True, env=env, timeout=60
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.strip() == f"papyrus {__version__}"
