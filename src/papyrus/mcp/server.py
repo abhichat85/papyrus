@@ -44,6 +44,8 @@ from papyrus.utils.files import human_bytes
 
 #: Roughly 5k tokens — a large but not ruinous slice of an agent's window.
 DEFAULT_MAX_CHARS = 20_000
+#: `max_chars` below this is raised to it: a smaller slice is mostly footer.
+MIN_MAX_CHARS = 1_000
 #: Directory listings can be enormous; cap what one call will walk.
 MAX_BATCH_FILES = 200
 
@@ -54,6 +56,11 @@ ROOT_ENV = "PAPYRUS_MCP_ROOT"
 
 class Refused(Exception):
     """A path the server will not touch. Raised as an MCP tool error."""
+
+
+class Failed(Exception):
+    """A call that did nothing useful: no such file, or a file that cannot be
+    converted. Raised as an MCP tool error, so the host sees `isError`."""
 
 
 @dataclass
@@ -115,10 +122,28 @@ def _writable(target: Path, overwrite: bool) -> Path:
     return target
 
 
-def _tool_error(exc: Refused) -> Exception:
+def _tool_error(exc: Exception) -> Exception:
     from mcp.server.mcpserver.exceptions import ToolError
 
     return ToolError(str(exc))
+
+
+def _file(path: str) -> Path:
+    """A readable file inside the root, or a tool error that says why not."""
+    try:
+        target = _resolve(path)
+    except Refused as exc:
+        raise _tool_error(exc) from None
+    if not target.is_file():
+        raise _tool_error(Failed(f"Not a file: {target}"))
+    return target
+
+
+def _convert(engine: Converter, target: Path, options: ConvertOptions) -> Any:
+    try:
+        return engine.convert(target, options)
+    except PapyrusError as exc:
+        raise _tool_error(Failed(f"Could not convert {target.name}: {exc}")) from None
 
 
 def build_server(converter: Converter | None = None) -> Any:
@@ -156,12 +181,7 @@ def build_server(converter: Converter | None = None) -> Any:
     )
     def inspect_document(path: str) -> str:
         """Identify a document and estimate the cost of reading it."""
-        try:
-            target = _resolve(path)
-        except Refused as exc:
-            raise _tool_error(exc) from None
-        if not target.is_file():
-            return f"Not a file: {target}"
+        target = _file(path)
 
         data = target.read_bytes()
         detection = detect(target.name, data)
@@ -206,9 +226,9 @@ def build_server(converter: Converter | None = None) -> Any:
         description=(
             "Read any document as Markdown. Structure is preserved: headings, "
             "tables, lists, code blocks, and page markers you can cite. "
-            "Long documents are returned in slices — the footer tells you the "
-            "exact call to make for the next one. For very large files prefer "
-            "`convert_to_file`. "
+            "Long documents are returned in slices of `max_chars` characters "
+            "(at least 1,000) — the footer tells you the exact call to make for "
+            "the next one. For very large files prefer `convert_to_file`. "
             "OCR (`ocr=true`) reads scanned pages and images locally; it needs "
             "`papyrus-engine[ocr]` and the Tesseract binary, and warns instead of "
             "failing when either is missing."
@@ -223,25 +243,22 @@ def build_server(converter: Converter | None = None) -> Any:
         ocr: bool = False,
     ) -> str:
         """Convert one document and return a slice of its Markdown."""
-        try:
-            target = _resolve(path)
-        except Refused as exc:
-            raise _tool_error(exc) from None
-        if not target.is_file():
-            return f"Not a file: {target}"
-
+        target = _file(path)
         options = ConvertOptions(
             frontmatter=include_frontmatter,
             page_anchors=include_page_markers,
             images="placeholder",
             ocr=ocr,
         )
-        try:
-            result = engine.convert(target, options)
-        except PapyrusError as exc:
-            return f"Could not convert {target.name}: {exc}"
+        result = _convert(engine, target, options)
 
-        window = _cut(result.markdown, max(0, offset), max(1000, max_chars))
+        offset = max(0, offset)
+        window = _cut(result.markdown, offset, max(MIN_MAX_CHARS, max_chars))
+        if offset and offset >= window.total:
+            return (
+                f"[Papyrus: offset {offset} is past the end; the Markdown of {target.name} "
+                f"is {window.total} characters. Start again from offset=0.]"
+            )
         parts = [window.text]
 
         if window.truncated:
@@ -295,10 +312,10 @@ def build_server(converter: Converter | None = None) -> Any:
                 if p.is_file() and not any(part in SKIP_DIRS for part in p.parts)
             ][:MAX_BATCH_FILES]
         else:
-            return f"Not found: {source}"
+            raise _tool_error(Failed(f"Not found: {source}"))
 
         if not targets:
-            return f"No files to convert in {source}"
+            raise _tool_error(Failed(f"No files to convert in {source}"))
 
         options = ConvertOptions(chunk=include_chunks, images="placeholder", ocr=ocr)
         written: list[str] = []
@@ -348,6 +365,9 @@ def build_server(converter: Converter | None = None) -> Any:
         if failed:
             lines.append(f"Failed ({len(failed)}):")
             lines.extend(f"  {entry}" for entry in failed[:20])
+        if failed and not written and not skipped:
+            # Nothing converted at all: a failure, as the CLI's exit code 1 is.
+            raise _tool_error(Failed("\n".join(lines)))
         return "\n".join(lines)
 
     # ── chunks ───────────────────────────────────────────────────
@@ -358,7 +378,8 @@ def build_server(converter: Converter | None = None) -> Any:
             "the heading path it sits under and the page it came from, so a "
             "retrieved fragment can still cite its source. Tables are never "
             "split from their header row and code blocks keep their fences. "
-            "Returns JSON Lines; write it to disk with `save_to` for large "
+            "Returns JSON Lines, up to `max_chars` characters (at least 1,000); "
+            "write them all to disk with `save_to` for large "
             "documents (an existing file is replaced only with `overwrite=true`). "
             "OCR (`ocr=true`) reads scanned pages and images locally; it needs "
             "`papyrus-engine[ocr]` and the Tesseract binary, and warns instead of "
@@ -375,13 +396,11 @@ def build_server(converter: Converter | None = None) -> Any:
         overwrite: bool = False,
     ) -> str:
         """Convert a document into chunks suitable for a vector index."""
+        target = _file(path)
         try:
-            target = _resolve(path)
             out = _writable(_resolve(save_to), overwrite) if save_to else None
         except Refused as exc:
             raise _tool_error(exc) from None
-        if not target.is_file():
-            return f"Not a file: {target}"
 
         options = ConvertOptions(
             frontmatter=False,
@@ -390,10 +409,7 @@ def build_server(converter: Converter | None = None) -> Any:
             chunk_overlap=max(0, chunk_overlap),
             ocr=ocr,
         )
-        try:
-            result = engine.convert(target, options)
-        except PapyrusError as exc:
-            return f"Could not convert {target.name}: {exc}"
+        result = _convert(engine, target, options)
 
         payload = to_jsonl(result.chunks)
         tokens = sum(c.token_estimate for c in result.chunks)
@@ -403,7 +419,7 @@ def build_server(converter: Converter | None = None) -> Any:
             out.write_text(payload, encoding="utf-8")
             return f"Wrote {len(result.chunks)} chunks (~{tokens:,} tokens) to {out}"
 
-        window = _cut(payload, 0, max(1000, max_chars))
+        window = _cut(payload, 0, max(MIN_MAX_CHARS, max_chars))
         header = f"{len(result.chunks)} chunks, ~{tokens:,} tokens total\n\n"
         if window.truncated:
             return (

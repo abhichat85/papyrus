@@ -202,9 +202,49 @@ def test_chunks_can_be_written_to_disk(session, tmp_path):
     assert out.read_text().strip()
 
 
-def test_a_missing_file_is_a_message_not_a_crash(session):
-    output = session.call("convert_document", path="/nonexistent/nope.pdf")
-    assert "Not a file" in output
+def _text(result) -> str:
+    return "\n".join(block.text for block in result.content if getattr(block, "text", None))
+
+
+@pytest.mark.parametrize(
+    ("tool", "extra"),
+    [("convert_document", {}), ("inspect_document", {}), ("convert_to_chunks", {}), ("convert_to_file", None)],
+)
+def test_a_missing_file_is_a_tool_error_not_a_crash(session, tmp_path, tool, extra):
+    arguments = {"output_dir": str(tmp_path)} if extra is None else extra
+    result = session.result(tool, path="/nonexistent/nope.pdf", **arguments)
+    assert result.is_error
+    assert "Not a file" in _text(result) or "Not found" in _text(result)
+
+
+@pytest.mark.parametrize("tool", ["convert_document", "convert_to_chunks", "convert_to_file"])
+def test_an_unsupported_or_broken_file_is_a_tool_error(session, tmp_path, tool):
+    legacy = tmp_path / "ancient.doc"
+    legacy.write_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 512)
+    broken = tmp_path / "broken.docx"
+    broken.write_bytes((FIXTURES / "sample.docx").read_bytes()[:300])
+    for path, says in ((legacy, "docx"), (broken, "broken.docx")):
+        arguments = {"output_dir": str(tmp_path / "out")} if tool == "convert_to_file" else {}
+        result = session.result(tool, path=str(path), **arguments)
+        assert result.is_error, (tool, path.name)
+        assert says in _text(result)
+
+
+def test_a_batch_with_some_failures_still_succeeds(session, tmp_path):
+    folder = tmp_path / "in"
+    folder.mkdir()
+    (folder / "good.md").write_text("# Fine\n\nBody.\n", encoding="utf-8")
+    (folder / "ancient.doc").write_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 512)
+    result = session.result("convert_to_file", path=str(folder), output_dir=str(tmp_path / "out"))
+    assert not result.is_error
+    assert "Wrote 1 file" in _text(result) and "Failed (1)" in _text(result)
+
+
+def test_an_offset_past_the_end_says_so(session):
+    path = str(FIXTURES / "sample.md")
+    result = session.result("convert_document", path=path, offset=10_000_000)
+    assert not result.is_error
+    assert "past the end" in _text(result)
 
 
 def test_an_unconvertible_file_explains_itself(session, tmp_path):
@@ -330,3 +370,17 @@ def test_confined_folder_batch_skips_symlinks_that_leave_the_root(confined, jail
     assert (root / "out" / "sample.md").exists()
     assert not (root / "out" / "link.md").exists()
     assert "outside PAPYRUS_MCP_ROOT" in receipt
+
+
+def test_running_the_server_module_gives_no_runtime_warning():
+    """`python -m papyrus.mcp.server` must not warn that the module was imported twice."""
+    import subprocess
+
+    proc = subprocess.run(
+        [sys.executable, "-m", "papyrus.mcp.server"],
+        input=b"",
+        capture_output=True,
+        timeout=60,
+        env={**os.environ, **_ENV},
+    )
+    assert b"RuntimeWarning" not in proc.stderr, proc.stderr.decode(errors="replace")

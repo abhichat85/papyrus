@@ -35,6 +35,21 @@ Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engi
 `"papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus"` as the
 `--from` value. Without OCR, the default line above stays the shortest way in.
 
+## Errors and slices
+
+A call that does nothing useful returns a tool error (`isError: true`), so
+the host and the agent can tell it from a result: a path that is not a file,
+a file Papyrus cannot convert (legacy Office, audio, video, a corrupt or
+password-protected file), and a path refused by `PAPYRUS_MCP_ROOT`. A
+`convert_to_file` batch where some files fail still succeeds and lists the
+failures; it is an error only when nothing was converted.
+`inspect_document` answers `"convertible": false`, with the reason, for a
+file it can identify but not convert.
+
+`convert_document` and `convert_to_chunks` return at most `max_chars`
+characters (default 20,000; a smaller value than 1,000 is raised to 1,000).
+An `offset` past the end returns a note with the document's length.
+
 ## What the server can touch
 
 The server runs as you, so it can read any file you can read, and it writes
