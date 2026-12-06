@@ -11,17 +11,18 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from papyrus.chunking import Chunk, chunk_document, to_jsonl
 from papyrus.config import ConvertOptions
 from papyrus.detect import Detection, detect
-from papyrus.errors import FileTooLargeError, PapyrusError, ParseError
+from papyrus.errors import FileTooLargeError, NotAFileError, PapyrusError, ParseError
 from papyrus.ir import SCHEMA_VERSION, Document
 from papyrus.naming import sanitize_stem
 from papyrus.registry import ParserRegistry, default_registry
-from papyrus.renderers.markdown import MarkdownRenderer, utc_now
+from papyrus.renderers.markdown import MarkdownRenderer
 from papyrus.utils.deadline import budget, stopped
 from papyrus.utils.files import safe_name
 
@@ -39,6 +40,11 @@ _MANIFEST_OPTIONS = (
     "include_hidden_sheets",
     "spreadsheet_values",
 )
+
+
+def utc_now() -> str:
+    """The current UTC time, ISO-8601 to the second: the manifest's `converted_at`."""
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
 def _output_options(options: ConvertOptions) -> dict[str, Any]:
@@ -67,7 +73,8 @@ class ConversionResult:
     detection: Detection
     chunks: list[Chunk] = field(default_factory=list)
     duration_ms: int = 0
-    # ISO-8601 UTC to the second; the same value is in the frontmatter.
+    # ISO-8601 UTC to the second. Recorded in the manifest only: the Markdown
+    # carries no clock, so the same bytes always give the same Markdown.
     converted_at: str = ""
     options: ConvertOptions = field(default_factory=ConvertOptions)
     # True when the time budget (Limits.max_seconds) cut a PDF or an archive
@@ -206,7 +213,7 @@ class Converter:
             ) from exc
 
         converted_at = utc_now()
-        markdown = MarkdownRenderer(options).render(document, converted_at=converted_at)
+        markdown = MarkdownRenderer(options).render(document)
         chunks = chunk_document(document, options) if options.chunk else []
 
         return ConversionResult(
@@ -224,7 +231,7 @@ class Converter:
     def convert(self, path: str | Path, options: ConvertOptions | None = None) -> ConversionResult:
         path = Path(path)
         if not path.is_file():
-            raise ParseError(f"Not a file: {path}")
+            raise NotAFileError(f"Not a file: {path}")
         return self.convert_bytes(path.read_bytes(), path.name, options)
 
     # ── introspection ────────────────────────────────────────────

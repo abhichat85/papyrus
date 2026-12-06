@@ -44,6 +44,7 @@ export async function mockConvert(page: Page, script: Record<string, Answer[]>) 
   await page.route("**/api/formats", (route) =>
     route.fulfill({ json: { upload_limit_bytes: 25 * 1024 * 1024, upload_limit_label: "25 MB" } }),
   );
+  await page.route("**/api/warm", (route) => route.fulfill({ json: { ok: true } }));
   await page.route("**/api/convert", async (route) => {
     const name = uploadedName(route);
     const answers = script[name];

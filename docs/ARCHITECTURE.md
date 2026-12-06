@@ -102,9 +102,11 @@ Everything structural is inferred, in descending order of trust:
 
 Tables are located geometrically first and their regions excluded from the
 text pass, so cells never also appear as loose paragraphs. Lines that
-repeat near the top or bottom of most pages are detected as running
-headers and dropped — page furniture repeated once per page is the single
-largest source of noise when a model reads a converted PDF. What was
+repeat in the top or bottom tenth of most pages (page numbers aside, in a
+font no bigger than body text) are detected as running headers and
+dropped — page furniture repeated once per page is the single largest
+source of noise when a model reads a converted PDF. A page's own heading
+is never furniture, and no page is emptied by the removal. What was
 removed is recorded in the frontmatter, so the removal is auditable.
 
 ## Rendering
@@ -151,11 +153,12 @@ and every one is an environment variable:
 | Compression ratio | 200:1 | `PAPYRUS_MAX_ARCHIVE_RATIO` |
 | Archive expansion | 400 MB | `PAPYRUS_MAX_ARCHIVE_BYTES` |
 | Archive nesting | 3 | — |
+| JSON nesting rendered | 64 (verbatim past 512) | — |
 | Extracted assets | 500 | `PAPYRUS_MAX_ASSETS` |
-| Time per conversion | none | `PAPYRUS_MAX_SECONDS` — PDFs and archives stop at the page or file they reached, with a warning |
+| Time per conversion | none | `PAPYRUS_MAX_SECONDS` (CLI: `--max-seconds`) — checked between PDF pages and archive members, which stop at the page or file they reached, with a warning |
 
-Archive members with absolute paths or `..` segments are dropped before
-they are read. Uploaded filenames go through `safe_name()` before touching
+Archive members with absolute paths, drive letters, NUL bytes or `..`
+segments (with `/` or `\` as the separator) are dropped before they are read. Uploaded filenames go through `safe_name()` before touching
 disk.
 
 ## What is deliberately absent

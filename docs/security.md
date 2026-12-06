@@ -17,6 +17,11 @@ about that and how to report a problem.
   disproportionate work.
 - **Keeps uploads out of storage.** The HTTP server converts in memory and
   never writes your file to a volume. Uploads are never stored.
+- **Keeps active HTML out of the Markdown.** Extracted text has its `<`
+  escaped; Markdown passed through (`.md` files, notebook cells) loses
+  `<script>`, `<iframe>` and similar elements, `on*=` handlers and
+  `javascript:` URLs. Anyone rendering the output as HTML should still
+  sanitise it. See [HTML in the Markdown](output.md#html-in-the-markdown).
 - **Logs no content.** The server writes one line per request (method, path,
   status, duration, request ID), never a file name or content.
 
@@ -35,7 +40,11 @@ an environment variable.
 | CSV rows | 50,000 | `PAPYRUS_MAX_CSV_ROWS` |
 | Archive members / expansion ratio / expanded size | 500 / 200 / 400 MB | `PAPYRUS_MAX_ARCHIVE_MEMBERS`, `PAPYRUS_MAX_ARCHIVE_RATIO`, `PAPYRUS_MAX_ARCHIVE_BYTES` |
 | Extracted assets | 500 | `PAPYRUS_MAX_ASSETS` |
-| Time per conversion | none | `PAPYRUS_MAX_SECONDS` |
+| Time per conversion | none (the hosted service sets one) | `PAPYRUS_MAX_SECONDS`, or `--max-seconds` |
+
+The time budget is checked between PDF pages and between archive members, so
+it stops a long document, not a single slow step; run untrusted files in a
+worker you can kill if you need a hard ceiling.
 
 A tripped limit is a clear error (`file_too_large`, `limit_exceeded`; see
 [errors](errors.md)), not a crash. What each limit does when it trips is in

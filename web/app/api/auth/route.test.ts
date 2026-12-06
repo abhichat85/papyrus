@@ -53,4 +53,26 @@ describe("the auth route's sign-in hint", () => {
     handlers.POST.mockResolvedValue(answer(302, [["location", "https://site.test/"]]));
     expect((await POST(req("/signin/github", "POST"))).headers.getSetCookie()).toEqual([]);
   });
+
+  it("passes Auth.js's immutable error redirect through when sign-out has no CSRF token, rather than a 500", async () => {
+    // Response.redirect() headers are immutable: appending to them used to throw.
+    handlers.POST.mockResolvedValue(Response.redirect("https://site.test/signin?error=MissingCSRF", 302));
+    const out = await POST(req("/signout", "POST"));
+    expect(out.status).toBe(302);
+    expect(out.headers.get("location")).toBe("https://site.test/signin?error=MissingCSRF");
+    expect(out.headers.getSetCookie().join()).not.toContain("pd_hint");
+  });
+
+  it("still clears the hint when a successful sign-out comes back as an immutable redirect", async () => {
+    handlers.POST.mockResolvedValue(Response.redirect("https://site.test/", 302));
+    const out = await POST(req("/signout", "POST"));
+    expect(out.headers.getSetCookie().some((c) => /^pd_hint=;.*Max-Age=0/.test(c))).toBe(true);
+  });
+
+  it("answers 400 if Auth.js throws", async () => {
+    handlers.POST.mockRejectedValue(new Error("MissingCSRF"));
+    expect((await POST(req("/signout", "POST"))).status).toBe(400);
+    handlers.GET.mockRejectedValue(new Error("boom"));
+    expect((await GET(req("/session"))).status).toBe(400);
+  });
 });

@@ -13,7 +13,9 @@ from the text pass, so a table's cells never also appear as loose
 paragraphs. Running headers and footers that repeat across most pages are
 detected and dropped — they are page furniture, and repeating them once
 per page is the single biggest source of noise when a model reads a
-converted PDF.
+converted PDF. Only lines in the top or bottom tenth of a page, in a font
+no bigger than body text, can be furniture, and no page is emptied by it,
+so templated pages ("Page 3 heading" on every page) keep their text.
 """
 
 from __future__ import annotations
@@ -43,9 +45,13 @@ from papyrus.utils.deadline import expired, mark_stopped
 from papyrus.utils.tables import split_header, trim
 from papyrus.utils.text import clean, looks_like_heading
 
-_BULLET_LINE = re.compile(r"^\s*[-*•·‣▪◦●○]\s+(.+)$")
-_NUMBER_LINE = re.compile(r"^\s*(\d{1,2})[.)]\s+(.+)$")
-_PAGE_NUMBER = re.compile(r"^\s*(page\s+)?\d+\s*(/\s*\d+)?\s*$", re.IGNORECASE)
+# `(\S.*|[^\S\n])` matches what `(.+)` did after a greedy `\s+`, without the two
+# competing for the same whitespace (which backtracked quadratically).
+_BULLET_LINE = re.compile(r"^\s*[-*•·‣▪◦●○]\s+(\S.*|[^\S\n])$")
+_NUMBER_LINE = re.compile(r"^\s*(\d{1,2})[.)]\s+(\S.*|[^\S\n])$")
+# The optional "/ N" group owns its leading whitespace, so no two adjacent
+# `\s*` share a run of spaces.
+_PAGE_NUMBER = re.compile(r"^\s*(?:page\s+)?\d+(?:\s*/\s*\d+)?\s*$", re.IGNORECASE)
 
 
 class PDFParser(BaseParser):
@@ -95,19 +101,14 @@ class PDFParser(BaseParser):
             pages = len(page_data)
             doc.metadata["pages"] = pages
 
-            furniture = _repeated_furniture(page_data, pages)
-            # Bare page numbers generalise to "#" and are dropped anyway;
-            # listing them as removed running text is noise.
-            reported = sorted(f for f in furniture if f.strip("# ").strip())
-            if reported:
-                doc.metadata["removed_running_text"] = reported
-
             body_size = _body_font_size(page_data)
             size_levels = _heading_levels(page_data, body_size)
+            furniture = _repeated_furniture(page_data, pages, body_size)
+            removed: set[str] = set()
             empty_pages = 0
 
             for page in page_data:
-                lines = [ln for ln in page["lines"] if _keep(ln, furniture)]
+                lines = _page_lines(page, furniture, removed)
                 if not lines and not page["tables"]:
                     empty_pages += 1
 
@@ -135,6 +136,12 @@ class PDFParser(BaseParser):
                             page=page["number"],
                         )
                     )
+
+            # Bare page numbers generalise to "#" and are dropped anyway;
+            # listing them as removed running text is noise.
+            reported = sorted(f for f in removed if f.strip("# ").strip())
+            if reported:
+                doc.metadata["removed_running_text"] = reported
 
             if not options.ocr and empty_pages and empty_pages >= max(1, pages // 2):
                 doc.warn(
@@ -193,7 +200,9 @@ def _read_page(page: Any, number: int, options: ConvertOptions, doc: Document) -
                 for i, t in enumerate(text.splitlines())
                 if t.strip()
             ]
-    return {"number": number, "lines": lines, "tables": tables, "assets": assets}
+    rect = getattr(page, "rect", None)
+    height = float(rect.height) if rect is not None else 0.0
+    return {"number": number, "lines": lines, "tables": tables, "assets": assets, "height": height}
 
 
 def _extract_tables(page: Any, doc: Document) -> tuple[list[tuple[float, Block]], list[Any]]:
@@ -625,8 +634,33 @@ def _heading_levels(pages: list[dict[str, Any]], body: float) -> dict[float, int
     return {size: min(level, 4) for level, size in enumerate(sizes[:4], start=1)}
 
 
-def _repeated_furniture(pages: list[dict[str, Any]], total: int) -> set[str]:
-    """Lines appearing near the top or bottom of most pages = header/footer."""
+# A running header or footer sits in the top or bottom tenth of the page.
+_MARGIN_BAND = 0.10
+
+
+def _in_margin(line: dict[str, Any], page_height: float) -> bool:
+    """Is the line in the top or bottom band of its page?
+
+    OCR lines carry no geometry (no `height`); they are judged by text alone.
+    """
+    if "height" not in line or page_height <= 0:
+        return True
+    top = line["y"]
+    bottom = top + line["height"]
+    return top < page_height * _MARGIN_BAND or bottom > page_height * (1 - _MARGIN_BAND)
+
+
+def _furniture_candidate(line: dict[str, Any], page_height: float, body: float) -> bool:
+    """Could this line be page furniture? Only in a margin band, and never
+    in a heading-sized font: a page's own heading is not a running header,
+    even when every page's heading differs only by a number."""
+    if not _in_margin(line, page_height):
+        return False
+    return not (body and line["size"] > body * 1.12)
+
+
+def _repeated_furniture(pages: list[dict[str, Any]], total: int, body: float = 0.0) -> set[str]:
+    """Lines repeated in the top or bottom band of most pages = header/footer."""
     if total < 2:
         return set()
     counter: Counter[str] = Counter()
@@ -635,10 +669,14 @@ def _repeated_furniture(pages: list[dict[str, Any]], total: int) -> set[str]:
         if not lines:
             continue
         candidates = lines[:2] + lines[-2:]
+        seen: set[str] = set()
         for line in candidates:
+            if not _furniture_candidate(line, page.get("height", 0.0), body):
+                continue
             key = _norm(line["text"])
             if key and len(key) < 120:
-                counter[_generalise(key)] += 1
+                seen.add(_generalise(key))
+        counter.update(seen)
     # On a short document the line has to appear on every page; on a long
     # one, most pages is enough (front matter often lacks the header).
     threshold = total if total < 4 else max(3, int(total * 0.6))
@@ -650,13 +688,34 @@ def _generalise(text: str) -> str:
     return re.sub(r"\d+", "#", text)
 
 
-def _keep(line: dict[str, Any], furniture: set[str]) -> bool:
+def _keep(line: dict[str, Any], furniture: set[str], page_height: float = 0.0) -> bool:
     text = line["text"].strip()
     if not text:
         return False
     if _PAGE_NUMBER.match(text):
         return False
+    if not _in_margin(line, page_height):
+        return True
     return _generalise(_norm(text)) not in furniture
+
+
+def _page_lines(page: dict[str, Any], furniture: set[str], removed: set[str]) -> list[dict[str, Any]]:
+    """The page's lines minus its running header, footer and page number.
+
+    A page is never emptied by furniture removal: if every line on it
+    matches, those lines are its text (a cover or a one-line page), not
+    furniture. Matches actually removed are added to `removed`.
+    """
+    height = page.get("height", 0.0)
+    kept = [ln for ln in page["lines"] if _keep(ln, furniture, height)]
+    if not kept and furniture:
+        kept = [ln for ln in page["lines"] if _keep(ln, set(), height)]
+    keys = {_generalise(_norm(ln["text"])) for ln in kept}
+    for line in page["lines"]:
+        key = _generalise(_norm(line["text"]))
+        if key in furniture and key not in keys:
+            removed.add(key)
+    return kept
 
 
 def _blocks_for_page(

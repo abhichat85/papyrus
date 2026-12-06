@@ -259,6 +259,29 @@ def test_latin1_bytes_decode_without_replacement_characters(convert):
     assert "�" not in markdown
 
 
+def test_an_all_text_header_row_is_promoted(convert):
+    """csv.Sniffer misses a header when every column is text (it compares
+    types); a first row of distinct, non-empty text cells is a header."""
+    assert tables(convert(HARD / "latin1.csv").document)[0].header == ["name", "city"]
+
+
+@pytest.mark.parametrize(
+    ("name", "data", "header"),
+    [
+        ("short.csv", b"a,b\nhello world,another thing\nmore text,yet more\n", ["a", "b"]),
+        ("people.tsv", "name\tcity\nRené\tZürich\nAnna\tOslo\n".encode(), ["name", "city"]),
+        ("sniffed.csv", b"id,score\n1,10\n2,20\n3,30\n", ["id", "score"]),
+        # A numeric first row is data, not a header.
+        ("numbers.csv", b"1,2,3\n4,5,6\n7,8,9\n", None),
+        ("figures.csv", b"Revenue,100,200\nEBITDA,9,21\nCapex,4,5\n", None),
+        # A first row with an empty cell is left to the sniffer.
+        ("blank.csv", b"name,,city\nAnn,x,Oslo\nBo,y,Rome\n", None),
+    ],
+)
+def test_csv_header_detection_both_ways(convert_bytes, name, data, header):
+    assert tables(convert_bytes(data, name).document)[0].header == header
+
+
 def test_a_single_column_csv_is_still_a_table(convert):
     doc = convert(HARD / "single-column.csv").document
     assert any(isinstance(b.content, Table) for b in doc.blocks)
@@ -330,6 +353,19 @@ def test_a_binary_member_is_reported_not_dumped(convert):
     markdown = convert(HARD / "mixed.zip").markdown
     assert "binary.dat" in markdown
     assert "\x00" not in markdown
+
+
+def test_an_audio_member_is_listed_not_converted(convert_bytes):
+    import io
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as z:
+        z.writestr("notes.txt", "Meeting notes.")
+        z.writestr("recording.mp3", b"ID3\x04\x00\x00\x00\x00\x00\x00" + bytes(512))
+    result = convert_bytes(buffer.getvalue(), "meeting.zip")
+    assert "Meeting notes." in result.markdown
+    assert "recording.mp3" in result.markdown and "Not converted" in result.markdown
 
 
 # ── found by the public corpus (bench/corpus.json) ───────────────────
@@ -715,6 +751,56 @@ def test_xml_document_converts_to_readable_text(convert, fixtures):
     assert "Papyrus Field Guide" in r.markdown
     # Mixed content stays one sentence; the inline <em> isn't torn out.
     assert "How to read any document without an LLM." in r.markdown
+
+
+def _templated_pdf(pages: int, header: str | None = None) -> bytes:
+    """A PDF whose every page has the same shape: a 24 pt "Page N heading" and
+    one body line that differs only in its page number, plus an optional 8 pt
+    running header at the top margin. Built by hand, so no fixture blob."""
+    objects = [b"<< /Type /Catalog /Pages 2 0 R >>"]
+    kids = " ".join(f"{3 + 2 * i} 0 R" for i in range(pages))
+    objects.append(f"<< /Type /Pages /Kids [{kids}] /Count {pages} >>".encode())
+    font = 3 + 2 * pages
+    for i in range(pages):
+        objects.append(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            f"/Resources << /Font << /F1 {font} 0 R >> >> /Contents {4 + 2 * i} 0 R >>".encode()
+        )
+        running = f"BT /F1 8 Tf 72 760 Td ({header}) Tj ET " if header else ""
+        stream = (
+            f"{running}BT /F1 24 Tf 72 700 Td (Page {i + 1} heading) Tj 0 -40 Td /F1 12 Tf "
+            f"(This is body text on page {i + 1} of the QA test document.) Tj ET"
+        ).encode()
+        objects.append(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
+    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+    out = b"%PDF-1.4\n"
+    offsets = []
+    for i, obj in enumerate(objects):
+        offsets.append(len(out))
+        out += f"{i + 1} 0 obj\n".encode() + obj + b"\nendobj\n"
+    xref = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+    out += b"".join(f"{o:010d} 00000 n \n".encode() for o in offsets)
+    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    return out
+
+
+def test_templated_pages_keep_all_their_text(convert_bytes):
+    """Lines that repeat on every page apart from the page number are not
+    running headers when they are the page's heading and body."""
+    r = convert_bytes(_templated_pdf(5), "template.pdf")
+    for n in range(1, 6):
+        assert f"Page {n} heading" in r.markdown
+        assert f"This is body text on page {n} of the QA test document." in r.markdown
+    assert "removed_running_text" not in r.document.metadata
+    assert not any("scanned" in w for w in r.warnings)
+
+
+def test_a_real_running_header_on_templated_pages_is_still_removed(convert_bytes):
+    r = convert_bytes(_templated_pdf(5, header="Acme Corp Confidential"), "template.pdf")
+    assert "Acme Corp Confidential" not in r.markdown
+    assert r.document.metadata["removed_running_text"] == ["acme corp confidential"]
+    assert "Page 3 heading" in r.markdown and "body text on page 3" in r.markdown
 
 
 def test_long_financial_pdf_keeps_tables_and_drops_running_header(convert, fixtures):

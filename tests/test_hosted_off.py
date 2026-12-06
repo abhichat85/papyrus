@@ -29,7 +29,6 @@ SCRIPT = textwrap.dedent(
 
     c = TestClient(app)
     files = {"file": ("note.txt", b"Hello hosted-off world.", "text/plain")}
-    # No frontmatter: its converted_at would differ between the two runs.
     r = c.post("/v1/convert", files=files, data={"frontmatter": "false"})
     body = r.json()
     body.pop("duration_ms", None)

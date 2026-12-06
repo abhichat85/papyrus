@@ -25,8 +25,7 @@ _ROOT = Path(__file__).resolve().parents[1]
 _ENV = {"PYTHONPATH": os.pathsep.join([str(_ROOT / "tests" / "ocr_stub"), str(_ROOT / "src")])}
 
 
-@pytest.fixture(scope="module")
-def session():
+def _live_session(extra_env: dict[str, str] | None = None):
     """A live MCP session against `papyrus-mcp` over stdio.
 
     The session runs on a dedicated thread that owns its event loop, so the
@@ -43,9 +42,10 @@ def session():
     loop = asyncio.new_event_loop()
     ready = threading.Event()
     state: dict[str, object] = {}
+    env = {**_ENV, **(extra_env or {})}
 
     async def serve():
-        params = StdioServerParameters(command=sys.executable, args=["-m", "papyrus.mcp.server"], env=_ENV)
+        params = StdioServerParameters(command=sys.executable, args=["-m", "papyrus.mcp.server"], env=env)
         stop = asyncio.Event()
         state["stop"] = stop
         try:
@@ -75,8 +75,11 @@ def session():
         return asyncio.run_coroutine_threadsafe(coro, loop).result(timeout=60)
 
     class Bridge:
+        def result(self, name: str, **arguments):
+            return submit(client.call_tool(name, arguments))
+
         def call(self, name: str, **arguments) -> str:
-            result = submit(client.call_tool(name, arguments))
+            result = self.result(name, **arguments)
             return "\n".join(block.text for block in result.content if getattr(block, "text", None))
 
         def tools(self) -> list[str]:
@@ -87,6 +90,11 @@ def session():
     loop.call_soon_threadsafe(state["stop"].set)
     thread.join(timeout=10)
     loop.close()
+
+
+@pytest.fixture(scope="module")
+def session():
+    yield from _live_session()
 
 
 def test_server_advertises_its_tools(session):
@@ -100,10 +108,13 @@ def test_server_advertises_its_tools(session):
     } <= set(names)
 
 
-def test_list_formats_reports_the_whole_registry(session):
+def test_list_formats_reports_the_1_0_matrix(session):
     output = session.call("list_supported_formats")
-    assert "pdf" in output and "docx" in output and "xlsx" in output
-    assert "formats" in output
+    for text in ("PDF (digital)", ".pdf", ".docx", ".xlsx", "Supported", "Audio and video", "Not in 1.0"):
+        assert text in output, text
+    for internal in ("binary", "unknown", "ole2"):
+        assert internal not in output, internal
+    assert "Maximum file size" in output
 
 
 def test_inspect_reports_cost_before_spending_it(session):
@@ -191,9 +202,54 @@ def test_chunks_can_be_written_to_disk(session, tmp_path):
     assert out.read_text().strip()
 
 
-def test_a_missing_file_is_a_message_not_a_crash(session):
-    output = session.call("convert_document", path="/nonexistent/nope.pdf")
-    assert "Not a file" in output
+def _text(result) -> str:
+    return "\n".join(block.text for block in result.content if getattr(block, "text", None))
+
+
+@pytest.mark.parametrize(
+    ("tool", "extra"),
+    [
+        ("convert_document", {}),
+        ("inspect_document", {}),
+        ("convert_to_chunks", {}),
+        ("convert_to_file", None),
+    ],
+)
+def test_a_missing_file_is_a_tool_error_not_a_crash(session, tmp_path, tool, extra):
+    arguments = {"output_dir": str(tmp_path)} if extra is None else extra
+    result = session.result(tool, path="/nonexistent/nope.pdf", **arguments)
+    assert result.is_error
+    assert "Not a file" in _text(result) or "Not found" in _text(result)
+
+
+@pytest.mark.parametrize("tool", ["convert_document", "convert_to_chunks", "convert_to_file"])
+def test_an_unsupported_or_broken_file_is_a_tool_error(session, tmp_path, tool):
+    legacy = tmp_path / "ancient.doc"
+    legacy.write_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 512)
+    broken = tmp_path / "broken.docx"
+    broken.write_bytes((FIXTURES / "sample.docx").read_bytes()[:300])
+    for path, says in ((legacy, "docx"), (broken, "broken.docx")):
+        arguments = {"output_dir": str(tmp_path / "out")} if tool == "convert_to_file" else {}
+        result = session.result(tool, path=str(path), **arguments)
+        assert result.is_error, (tool, path.name)
+        assert says in _text(result)
+
+
+def test_a_batch_with_some_failures_still_succeeds(session, tmp_path):
+    folder = tmp_path / "in"
+    folder.mkdir()
+    (folder / "good.md").write_text("# Fine\n\nBody.\n", encoding="utf-8")
+    (folder / "ancient.doc").write_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 512)
+    result = session.result("convert_to_file", path=str(folder), output_dir=str(tmp_path / "out"))
+    assert not result.is_error
+    assert "Wrote 1 file" in _text(result) and "Failed (1)" in _text(result)
+
+
+def test_an_offset_past_the_end_says_so(session):
+    path = str(FIXTURES / "sample.md")
+    result = session.result("convert_document", path=path, offset=10_000_000)
+    assert not result.is_error
+    assert "past the end" in _text(result)
 
 
 def test_an_unconvertible_file_explains_itself(session, tmp_path):
@@ -215,3 +271,121 @@ def test_ocr_is_opt_in_and_degrades_to_a_warning(session):
     assert "Papyrus notes" in asked
     assert "Run locally with OCR" not in asked  # already asked: no hint to ask again
     assert "OCR needs" in asked  # fails if the `ocr` argument is ignored
+
+
+# ── writing: no silent overwrite ─────────────────────────────────────
+
+
+def test_convert_to_file_refuses_to_overwrite_without_asking(session, tmp_path):
+    existing = tmp_path / "sample.md"
+    existing.write_text("keep me", encoding="utf-8")
+    receipt = session.call("convert_to_file", path=str(FIXTURES / "sample.pptx"), output_dir=str(tmp_path))
+    assert existing.read_text(encoding="utf-8") == "keep me"
+    assert "overwrite=true" in receipt
+    assert "Wrote 0 file" in receipt
+
+    receipt = session.call(
+        "convert_to_file", path=str(FIXTURES / "sample.pptx"), output_dir=str(tmp_path), overwrite=True
+    )
+    assert "Wrote 1 file" in receipt
+    assert existing.read_text(encoding="utf-8") != "keep me"
+
+
+def test_convert_to_file_never_writes_through_a_dangling_symlink(session, tmp_path):
+    outside = tmp_path / "outside.txt"
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    (out_dir / "sample.md").symlink_to(outside)
+    session.call("convert_to_file", path=str(FIXTURES / "sample.pptx"), output_dir=str(out_dir))
+    assert not outside.exists()
+
+
+def test_save_to_refuses_to_overwrite_without_asking(session, tmp_path):
+    out = tmp_path / "chunks.jsonl"
+    out.write_text("keep me", encoding="utf-8")
+    result = session.result("convert_to_chunks", path=str(FIXTURES / "sample.pdf"), save_to=str(out))
+    assert result.is_error
+    assert out.read_text(encoding="utf-8") == "keep me"
+    receipt = session.call(
+        "convert_to_chunks", path=str(FIXTURES / "sample.pdf"), save_to=str(out), overwrite=True
+    )
+    assert "Wrote" in receipt
+    assert out.read_text(encoding="utf-8") != "keep me"
+
+
+# ── confinement: PAPYRUS_MCP_ROOT ────────────────────────────────────
+
+
+@pytest.fixture(scope="module")
+def jail(tmp_path_factory):
+    root = tmp_path_factory.mktemp("jail")
+    (root / "docs").mkdir()
+    (root / "docs" / "sample.md").write_bytes((FIXTURES / "sample.md").read_bytes())
+    outside = tmp_path_factory.mktemp("outside")
+    (outside / "secret.md").write_text("# Secret\n\nnot for the agent\n", encoding="utf-8")
+    (root / "docs" / "link.md").symlink_to(outside / "secret.md")
+    return root, outside
+
+
+@pytest.fixture(scope="module")
+def confined(jail):
+    root, _ = jail
+    yield from _live_session({"PAPYRUS_MCP_ROOT": str(root)})
+
+
+def test_confined_server_reads_inside_its_root(confined, jail):
+    root, _ = jail
+    assert "Body" in confined.call("convert_document", path=str(root / "docs" / "sample.md"))
+
+
+@pytest.mark.parametrize("tool", ["convert_document", "inspect_document", "convert_to_chunks"])
+def test_confined_server_refuses_to_read_outside(confined, jail, tool):
+    _, outside = jail
+    result = confined.result(tool, path=str(outside / "secret.md"))
+    assert result.is_error
+    text = "\n".join(block.text for block in result.content if getattr(block, "text", None))
+    assert "PAPYRUS_MCP_ROOT" in text
+    assert "not for the agent" not in text
+
+
+def test_confined_server_refuses_symlinks_and_dotdot_out(confined, jail):
+    root, _ = jail
+    for path in (root / "docs" / "link.md", root / "docs" / ".." / ".." / "x.md", "~/.ssh/id_rsa"):
+        result = confined.result("convert_document", path=str(path))
+        assert result.is_error, path
+
+
+def test_confined_server_refuses_to_write_outside(confined, jail):
+    root, outside = jail
+    result = confined.result(
+        "convert_to_file", path=str(root / "docs" / "sample.md"), output_dir=str(outside / "out")
+    )
+    assert result.is_error
+    assert not (outside / "out").exists()
+    result = confined.result(
+        "convert_to_chunks", path=str(root / "docs" / "sample.md"), save_to=str(outside / "c.jsonl")
+    )
+    assert result.is_error
+    assert not (outside / "c.jsonl").exists()
+
+
+def test_confined_folder_batch_skips_symlinks_that_leave_the_root(confined, jail):
+    root, _ = jail
+    receipt = confined.call("convert_to_file", path=str(root / "docs"), output_dir=str(root / "out"))
+    assert (root / "out" / "sample.md").exists()
+    assert not (root / "out" / "link.md").exists()
+    assert "outside PAPYRUS_MCP_ROOT" in receipt
+
+
+def test_running_the_server_module_gives_no_runtime_warning():
+    """`python -m papyrus.mcp.server` must not warn that the module was imported twice."""
+    import subprocess
+
+    proc = subprocess.run(
+        [sys.executable, "-m", "papyrus.mcp.server"],
+        input=b"",
+        capture_output=True,
+        timeout=60,
+        env={**os.environ, **_ENV},
+    )
+    assert b"RuntimeWarning" not in proc.stderr, proc.stderr.decode(errors="replace")

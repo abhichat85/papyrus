@@ -39,7 +39,7 @@ const LIMITS: [string, string, string, string][] = [
   ["PAPYRUS_MAX_CSV_ROWS", "CSV rows", "50,000", "50,000"],
   ["PAPYRUS_MAX_ASSETS", "Extracted images", "500", "500"],
   ["(fixed)", "Nesting depth, archives in archives", "3", "3"],
-  ["PAPYRUS_RATE_LIMIT_PER_MINUTE", "Requests per visitor, per minute", "off", String(HOSTED_RATE_PER_MINUTE)],
+  ["PAPYRUS_RATE_LIMIT_PER_MINUTE", "Requests per visitor, per minute (about; counted on each server)", "off", String(HOSTED_RATE_PER_MINUTE)],
 ];
 
 const FETCH: [string, string][] = [

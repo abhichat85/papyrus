@@ -101,6 +101,11 @@ The examples below are real output from the test fixtures.
 {"type": "paragraph", "content": "Back to prose."}
 ```
 
+A newline inside `content` is a soft wrap and renders as one line, unless
+`metadata.line_breaks` is `true`: then each newline is a hard line break
+(rendered as a backslash at the end of the line). Plain-text files and
+subtitle cues use it, so their lines stay lines.
+
 ### list
 
 `content` is a list of items; each item has `text`, and optionally
@@ -196,9 +201,11 @@ JSON leaves.
 
 ### raw
 
-Verbatim Markdown, the escape hatch. Used for content that already is
-Markdown (a `.md` file, a notebook's Markdown cell) so it passes through
-untouched.
+Markdown passed through, the escape hatch. Used for content that already is
+Markdown (a `.md` file, a notebook's Markdown cell) so it passes through as
+written, except for active HTML (`<script>`, `on*=` handlers, `javascript:`
+URLs), which is removed when the block is made and again when it is
+rendered. See [HTML in the Markdown](output.md#html-in-the-markdown).
 
 ```json
 {"type": "raw", "content": "Some prose."}

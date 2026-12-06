@@ -349,3 +349,79 @@ def test_zip_demotes_member_headings(convert, fixtures):
     markdown = convert(fixtures / "sample.zip").markdown
     assert "### Notes" in markdown
     assert "\n# Notes" not in markdown
+
+
+# ── line structure in plain text, logs and subtitles ─────────────────
+
+
+def test_plain_text_keeps_its_line_breaks(convert, fixtures):
+    result = convert(fixtures / "sample.txt")
+    para = next(b for b in result.document.blocks if b.type == "paragraph")
+    assert para.content == "The goal is a universal ingestion engine.\nIt must never crash on bad input."
+    assert para.metadata.get("line_breaks") is True
+    # A hard line break, not a soft one a renderer would join into one line.
+    assert "The goal is a universal ingestion engine.\\\nIt must never crash" in result.markdown
+
+
+def test_a_log_keeps_one_line_per_line(convert_bytes):
+    log = (
+        "2026-01-01 10:00:00 INFO start\n"
+        "2026-01-01 10:00:01 WARN slow  disk\n\n"
+        "2026-01-01 10:00:02 INFO done\n"
+    )
+    result = convert_bytes(log.encode(), "app.log")
+    blocks = result.document.blocks
+    assert [b.type for b in blocks] == ["code"]
+    assert blocks[0].content == log.rstrip()
+    assert result.document.metadata["lines"] == 4
+    assert "```text\n2026-01-01 10:00:00 INFO start\n2026-01-01 10:00:01 WARN slow  disk\n" in result.markdown
+
+
+SRT = """1
+00:00:01,000 --> 00:00:04,000
+Hello there.
+How are you?
+
+2
+00:00:05,500 --> 00:00:07,000
+Fine, thanks.
+"""
+
+VTT = """WEBVTT - talk
+
+NOTE written by hand
+
+intro
+00:00:01.000 --> 00:00:04.000 align:start
+<v Roger Bingham>We are in New York City</v>
+
+00:00:05.000 --> 00:00:06.000
+<i>Applause</i>
+"""
+
+
+def test_subtitles_become_one_paragraph_per_cue_with_its_timing(convert_bytes):
+    result = convert_bytes(SRT.encode(), "talk.srt")
+    cues = [b for b in result.document.blocks if b.type == "paragraph"]
+    assert [c.content for c in cues] == [
+        "00:00:01,000 --> 00:00:04,000\nHello there.\nHow are you?",
+        "00:00:05,500 --> 00:00:07,000\nFine, thanks.",
+    ]
+    assert all(c.metadata.get("line_breaks") for c in cues)
+    assert result.document.metadata["cues"] == 2
+    assert "00:00:01,000 --> 00:00:04,000\\\nHello there.\\\nHow are you?" in result.markdown
+
+
+def test_webvtt_drops_its_header_notes_and_tags(convert_bytes):
+    result = convert_bytes(VTT.encode(), "talk.vtt")
+    cues = [b.content for b in result.document.blocks if b.type == "paragraph"]
+    assert cues == [
+        "00:00:01.000 --> 00:00:04.000\nRoger Bingham: We are in New York City",
+        "00:00:05.000 --> 00:00:06.000\nApplause",
+    ]
+    assert "WEBVTT" not in result.markdown and "NOTE" not in result.markdown
+
+
+def test_text_that_is_not_really_subtitles_falls_back_to_lines(convert_bytes):
+    result = convert_bytes(b"just some words\nand another line\n", "broken.srt")
+    assert [b.content for b in result.document.blocks] == ["just some words\nand another line"]

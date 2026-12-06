@@ -22,11 +22,11 @@ them.
 read -rs DATABASE_URL && export DATABASE_URL   # paste the Neon string; nothing is echoed or kept in history
 gcloud config set project papyrus-engine
 printf '%s' "$DATABASE_URL" | gcloud secrets create papyrus-database-url --data-file=-
-NUMBER="$(gcloud projects describe papyrus-engine --format='value(projectNumber)')"
-gcloud secrets add-iam-policy-binding papyrus-database-url \
-  --member="serviceAccount:${NUMBER}-compute@developer.gserviceaccount.com" \
-  --role=roles/secretmanager.secretAccessor
 ```
+
+`deploy/cloudrun-api.sh` (step 5) grants the service's own account,
+`papyrus-run@papyrus-engine.iam.gserviceaccount.com`, read access to this
+secret (`roles/secretmanager.secretAccessor` on this secret only); nothing else needs it.
 
 `DATABASE_URL` stays exported in this shell for the helpers in steps 3 and 6;
 never echo it, and close the shell when done. To rotate later, `gcloud secrets versions add papyrus-database-url

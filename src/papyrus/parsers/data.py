@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 from typing import Any
 
 from papyrus.config import ConvertOptions
@@ -12,7 +13,7 @@ from papyrus.detect import Detection
 from papyrus.errors import ParseError
 from papyrus.ir import Block, Document, ListItem, code, heading, list_block, paragraph, table
 from papyrus.parsers.base import BaseParser
-from papyrus.utils.tables import split_header, trim
+from papyrus.utils.tables import is_text_header, split_header, trim
 from papyrus.utils.text import decode
 
 
@@ -54,7 +55,7 @@ class CSVParser(BaseParser):
         if truncated:
             doc.warn(f"Truncated at {limit} rows (PAPYRUS_MAX_CSV_ROWS).")
 
-        header, body = split_header(rows, _has_header(text, delimiter))
+        header, body = split_header(rows, True if is_text_header(rows) else _has_header(text, delimiter))
         doc.metadata["rows"] = len(body)
         doc.metadata["columns"] = len(header) if header else (len(body[0]) if body else 0)
         doc.add(table(body, header=header))
@@ -81,14 +82,20 @@ class JSONParser(BaseParser):
             return doc
 
         try:
-            parsed = json.loads(text)
+            parsed = _loads(text)
+        except _TooDeep:
+            doc.warn(f"JSON is nested more than {_PARSE_DEPTH} levels deep — emitted verbatim.")
+            doc.add(code(text, "json"))
+            return doc
         except json.JSONDecodeError as exc:
             doc.warn(f"Invalid JSON ({exc.msg} at line {exc.lineno}) — emitted verbatim.")
             doc.add(code(text, "json"))
             return doc
 
         doc.metadata["json_root"] = type(parsed).__name__
-        doc.extend(_render_value(parsed, level=1, limits=options.limits))
+        cut: list[bool] = []
+        doc.extend(_render_value(parsed, level=1, limits=options.limits, cut=cut))
+        _warn_cut(doc, cut, options)
         return doc
 
 
@@ -102,7 +109,7 @@ class JSONLParser(BaseParser):
     def parse(self, data: bytes, filename: str, detection: Detection, options: ConvertOptions) -> Document:
         doc = self.new_document(data, filename, detection)
         records: list[Any] = []
-        bad = 0
+        bad = deep = 0
         for line in decode(data).splitlines():
             line = line.strip()
             if not line:
@@ -111,26 +118,90 @@ class JSONLParser(BaseParser):
                 doc.warn(f"Truncated at {options.limits.max_csv_rows} records.")
                 break
             try:
-                records.append(json.loads(line))
+                records.append(_loads(line))
+            except _TooDeep:
+                deep += 1
             except json.JSONDecodeError:
                 bad += 1
 
         if bad:
             doc.warn(f"Skipped {bad} malformed line(s).")
+        if deep:
+            doc.warn(f"Skipped {deep} record(s) nested more than {_PARSE_DEPTH} levels deep.")
         if not records:
             doc.warn("No valid JSON records found.")
             return doc
 
         doc.metadata["records"] = len(records)
-        doc.extend(_render_value(records, level=1, limits=options.limits))
+        cut: list[bool] = []
+        doc.extend(_render_value(records, level=1, limits=options.limits, cut=cut))
+        _warn_cut(doc, cut, options)
         return doc
+
+
+# ── nesting depth ────────────────────────────────────────────────────
+#
+# json.loads recurses in C once per level and raises RecursionError near
+# Python's recursion limit; _render_value recurses in Python. Neither is
+# allowed to get there: text nested past _PARSE_DEPTH is never parsed, and
+# rendering stops at Limits.max_nesting_depth.
+
+_PARSE_DEPTH = 512
+_STRING = re.compile(r'"(?:[^"\\]++|\\.)*+"')
+_BRACKET = re.compile(r"[\[\]{}]")
+
+
+class _TooDeep(Exception):
+    pass
+
+
+def _deeper_than(text: str, limit: int) -> bool:
+    """Does any bracket nest more than ``limit`` levels deep (strings ignored)?"""
+    if text.count("[") + text.count("{") <= limit:
+        return False
+    depth = 0
+    for match in _BRACKET.finditer(_STRING.sub("", text)):
+        if match.group() in "[{":
+            depth += 1
+            if depth > limit:
+                return True
+        else:
+            depth -= 1
+    return False
+
+
+def _loads(text: str) -> Any:
+    if _deeper_than(text, _PARSE_DEPTH):
+        raise _TooDeep
+    try:
+        return json.loads(text)
+    except RecursionError:  # a lowered recursion limit; never expected
+        raise _TooDeep from None
+
+
+def _warn_cut(doc: Document, cut: list[bool], options: ConvertOptions) -> None:
+    if cut:
+        doc.warn(
+            f"JSON nested more than {options.limits.max_nesting_depth} levels deep; "
+            "the deeper levels were left out."
+        )
 
 
 # ── value rendering ──────────────────────────────────────────────────
 
 
-def _render_value(value: Any, level: int, limits: Any, key: str | None = None) -> list[Block]:
+def _render_value(
+    value: Any, level: int, limits: Any, key: str | None = None, depth: int = 0, cut: list[bool] | None = None
+) -> list[Block]:
     blocks: list[Block] = []
+    if depth >= limits.max_nesting_depth and not _is_scalar(value):
+        # Past the ceiling: say where the cut is, render nothing below it.
+        if cut is not None and not cut:
+            cut.append(True)
+        if key:
+            blocks.append(heading(key, level))
+        blocks.append(paragraph("…"))
+        return blocks
 
     if isinstance(value, list):
         if _is_table_like(value):
@@ -148,7 +219,7 @@ def _render_value(value: Any, level: int, limits: Any, key: str | None = None) -
         if key:
             blocks.append(heading(key, level))
         for index, item in enumerate(value, 1):
-            blocks.extend(_render_value(item, min(level + 1, 6), limits, key=f"[{index}]"))
+            blocks.extend(_render_value(item, min(level + 1, 6), limits, f"[{index}]", depth + 1, cut))
         return blocks
 
     if isinstance(value, dict):
@@ -159,7 +230,7 @@ def _render_value(value: Any, level: int, limits: Any, key: str | None = None) -
         if scalars:
             blocks.append(Block("key_values", scalars))
         for k, v in nested.items():
-            blocks.extend(_render_value(v, min(level + 1, 6), limits, key=k))
+            blocks.extend(_render_value(v, min(level + 1, 6), limits, k, depth + 1, cut))
         return blocks
 
     text = _scalar(value)
@@ -204,7 +275,7 @@ def _columns(value: list[dict]) -> list[str]:
 
 
 def _has_header(text: str, delimiter: str) -> bool | None:
-    """`csv.Sniffer` compares row 0's types against the rows below it."""
+    """`csv.Sniffer` compares row 0's types against the rows below it (see `is_text_header`)."""
     sample = "\n".join(text.splitlines()[:30])
     try:
         return csv.Sniffer().has_header(sample)

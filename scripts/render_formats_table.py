@@ -20,12 +20,6 @@ END = "<!-- formats:end -->"
 ROOT = Path(__file__).resolve().parent.parent
 TARGETS = [ROOT / "README.md", ROOT / "docs" / "formats.md"]
 
-STATUS_LABEL = {
-    "supported": "Supported",
-    "local_only": "Local only, with OCR",
-    "detected_only": "Detected, not converted",
-    "not_supported": "Not in 1.0",
-}
 MAX_EXTENSIONS = 6
 
 
@@ -39,6 +33,8 @@ def _extensions(exts: list[str]) -> str:
 
 
 def render_matrix_table(matrix: list[dict[str, Any]]) -> str:
+    from papyrus.formats import STATUS_LABELS  # the labels `papyrus formats` shows
+
     rows = ["| Format | Extensions | Status | Notes |", "| --- | --- | --- | --- |"]
     for e in matrix:
         rows.append(
@@ -47,7 +43,7 @@ def render_matrix_table(matrix: list[dict[str, Any]]) -> str:
                 [
                     _cell(e["family"]),
                     _extensions(e["extensions"]),
-                    STATUS_LABEL[e["status"]],
+                    STATUS_LABELS[e["status"]],
                     _cell(e["notes"]),
                 ]
             )

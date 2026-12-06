@@ -80,7 +80,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     paragraphs: [
       "When you drop a file, the Papyrus Cloud server reads it into memory and passes it to the Papyrus engine, which converts it in memory and sends the result back. Then both let go of it. The engine has no database and the service it runs on has no disk volume, so uploads are never stored.",
       "One detail for the careful reader. The engine's web framework can buffer a large upload in the container's temporary scratch space while the file arrives. That space is not a volume, is not kept between requests, and goes when the container does.",
-      "To keep the number of conversions per minute fair, the Papyrus Cloud server passes your network address to the engine. The engine counts it in its own memory and does not write it to its log.",
+      "To keep the number of conversions per minute fair, the Papyrus Cloud server passes your network address to the engine. The engine counts it in its own memory and does not write it to its log. The Papyrus Cloud server also counts, in its own memory and for about a minute, how many of the links fetched for your network address failed.",
       "The Download all button and the agent package are built in your browser, from results already on your screen. Nothing is uploaded to make them.",
     ],
   },
@@ -202,7 +202,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     icon: "size",
     title: "Limits may change.",
     paragraphs: [
-      `Papyrus Cloud's limits today are ${HOSTED_FILE_LABEL} per file and the first ${HOSTED_PDF_PAGES} pages of a PDF, with a per-minute rate limit for each visitor. They exist to keep it free and available. Papyrus Dev's limits come with your plan. We may raise, lower or add limits at any time; the current figures for both are on the pricing page.`,
+      `Papyrus Cloud's limits today are ${HOSTED_FILE_LABEL} per file and the first ${HOSTED_PDF_PAGES} pages of a PDF, with an approximate per-minute rate limit for each visitor. They exist to keep it free and available. Papyrus Dev's limits come with your plan. We may raise, lower or add limits at any time; the current figures for both are on the pricing page.`,
       "We may also change or end any part of the service, and we may update these terms. The date at the top shows the last change.",
     ],
   },

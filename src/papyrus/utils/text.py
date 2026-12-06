@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from papyrus.utils.sanitize import escape_text
+
 _LIGATURES = {
     "ﬀ": "ff",
     "ﬁ": "fi",
@@ -78,8 +80,10 @@ def escape_md(text: str) -> str:
 
 
 def escape_cell(text: str) -> str:
-    """Table cells: pipes and newlines must not break the row."""
-    return str(text).replace("\\", "\\\\").replace("|", "\\|").replace("\n", "<br>").strip()
+    """Table cells: pipes and newlines must not break the row, and a `<` in
+    the cell's text must not open HTML (the `<br>` added here is ours)."""
+    escaped = escape_text(str(text).replace("\\", "\\\\").replace("|", "\\|"))
+    return escaped.replace("\n", "<br>").strip()
 
 
 # Block constructs that a line of document text can accidentally become.
@@ -127,6 +131,8 @@ def _escape_line(line: str) -> str:
         if match:
             indent, marker = match.group(1), match.group(2)
             rest = line[len(indent) + len(marker) :]
+            if marker.isdigit():  # `2.` is escaped as `2\.`: a backslash before a digit is literal
+                return f"{indent}{marker}\\{rest}"
             return f"{indent}\\{marker}{rest}"
     return line
 

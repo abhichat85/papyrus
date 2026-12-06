@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { EXTENSION, FORMAT_LABEL, renamed, targetSize, type ImageFormat } from "@/lib/image-tools";
+import { EXTENSION, FORMAT_LABEL, renamed, resizeSize, targetSize, type ImageFormat } from "@/lib/image-tools";
 import { Check, Choice, FileDrop, Notice, NumberField, Options, downloadBlob, humanSize, type PickedFile } from "./kit";
 
 type Result = { blob: Blob; url: string; width: number; height: number; name: string };
@@ -192,7 +192,8 @@ export function CompressImage() {
 
 export function ResizeImage() {
   const [files, setFiles] = useState<PickedFile[]>([]);
-  const [width, setWidth] = useState(1200);
+  // null: not typed yet, so the image keeps its own size (no upscaling by default).
+  const [width, setWidth] = useState<number | null>(null);
   const [height, setHeight] = useState(0);
   const [keepRatio, setKeepRatio] = useState(true);
   const file = files[0];
@@ -207,7 +208,7 @@ export function ResizeImage() {
   const { result, original, error } = useImageJob(
     file,
     (bitmap) => ({
-      size: targetSize(bitmap, { width: width || undefined, height: height || undefined }, keepRatio),
+      size: resizeSize(bitmap, width, height, keepRatio),
       format: sourceFormat,
       quality: 0.92,
       suffix: "-resized",
@@ -216,9 +217,26 @@ export function ResizeImage() {
   );
   return (
     <div className="tool-body">
-      <FileDrop accept="image/*" files={files} onChange={setFiles} hint="Saved in the same format it came in." />
+      <FileDrop
+        accept="image/*"
+        files={files}
+        onChange={(next) => {
+          // A new image starts at its own size again.
+          setFiles(next);
+          setWidth(null);
+          setHeight(0);
+        }}
+        hint="Saved in the same format it came in."
+      />
       <Options>
-        <NumberField label="Width (0 = auto)" value={width} onChange={(v) => setWidth(Math.max(0, v || 0))} min={0} suffix="px" />
+        <NumberField
+          label="Width (0 = auto)"
+          // Untouched, it shows the image's own width; with only a height typed, 0 (auto).
+          value={width ?? (height ? 0 : (original?.width ?? 0))}
+          onChange={(v) => setWidth(Math.max(0, v || 0))}
+          min={0}
+          suffix="px"
+        />
         <NumberField label="Height (0 = auto)" value={height} onChange={(v) => setHeight(Math.max(0, v || 0))} min={0} suffix="px" />
         <Check label="Keep proportions" checked={keepRatio} onChange={setKeepRatio} />
       </Options>

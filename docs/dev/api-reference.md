@@ -150,6 +150,21 @@ Responses: `200`: JSON, `ChunkResponse`. Errors: `400`, `401`, `413`, `415`, `42
 | `formats` | object of string |  |
 | `max_file_bytes` | integer |  |
 | `version` | string |  |
+| `families` | array of `FormatFamily` |  |
+| `statuses` | object of string |  |
+
+### `FormatFamily`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `family` | string |  |
+| `status` | string |  |
+| `status_label` | string |  |
+| `formats` | array of string |  |
+| `extensions` | array of string |  |
+| `media_types` | array of string |  |
+| `limits` | string |  |
+| `notes` | string |  |
 
 ### `DetectResponse`
 
@@ -232,7 +247,7 @@ Every non-2xx response has one shape, `ErrorResponse`:
 | `detail` | string or null |  |
 | `request_id` | string |  |
 
-`code` is one of: `bad_request`, `busy`, `file_too_large`, `internal`, `key_revoked`, `limit_exceeded`, `parse_error`, `quota_exceeded`, `rate_limited`, `timeout`, `too_many_pages`, `unauthorized`, `unsupported_format`.
+`code` is one of: `bad_request`, `busy`, `file_too_large`, `internal`, `key_revoked`, `limit_exceeded`, `method_not_allowed`, `not_found`, `parse_error`, `quota_exceeded`, `rate_limited`, `timeout`, `too_many_pages`, `unauthorized`, `unsupported_format`.
 What each means, and its status, is in [Errors](../errors.md).
 
 Papyrus Dev also sends these, which a self-hosted engine does not:

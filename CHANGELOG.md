@@ -113,9 +113,51 @@ follows [Semantic Versioning](https://semver.org/).
   (`docs/dev/api-reference.md`, checked in CI). The examples read the address
   and key from `$PAPYRUS_DEV_URL` and `$PAPYRUS_DEV_KEY` and run in CI against
   the hosted gate on an in-memory store.
+- `python -m papyrus` runs the CLI. `papyrus convert -o report.md` (one input) writes that
+  Markdown file, with its chunks, IR and assets beside it.
+- `GET /v1/formats` adds `families` (the 1.0 support matrix: family, status, status label,
+  extensions, media types, limits, notes) and `statuses`. `papyrus formats` and the MCP tool
+  `list_supported_formats` show the same matrix.
+- HTTP error codes `not_found` (404) and `method_not_allowed` (405).
+- `NotAFileError`, raised by `convert()` for a missing path: both a `ParseError` and a
+  `FileNotFoundError`.
+- IR: a paragraph with `metadata.line_breaks` renders each newline as a hard line break.
 
 ### Changed
 
+- Same file, same output: the Markdown frontmatter no longer carries `converted_at`, so two
+  conversions of the same bytes are byte-identical. The timestamp stays in `manifest.json`.
+- Audio and video (`.mp3`, `.wav`, `.m4a`, `.aac`, `.flac`, `.ogg`, `.opus`, `.mp4`, `.mov`, `.mkv`,
+  `.webm`, `.avi`, recognised by content or extension) and binary files no parser recognises are
+  refused with `unsupported_format` (CLI exit 1, HTTP 415, an MCP tool error) instead of being
+  returned as stray printable characters.
+- `papyrus formats`, `list_supported_formats` and `GET /v1/formats` list the support matrix, not
+  the internal parser registry; `formats` in the API response no longer includes `binary`,
+  `unknown` or formats Papyrus only refuses.
+- `papyrus inspect` and `papyrus formats` print to stdout; errors and progress stay on stderr.
+- The CLI prints file names, paths and hints as written: `report[draft].pdf` and
+  `'papyrus-engine[api]'` are no longer eaten as Rich markup.
+- `--chunk` or `--ir` without `-o` is a usage error (exit 2) instead of being ignored.
+- CSV and TSV: a first row of distinct, non-empty text cells is the header even when
+  `csv.Sniffer` misses it (every column text).
+- Plain text keeps its line breaks, a `.log` becomes one code block line for line, and `.srt` and
+  `.vtt` subtitles become one paragraph per cue with its timing.
+- PDF: running headers and footers are only looked for in the top and bottom tenth of a page, in
+  a font no bigger than body text, and never empty a page, so templated pages keep their text.
+- MCP: a missing, unsupported or unreadable file, and a batch that converts nothing, return a
+  tool error (`isError: true`); an `offset` past the end returns a note.
+- HTTP: `/docs`, `/redoc` and `/openapi.json` answer 404 when `PAPYRUS_API_KEY` is set (they
+  stay on for `papyrus serve` without a key and for Papyrus Dev) and load pinned Swagger UI and
+  ReDoc versions; `chunk_size` must be positive and `chunk_overlap` not negative (400); each
+  request is logged once (uvicorn's access log is off in `papyrus serve` and the container).
+- `ConvertOptions` raises `ValueError` for an unknown `images`, `table_format` or
+  `spreadsheet_values`, or a non-positive `chunk_size`.
+- The legacy Office hint says `--convert-to xlsx` for `.xls` and `pptx` for `.ppt`.
+- A line of document text that looks numbered is escaped as `2\.`, not `\2.`, which showed the
+  backslash.
+- The README's links are absolute and its diagram is plain text, so both work on PyPI.
+- Packaging: `Development Status :: 5 - Production/Stable`; the sdist no longer ships `tests/`;
+  `typer` is held below 0.28, whose help prints type names beside every option.
 - Site and docs analytics go to PostHog instead of Vercel Web Analytics, without `posthog-js`:
   the site posts anonymous events through its own `/ingest` path, with no cookie, no browser
   storage, no person profile and an id that lasts one page load. Page views keep only the reduced
@@ -179,6 +221,32 @@ follows [Semantic Versioning](https://semver.org/).
   for Next.js 16.0.0–16.4.4 (remote code execution in `next/og`'s
   `ImageResponse`, GHSA-vcvr-r3jv-pc5j), and DOMPurify 3.5.0, which fixes
   several cross-site scripting advisories in 3.4.18 and earlier.
+- Engine hardening after a security review of Papyrus Core:
+  - Table cells longer than 64 characters are never treated as numbers, and the number pattern,
+    the text and PDF list patterns and the PDF page-number pattern no longer backtrack
+    quadratically. A spreadsheet cell of 60,000 digits used to hold a worker past any time
+    budget; it now converts in milliseconds.
+  - Active HTML no longer reaches the Markdown. Extracted text escapes every `<` that could open
+    HTML, so a Word paragraph or an HTML `&lt;script&gt;` that says `<script>` stays text.
+    Markdown passed through (`.md` files, notebook cells and outputs) loses `<script>`, `<style>`,
+    `<iframe>`, `<object>`, `<embed>` and similar elements, `on*=` handlers and `javascript:` /
+    `vbscript:` / non-image `data:` URLs, and keeps everything else. See
+    [HTML in the Markdown](docs/output.md#html-in-the-markdown); renderers should still sanitise.
+  - Notebook `text/html` outputs go through the HTML parser (a DataFrame becomes a Markdown table)
+    instead of being passed through raw.
+  - `javascript:` image sources in HTML and `javascript:` hyperlinks in Word are dropped, like
+    `javascript:` links already were.
+  - Archive members named with Windows separators (`..\..\win.ini`), drive letters, rooted or
+    UNC paths, or a NUL byte are refused like `../` ones.
+  - The MCP server takes `PAPYRUS_MCP_ROOT` to confine every read and write to one directory, and
+    `convert_to_file` and `convert_to_chunks` take `overwrite` (default false): an existing file
+    is no longer replaced silently. See [What the server can touch](docs/mcp.md#what-the-server-can-touch).
+  - The HTTP server converts in a worker thread, so a slow document no longer stalls `/health`
+    and every other request on the same process.
+  - JSON nested more than 64 levels deep renders to that depth with a warning, and past 512 levels
+    is shown verbatim, instead of hitting Python's recursion limit.
+  - `papyrus convert --max-seconds` sets the time budget for one run. Core still sets none by
+    default; the docs now say the budget is checked between PDF pages and archive members.
 
 ## [0.1.0]
 

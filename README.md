@@ -26,7 +26,7 @@ It comes in three parts:
 - **Papyrus Cloud** is the hosted web app, a live converter built on the same
   engine, at <https://papyrus-web.vercel.app>.
 - **Papyrus Dev** is the engine as a hosted API, in private beta, request access:
-  ask at <https://papyrus-web.vercel.app/dev> (see [docs/dev.md](docs/dev.md)). Until you are in, run
+  ask at <https://papyrus-web.vercel.app/dev> (see [docs/dev.md](https://github.com/abhichat85/papyrus/blob/main/docs/dev.md)). Until you are in, run
   the HTTP API yourself (see [REST API](#rest-api)).
 
 ## Why Papyrus
@@ -108,7 +108,7 @@ against the parser registry and the fixtures. Regenerate with
 | PowerPoint (PPTX) | `.pptx`, `.pptm` | Supported | Slides in reading order, tables and speaker notes. |
 | Spreadsheets (XLSX, CSV, TSV) | `.xlsx`, `.xlsm`, `.csv`, `.tsv`, `.tab` | Supported | Displayed or stored values, merged cells, comments. Hidden sheets are skipped unless asked for. |
 | HTML and web pages | `.html`, `.htm`, `.xhtml` | Supported | Through upload or the link trick. Navigation, page headers and footers, scripts and forms are dropped. |
-| Text, Markdown and code | `.txt`, `.text`, `.log`, `.rst`, `.srt`, `.vtt`, and more | Supported | Markdown passes through (frontmatter kept); code becomes a fenced block with its language. |
+| Text, Markdown and code | `.txt`, `.text`, `.log`, `.rst`, `.srt`, `.vtt`, and more | Supported | Markdown passes through (frontmatter kept); code becomes a fenced block with its language. Plain text keeps its line breaks, a log becomes a code block, and subtitles one paragraph per cue with its timing. |
 | Data (JSON, JSONL, XML) | `.json`, `.jsonl`, `.ndjson`, `.xml`, `.rss`, `.atom` | Supported | Records become tables where they are uniform, and headings and key/value lists where they are not. |
 | EPUB | `.epub` | Supported | Chapters in spine (reading) order, with headings, tables and images. |
 | Email (EML) | `.eml` | Supported | Headers as key/values and the body; attachment names go in metadata. |
@@ -117,7 +117,7 @@ against the parser registry and the fixtures. Regenerate with
 | ZIP archives | `.zip` | Supported | Converted file by file; each member keeps its own heading. |
 | Images | `.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.tif`, and more | Local only, with OCR | Hosted returns the image's facts without OCR, with a "run locally with OCR" warning. |
 | Legacy Office (.doc, .xls, .ppt) | `.doc`, `.xls`, `.ppt` | Detected, not converted | Recognised and refused; the error says to save it as .docx, .xlsx or .pptx first. |
-| Audio and video | `.mp3`, `.wav`, `.m4a`, `.mp4`, `.mov`, `.webm` | Not in 1.0 | Not in 1.0. |
+| Audio and video | `.mp3`, `.wav`, `.m4a`, `.mp4`, `.mov`, `.webm`, and more | Not in 1.0 | Not in 1.0. Recognised by content or extension and refused with an unsupported-format error. |
 <!-- formats:end -->
 
 Scanned PDFs and images convert fully only when you run Papyrus locally with
@@ -142,7 +142,7 @@ Optional extras: `[api]` for the HTTP service, `[ocr]` for scanned PDFs
 and images (needs Tesseract on the host), and `[langchain]` and `[llamaindex]`
 for the framework integrations below. To work on Papyrus itself, clone
 the repo and run `uv pip install -e ".[api,dev]"`; see
-[`CONTRIBUTING.md`](CONTRIBUTING.md).
+[`CONTRIBUTING.md`](https://github.com/abhichat85/papyrus/blob/main/CONTRIBUTING.md).
 
 Check the install:
 
@@ -163,7 +163,7 @@ papyrus formats                                  # everything supported
 ```
 
 Run `papyrus convert --help` for every flag. More runnable examples are in
-[`examples/`](examples/README.md); CI runs each of them.
+[`examples/`](https://github.com/abhichat85/papyrus/blob/main/examples/README.md); CI runs each of them.
 
 ## Python quickstart
 
@@ -205,8 +205,8 @@ curl http://localhost:8787/health
 | `GET /health` | liveness (`/v1/health` too, and `/healthz` except on Cloud Run) |
 
 Errors share one shape, with request IDs; the codes are listed in
-[`docs/errors.md`](docs/errors.md). A Node example is in
-[`examples/http_api.ts`](examples/http_api.ts).
+[`docs/errors.md`](https://github.com/abhichat85/papyrus/blob/main/docs/errors.md). A Node example is in
+[`examples/http_api.ts`](https://github.com/abhichat85/papyrus/blob/main/examples/http_api.ts).
 
 **Convert a link.** Put the Papyrus Cloud address in front of any public
 document link:
@@ -265,19 +265,19 @@ Five tools: `inspect_document` (what is this, and what would reading it
 cost?), `convert_document`, `convert_to_file`, `convert_to_chunks`,
 `list_supported_formats`. Long documents paginate with the exact next call in
 the footer, so a long report never blows the context window. See
-[`examples/mcp_claude_code.md`](examples/mcp_claude_code.md).
+[`examples/mcp_claude_code.md`](https://github.com/abhichat85/papyrus/blob/main/examples/mcp_claude_code.md).
 
 ### Integrations and docs
 
 - **LangChain and LlamaIndex.** `papyrus.integrations.langchain.PapyrusLoader` and
   `papyrus.integrations.llamaindex.PapyrusReader` turn each heading-aware chunk into one
   document, with its heading path, page and checksum as metadata. See
-  [`docs/integrations.md`](docs/integrations.md).
-- **Claude Code skill.** [`integrations/claude-code/`](integrations/claude-code/README.md)
+  [`docs/integrations.md`](https://github.com/abhichat85/papyrus/blob/main/docs/integrations.md).
+- **Claude Code skill.** [`integrations/claude-code/`](https://github.com/abhichat85/papyrus/blob/main/integrations/claude-code/README.md)
   teaches Claude when to reach for the MCP tools.
-- **Developer docs.** Start with [`docs/quickstart.md`](docs/quickstart.md); the CLI, Python,
+- **Developer docs.** Start with [`docs/quickstart.md`](https://github.com/abhichat85/papyrus/blob/main/docs/quickstart.md); the CLI, Python,
   HTTP API, MCP, Docker and output-package references and the guides are in
-  [`docs/`](docs/).
+  [`docs/`](https://github.com/abhichat85/papyrus/tree/main/docs).
 
 ## Docker and self-hosting
 
@@ -319,20 +319,16 @@ out/
 Every file records where it came from: the frontmatter carries the source
 filename, format and sha256, and `<!-- papyrus:page N -->` anchors mark page
 boundaries. The Document IR is versioned (`schema_version`), with a JSON
-Schema in [`docs/ir.schema.json`](docs/ir.schema.json) and a reference in
-[`docs/IR.md`](docs/IR.md).
+Schema in [`docs/ir.schema.json`](https://github.com/abhichat85/papyrus/blob/main/docs/ir.schema.json) and a reference in
+[`docs/IR.md`](https://github.com/abhichat85/papyrus/blob/main/docs/IR.md).
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    A[bytes] --> B[detect]
-    B --> C[parser]
-    C --> D[(Document IR)]
-    D --> E[renderer]
-    E --> F[Markdown]
-    D --> G[chunks.jsonl]
-    D --> H[document.json]
+```text
+bytes → detect → parser → Document IR → renderer → Markdown
+                              │
+                              ├──→ chunks.jsonl
+                              └──→ document.json
 ```
 
 Detection reads magic bytes, not the filename. There is one parser per
@@ -342,8 +338,8 @@ parse files. That is what makes a new format a self-contained ~150-line file
 instead of a change to the whole pipeline, and it is why the same engine can
 emit Markdown today and a different target tomorrow.
 
-See [`AGENTS.md`](AGENTS.md) for the rules and
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the detail.
+See [`AGENTS.md`](https://github.com/abhichat85/papyrus/blob/main/AGENTS.md) for the rules and
+[`docs/ARCHITECTURE.md`](https://github.com/abhichat85/papyrus/blob/main/docs/ARCHITECTURE.md) for the detail.
 
 ## Benchmarks
 
@@ -375,9 +371,9 @@ headings. Docling has the best table-cell recall and is about 8× slower than
 Papyrus on PDFs. Marker and MinerU are PDF-first and do best on the scanned
 PDF, where OCR is on by default; Papyrus's OCR is opt-in, so out of the box
 it reads nothing from a scan. Papyrus's gaps are Excel, HTML tables and scans
-without opt-in OCR, which [`bench/ANALYSIS.md`](bench/ANALYSIS.md) explains,
+without opt-in OCR, which [`bench/ANALYSIS.md`](https://github.com/abhichat85/papyrus/blob/main/bench/ANALYSIS.md) explains,
 along with the four bugs the benchmark found and the fixes that followed.
-Full results, method and versions: [`bench/RESULTS.md`](bench/RESULTS.md).
+Full results, method and versions: [`bench/RESULTS.md`](https://github.com/abhichat85/papyrus/blob/main/bench/RESULTS.md).
 
 ## Privacy and security
 
@@ -392,22 +388,22 @@ filenames are sanitised against path traversal before they touch disk. There
 is no LLM call in the conversion path, and run locally, no document leaves
 the machine.
 
-To report a vulnerability, follow [`SECURITY.md`](SECURITY.md).
+To report a vulnerability, follow [`SECURITY.md`](https://github.com/abhichat85/papyrus/blob/main/SECURITY.md).
 
 ## Roadmap
 
 Papyrus is at 1.0.0 and on PyPI as `papyrus-engine`. Next up: Papyrus Dev, a
 hosted API, now in private beta. Changes are recorded in
-[`CHANGELOG.md`](CHANGELOG.md).
+[`CHANGELOG.md`](https://github.com/abhichat85/papyrus/blob/main/CHANGELOG.md).
 
 ## Contributing
 
 Contributions are welcome, especially new parsers. The one rule: **parsers
 never emit Markdown**; everything meets at the Document IR. Setup, tests,
 how to add a parser, and how to ship one as its own package are in
-[`CONTRIBUTING.md`](CONTRIBUTING.md). Binary test fixtures and demo
+[`CONTRIBUTING.md`](https://github.com/abhichat85/papyrus/blob/main/CONTRIBUTING.md). Binary test fixtures and demo
 documents are built, not committed: `make fixtures` and `make samples`
-regenerate them. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+regenerate them. Please follow the [Code of Conduct](https://github.com/abhichat85/papyrus/blob/main/CODE_OF_CONDUCT.md).
 
 **Sponsors.** Papyrus has a small, clearly labelled sponsor slot on the website
 (never in converted output, the CLI, MCP or the API). Details are at
@@ -422,8 +418,11 @@ is dual-licensed under **AGPL-3.0** or a commercial license from Artifex.
 Installing `papyrus-engine` installs PyMuPDF, so if you ship Papyrus inside
 a product, or run it as a network service, PyMuPDF's AGPL terms apply to
 that combined work unless you hold an Artifex license. Running it locally
-or using it in open-source work is unaffected. Everything else Papyrus
-depends on is under a permissive license.
+or using it in open-source work is unaffected. Of the rest, the `hosted` extra adds
+`psycopg` (LGPL-3.0), `certifi` (MPL-2.0, pulled in by the HTTP stack) is
+weak-copyleft, and older `chardet` releases the version range allows are
+LGPL-2.1 (current ones are 0BSD). Everything else is MIT, BSD or Apache-2.0.
+See [NOTICE](https://github.com/abhichat85/papyrus/blob/main/NOTICE).
 
 ---
 

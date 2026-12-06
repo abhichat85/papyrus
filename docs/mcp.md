@@ -13,7 +13,7 @@ extra to install.
 | `convert_document` | Read a file as Markdown. Long documents come back in slices; the footer gives the exact next call. |
 | `convert_to_file` | Write the Markdown to disk, for large files and folders, so it stays out of the context window. |
 | `convert_to_chunks` | Get heading-aware chunks with page numbers, for a retrieval index. |
-| `list_supported_formats` | List every format Papyrus reads. |
+| `list_supported_formats` | List what Papyrus reads, by format family and status, and what it refuses. |
 
 > **Note:** OCR is off by default. A scanned PDF or an image still converts,
 > with a warning (a PDF warns when at least half its pages have no text; an
@@ -32,6 +32,47 @@ claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp
 ```
 
 In a JSON host config, use `"papyrus-engine[ocr]"` as the `--from` value. Without OCR, the default line above stays the shortest way in.
+
+## Errors and slices
+
+A call that does nothing useful returns a tool error (`isError: true`), so
+the host and the agent can tell it from a result: a path that is not a file,
+a file Papyrus cannot convert (legacy Office, audio, video, a corrupt or
+password-protected file), and a path refused by `PAPYRUS_MCP_ROOT`. A
+`convert_to_file` batch where some files fail still succeeds and lists the
+failures; it is an error only when nothing was converted.
+`inspect_document` answers `"convertible": false`, with the reason, for a
+file it can identify but not convert.
+
+`convert_document` and `convert_to_chunks` return at most `max_chars`
+characters (default 20,000; a smaller value than 1,000 is raised to 1,000).
+An `offset` past the end returns a note with the document's length.
+
+## What the server can touch
+
+The server runs as you, so it can read any file you can read, and it writes
+wherever a tool call asks. An agent decides those paths, and a document it
+read can try to steer it. Two guards:
+
+- **`PAPYRUS_MCP_ROOT`.** Set it to a directory and every path a tool reads
+  or writes must resolve inside it, after `~` is expanded and symlinks are
+  followed. A path outside it, a `..` that climbs out, or a symlink that
+  points outside it is refused with a tool error, and a folder batch skips
+  (and lists) any file whose real path is outside it. Unset, nothing is
+  confined.
+- **No silent overwrite.** `convert_to_file` and `convert_to_chunks`
+  (`save_to=`) never replace an existing file, or write through an existing
+  symlink, unless the call passes `overwrite=true`. `convert_to_file` lists
+  what it left alone; `convert_to_chunks` returns a tool error.
+
+To confine the server to one project in Claude Code:
+
+```sh
+claude mcp add --env PAPYRUS_MCP_ROOT="$PWD" papyrus -- uvx --from papyrus-engine papyrus-mcp
+```
+
+In a JSON host config, put `"PAPYRUS_MCP_ROOT": "/path/to/project"` in the
+server's `"env"`.
 
 ## Claude Code
 

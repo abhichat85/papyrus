@@ -78,17 +78,64 @@ def test_null_bytes_do_not_reach_the_output(convert_bytes):
     assert "\x00" not in result.markdown
 
 
-def test_binary_with_no_parser_recovers_printable_runs(convert_bytes):
+def test_binary_with_no_parser_is_refused_not_dumped(convert_bytes):
+    """A binary blob no parser claims is refused: stray characters are not a conversion."""
     data = b"\x00\x01" * 50 + b"READABLE STRING HERE" + b"\x02\x03" * 50
-    result = convert_bytes(data, "mystery.dat")
-    assert "READABLE STRING HERE" in result.markdown
-    assert result.warnings
+    with pytest.raises(UnsupportedFormatError, match=r"mystery\.dat.*not a format Papyrus reads"):
+        convert_bytes(data, "mystery.dat")
 
 
-def test_legacy_office_fails_with_a_next_step(convert_bytes):
+@pytest.mark.parametrize(
+    ("name", "data"),
+    [
+        ("song.mp3", b"ID3\x04\x00\x00\x00\x00\x00\x00" + bytes(256)),
+        ("talk.wav", b"RIFF\x24\x00\x00\x00WAVEfmt " + bytes(256)),
+        ("clip.mp4", b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00" + bytes(256)),
+        ("renamed.txt", b"\x1a\x45\xdf\xa3\x9f\x42\x86\x81\x01\x42\x82\x84webm" + bytes(256)),
+        ("named-only.mov", b"not really a movie"),
+    ],
+)
+def test_audio_and_video_are_refused_as_unsupported(convert_bytes, name, data):
+    with pytest.raises(UnsupportedFormatError, match=r"Audio and video are not supported in Papyrus 1\.0"):
+        convert_bytes(data, name)
+
+
+@pytest.mark.parametrize(
+    ("name", "target"),
+    [("ancient.doc", "docx"), ("ledger.xls", "xlsx"), ("deck.ppt", "pptx"), ("mystery.bin", "docx")],
+)
+def test_legacy_office_fails_with_the_right_next_step(convert_bytes, name, target):
     ole2 = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 512
-    with pytest.raises(UnsupportedFormatError, match="convert-to docx"):
-        convert_bytes(ole2, "ancient.doc")
+    with pytest.raises(UnsupportedFormatError, match=f"--convert-to {target} "):
+        convert_bytes(ole2, name)
+
+
+# ── the Python API checks what it is given ───────────────────────────
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"images": "sideways"},
+        {"table_format": "markdown"},
+        {"spreadsheet_values": "raw"},
+        {"chunk_size": 0},
+        {"chunk_overlap": -1},
+    ],
+)
+def test_options_refuse_values_they_do_not_know(bad):
+    with pytest.raises(ValueError, match=next(iter(bad))):
+        ConvertOptions(**bad)
+
+
+def test_a_missing_file_is_file_not_found_and_still_a_papyrus_error(tmp_path):
+    from papyrus import convert
+    from papyrus.errors import PapyrusError
+
+    with pytest.raises(FileNotFoundError, match="Not a file"):
+        convert(tmp_path / "missing.pdf")
+    with pytest.raises(PapyrusError):
+        convert(tmp_path)  # a directory is not a file either
 
 
 # ── resource guards ──────────────────────────────────────────────────
@@ -326,3 +373,95 @@ def test_parser_bugs_surface_as_parse_errors_not_tracebacks(fixtures):
     converter = Converter(registry=ParserRegistry([Exploding()]))
     with pytest.raises(ParseError, match="ZeroDivisionError"):
         converter.convert_bytes(b"hello", "x.txt")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "..\\..\\win.ini",
+        "a/..\\..\\b.txt",
+        "a\\..\\..\\b.txt",
+        "C:\\x.txt",
+        "C:/x.txt",
+        "c:x.txt",
+        "\\\\server\\share\\x.txt",
+        "\\x.txt",
+        "/etc/passwd",
+        "../../etc/passwd",
+        "a/../../b.txt",
+        "ok\x00.txt",
+    ],
+)
+def test_archive_member_names_that_escape_are_refused(name):
+    """Windows separators, drive letters, UNC paths and NUL are traversal too."""
+    import zipfile as zf
+
+    from papyrus.parsers.archive import _wanted
+
+    member = zf.ZipInfo("placeholder.txt")
+    member.filename = name  # bypass ZipInfo's own normalisation, as a crafted archive can
+    assert not _wanted(member), name
+
+
+@pytest.mark.parametrize("name", ["report.pdf", "sub/dir/notes.txt", "a..b.txt", "dots../x.txt"])
+def test_archive_member_names_that_stay_inside_are_kept(name):
+    import zipfile as zf
+
+    from papyrus.parsers.archive import _wanted
+
+    assert _wanted(zf.ZipInfo(name)), name
+
+
+def test_backslash_traversal_member_is_not_converted(convert_bytes):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("..\\..\\win.ini", "should not appear")
+        archive.writestr("ok.txt", "visible content")
+    result = convert_bytes(buffer.getvalue(), "t.zip")
+    assert "should not appear" not in result.markdown
+    assert "visible content" in result.markdown
+
+
+# ── nesting depth ────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"[" * 10_000 + b"1" + b"]" * 10_000,
+        b'{"a":' * 10_000 + b"1" + b"}" * 10_000,
+        b'{"a":[' * 5_000 + b"1" + b"]}" * 5_000,
+    ],
+    ids=["array", "object", "mixed"],
+)
+def test_ten_thousand_deep_json_degrades_with_a_warning(convert_bytes, data):
+    """Deep nesting stops at a stated ceiling, not at Python's recursion limit."""
+    import time
+
+    started = time.perf_counter()
+    result = convert_bytes(data, "deep.json")
+    assert time.perf_counter() - started < 10
+    assert any("nest" in w.lower() for w in result.warnings), result.warnings
+
+
+def test_json_deeper_than_the_ceiling_is_cut_with_a_warning(convert_bytes):
+    depth = Limits().max_nesting_depth + 20
+    data = ('{"a":' * depth + '"bottom"' + "}" * depth).encode()
+    result = convert_bytes(data, "deep.json")
+    assert any(str(Limits().max_nesting_depth) in w for w in result.warnings), result.warnings
+    assert "bottom" not in result.markdown
+
+
+def test_json_within_the_ceiling_renders_whole(convert_bytes):
+    depth = 20
+    data = ('{"a":' * depth + '"bottom"' + "}" * depth).encode()
+    result = convert_bytes(data, "deep.json")
+    assert "bottom" in result.markdown
+    assert not result.warnings
+
+
+def test_deep_jsonl_record_degrades_with_a_warning(convert_bytes):
+    line = b"[" * 10_000 + b"1" + b"]" * 10_000
+    result = convert_bytes(b'{"ok": 1}\n' + line + b"\n", "deep.jsonl")
+    assert "ok" in result.markdown
+    assert any("nest" in w.lower() for w in result.warnings), result.warnings

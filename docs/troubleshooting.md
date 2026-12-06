@@ -59,8 +59,9 @@ Legacy binary Office format (.doc/.xls/.ppt). Convert it to the OOXML equivalent
 
 Papyrus recognises `.doc`, `.xls` and `.ppt` files but does not convert
 them. Save the file as `.docx`, `.xlsx` or `.pptx` in Word, Excel,
-PowerPoint or LibreOffice, or use the `soffice` line in the message, then
-convert the new file. Over HTTP this is `415 unsupported_format`.
+PowerPoint or LibreOffice, or use the `soffice` line in the message (it
+names `xlsx` for a `.xls` and `pptx` for a `.ppt`), then convert the new
+file. Over HTTP this is `415 unsupported_format`.
 
 ### A PDF is password-protected
 
@@ -105,15 +106,29 @@ tesseract --version
 Install whichever fails: the extra with pip, Tesseract with
 `brew install tesseract` or `sudo apt-get install tesseract-ocr`.
 
-### A file comes out as stray characters
+### An audio or video file is refused
 
 ```text
-Binary file with no matching parser — only printable text was recovered.
+Audio and video are not supported in Papyrus 1.0 ('talk.mp3' is audio/mpeg). Transcribe it first (with Whisper, for example) and convert the transcript.
 ```
 
-No parser handles this kind of file, so Papyrus kept the readable characters
-and warned. Audio, video and other binary formats are not supported; see
-[Formats](formats.md).
+Papyrus recognises audio and video (`.mp3`, `.wav`, `.m4a`, `.aac`, `.flac`,
+`.ogg`, `.opus`, `.mp4`, `.mov`, `.mkv`, `.webm`, `.avi`) by their content
+or extension and refuses them. The CLI exits with code 1, the HTTP API
+returns `415 unsupported_format`, and the MCP tools return an error. Run a
+speech-to-text tool first and convert its transcript.
+
+### A binary file is refused
+
+```text
+'data.bin' is a binary file, not a format Papyrus reads (no known file signature or extension). See `papyrus formats` for what it converts.
+```
+
+No parser recognises the file, and its bytes are not text, so Papyrus
+refuses it rather than return stray characters. It fails the same way as
+an audio file (exit code 1, `415 unsupported_format`). Inside a ZIP, such a
+member is listed with its type and size and marked "Not converted". See
+[Formats](formats.md) for what Papyrus reads.
 
 ### A spreadsheet shows 5% where I wanted 0.05
 
@@ -182,8 +197,8 @@ Converted the first 120 of 400 pages; the time limit of 60 s was reached.
 ```
 
 `PAPYRUS_MAX_SECONDS` is set, and the conversion stopped where it got to. A ZIP
-says the same with files instead of pages. Raise the budget, or set it to `0`
-for none. On Papyrus Dev the same situation is `504 timeout`, billed 0 pages:
+says the same with files instead of pages. Raise the budget (`--max-seconds`
+on the command line, for one run), or set it to `0` for none. On Papyrus Dev the same situation is `504 timeout`, billed 0 pages:
 send the document in parts.
 
 ### A ZIP is refused

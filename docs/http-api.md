@@ -11,7 +11,9 @@ papyrus serve --port 8787
 
 It listens on `127.0.0.1:8787` by default (`--host` changes that). Every
 example here uses `http://localhost:8787`. Interactive OpenAPI docs are at
-`/docs`.
+`/docs` (ReDoc at `/redoc`, the schema at `/openapi.json`). With
+`PAPYRUS_API_KEY` set they are turned off and answer `404 not_found`, so a
+private engine does not advertise its API; Papyrus Dev keeps them on.
 
 ## Convert a file
 
@@ -81,6 +83,15 @@ curl -F file=@report.pdf http://localhost:8787/v1/detect
 curl http://localhost:8787/v1/formats
 curl http://localhost:8787/health
 ```
+
+`GET /v1/formats` returns `formats` (each format id this engine converts,
+with the parser that reads it) and its `count`, `max_file_bytes`, `version`,
+and the 1.0 support matrix: `families`, one object per row of the
+[formats table](formats.md) (`family`, `status`, `status_label`, `formats`,
+`extensions`, `media_types`, `limits`, `notes`), and `statuses`, what each
+status means. Formats Papyrus recognises only to refuse (legacy Office, audio,
+video) appear in `families`, not in `formats`. `papyrus formats` and the MCP
+tool `list_supported_formats` show the same matrix.
 
 ## Pages
 

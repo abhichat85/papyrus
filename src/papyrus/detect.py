@@ -44,6 +44,10 @@ FORMATS: dict[str, tuple[str, tuple[str, ...]]] = {
         "image/*",
         (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp"),
     ),
+    # Not in 1.0: recognised (by magic first, then extension) only so they
+    # can be refused with a clear error instead of read as stray characters.
+    "audio": ("audio/*", (".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus")),
+    "video": ("video/*", (".mp4", ".mov", ".mkv", ".webm", ".avi")),
     "code": ("text/plain", ()),  # extensions come from CODE_LANGS
     "text": ("text/plain", (".txt", ".text", ".log", ".rst", ".srt", ".vtt")),
 }
@@ -121,6 +125,21 @@ IMAGE_MEDIA: dict[str, str] = {
     ".webp": "image/webp",
 }
 
+AV_MEDIA: dict[str, str] = {
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+    ".m4a": "audio/mp4",
+    ".aac": "audio/aac",
+    ".flac": "audio/flac",
+    ".ogg": "audio/ogg",
+    ".opus": "audio/opus",
+    ".mp4": "video/mp4",
+    ".mov": "video/quicktime",
+    ".mkv": "video/x-matroska",
+    ".webm": "video/webm",
+    ".avi": "video/x-msvideo",
+}
+
 # Filenames with no extension that we still recognise as code/config
 BARE_FILENAMES: dict[str, str] = {
     "dockerfile": "dockerfile",
@@ -182,6 +201,10 @@ def _by_magic(data: bytes, ext: str) -> Detection | None:
     if head[:4] in (b"II*\x00", b"MM\x00*"):
         return Detection("image", "image/tiff", ".tiff", confidence=1.0, via="magic")
 
+    av = _sniff_av(data)
+    if av is not None:
+        return av
+
     # Legacy OLE2 (.doc/.xls/.ppt) — recognised so we can fail with a
     # useful message rather than a mystery.
     if head.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
@@ -190,6 +213,56 @@ def _by_magic(data: bytes, ext: str) -> Detection | None:
     if head.startswith(b"PK\x03\x04") or head.startswith(b"PK\x05\x06"):
         return _sniff_zip(data, ext)
 
+    return None
+
+
+# MPEG audio frame sync for Layer III (MPEG-1, 2 and 2.5, with and without
+# CRC) and AAC ADTS. Listed rather than masked, so a UTF-16 byte-order mark
+# (FF FE) is never read as an MP3.
+_MPEG_SYNC = frozenset({0xFB, 0xFA, 0xF3, 0xF2, 0xE3, 0xE2})
+_ADTS_SYNC = frozenset({0xF1, 0xF9})
+# ISO base media brands that are pictures, not audio or video.
+_STILL_BRANDS = (b"heic", b"heix", b"heim", b"heis", b"mif1", b"msf1", b"avif", b"avis")
+
+
+def _av(ext: str, media: str) -> Detection:
+    fmt = "audio" if media.startswith("audio/") else "video"
+    return Detection(fmt, media, ext, confidence=0.95, via="magic")
+
+
+def _sniff_av(data: bytes) -> Detection | None:
+    """Audio and video containers, so they are refused rather than misread."""
+    head = data[:64]
+    if head.startswith(b"ID3"):
+        return _av(".mp3", "audio/mpeg")
+    if len(head) >= 3 and head[0] == 0xFF and (head[2] >> 4) != 0x0F:
+        if head[1] in _MPEG_SYNC:
+            return _av(".mp3", "audio/mpeg")
+        if head[1] in _ADTS_SYNC:
+            return _av(".aac", "audio/aac")
+    if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
+        return _av(".wav", "audio/wav")
+    if head[:4] == b"RIFF" and head[8:12] == b"AVI ":
+        return _av(".avi", "video/x-msvideo")
+    if head.startswith(b"fLaC"):
+        return _av(".flac", "audio/flac")
+    if head.startswith(b"OggS"):
+        if b"OpusHead" in head:
+            return _av(".opus", "audio/opus")
+        return _av(".ogg", "audio/ogg")
+    if head[4:8] == b"ftyp":
+        brand = head[8:12]
+        if brand in _STILL_BRANDS:
+            return None
+        if brand in (b"M4A ", b"M4B ", b"M4P "):
+            return _av(".m4a", "audio/mp4")
+        if brand == b"qt  ":
+            return _av(".mov", "video/quicktime")
+        return _av(".mp4", "video/mp4")
+    if head.startswith(b"\x1a\x45\xdf\xa3"):  # EBML: Matroska or WebM
+        if b"webm" in head:
+            return _av(".webm", "video/webm")
+        return _av(".mkv", "video/x-matroska")
     return None
 
 
@@ -226,7 +299,7 @@ def _by_name(filename: str, ext: str, data: bytes) -> Detection:
     for fmt, (media, exts) in FORMATS.items():
         if ext and ext in exts:
             lang = CODE_LANGS.get(ext, "")
-            media = IMAGE_MEDIA.get(ext, media)
+            media = IMAGE_MEDIA.get(ext) or AV_MEDIA.get(ext) or media
             return Detection(fmt, media, ext, lang=lang, confidence=0.85)
 
     # Unknown extension: guess from the content shape.

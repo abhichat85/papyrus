@@ -39,6 +39,11 @@ class Limits:
         default_factory=lambda: _int_env("PAPYRUS_MAX_ARCHIVE_BYTES", 400 * 1024 * 1024)
     )
     max_recursion_depth: int = 3
+    # Levels of JSON nesting rendered as headings and lists. Deeper values
+    # are left out with a warning; a document nested far deeper than this is
+    # shown verbatim instead of being parsed, so nothing recurses to
+    # Python's own limit.
+    max_nesting_depth: int = 64
     max_assets: int = field(default_factory=lambda: _int_env("PAPYRUS_MAX_ASSETS", 500))
     # Wall-clock budget for one conversion; 0 means none. When it runs out,
     # PDFs stop at the page they reached and archives at the file they
@@ -79,6 +84,21 @@ class ConvertOptions:
     spreadsheet_values: Literal["displayed", "stored"] = "displayed"
     include_speaker_notes: bool = True
     limits: Limits = field(default_factory=Limits)
+
+    def __post_init__(self) -> None:
+        # A typo here would otherwise be silently treated as some default.
+        for name, allowed in (
+            ("images", ("extract", "reference", "placeholder", "omit")),
+            ("table_format", ("pipe", "html", "csv")),
+            ("spreadsheet_values", ("displayed", "stored")),
+        ):
+            value = getattr(self, name)
+            if value not in allowed:
+                raise ValueError(f"{name} must be one of {', '.join(allowed)}, not {value!r}")
+        if self.chunk_size <= 0:
+            raise ValueError(f"chunk_size must be a positive number of characters, not {self.chunk_size}")
+        if self.chunk_overlap < 0:
+            raise ValueError(f"chunk_overlap must not be negative, not {self.chunk_overlap}")
 
     def with_(self, **kwargs: object) -> ConvertOptions:
         from dataclasses import replace

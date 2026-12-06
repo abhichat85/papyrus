@@ -205,3 +205,21 @@ export const TOOLS: Tool[] = [
 export const toolHref = (tool: Tool) => tool.href ?? `/tools/${tool.slug}`;
 
 export const findTool = (slug: string) => TOOLS.find((tool) => tool.slug === slug && !tool.href);
+
+/**
+ * A tool's link-preview card (app/tools/[slug]/opengraph-image.tsx): its
+ * title, its neighbours in the same category, and where it runs. The ↔ in a
+ * title is spelled out, since the preview's font has no arrows.
+ */
+export function toolCard(tool: Tool): { first: string; second: string; chips: string[]; points: string[] } {
+  const plain = (title: string) => title.replace(/\s*↔\s*/g, " and ");
+  const chips = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug)
+    .slice(0, 4)
+    .map((t) => plain(t.title));
+  return {
+    first: plain(tool.title),
+    second: "Free tool.",
+    chips,
+    points: ["Free", "No sign-up", tool.runs === "browser" ? "Runs in your browser" : "Uploads never stored"],
+  };
+}
