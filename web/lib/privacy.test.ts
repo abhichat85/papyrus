@@ -30,6 +30,23 @@ describe("/privacy", () => {
     expect(PRIVACY_TEXT).toContain("with any query string or fragment removed");
   });
 
+  it("describes PostHog as the code actually sends to it", () => {
+    const analytics = readFileSync(new URL("./analytics.ts", import.meta.url), "utf8");
+    expect(PRIVACY_TEXT).not.toContain("Vercel Web Analytics");
+    expect(PRIVACY_TEXT).toContain("PostHog Cloud in the US");
+    expect(analytics).toContain('DEFAULT_POSTHOG_HOST = "https://us.i.posthog.com"');
+    expect(PRIVACY_TEXT).toContain("It sets no cookie and stores nothing in your browser");
+    expect(PRIVACY_TEXT).toContain("lives only in the page's memory");
+    expect(analytics).toContain("let pageLoadId: string | null = null;");
+    expect(PRIVACY_TEXT).toContain("every event is sent as anonymous");
+    expect(analytics).toContain("$process_person_profile: false");
+    expect(PRIVACY_TEXT).toContain("asks PostHog not to look up a location");
+    expect(analytics).toContain("$geoip_disable: true");
+    expect(PRIVACY_TEXT).toContain("The events go to the site's own domain");
+    expect(analytics).toContain('CAPTURE_PATH = "/ingest/i/v0/e"');
+    expect(PRIVACY_TEXT).toContain("no PostHog script is loaded");
+  });
+
   it("explains every declared analytics property", () => {
     for (const name of EVENT_NAMES) {
       for (const property of EVENTS[name]) expect(PROPERTY_NOTES[property], `${name}.${property}`).toBeTruthy();
