@@ -9,6 +9,13 @@ import { CAPTURE_PATH, posthogHost } from "./lib/analytics";
 const repoRoot = path.join(__dirname, "..");
 
 const config: NextConfig = {
+  // The PostHog project token is public by design (every browser sends it).
+  // Vercel suggests renaming a NEXT_PUBLIC_ variable; if it was saved as
+  // POSTHOG_PROJECT_TOKEN, expose that one value to the browser here.
+  env: {
+    NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN:
+      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN || process.env.POSTHOG_PROJECT_TOKEN || "",
+  },
   reactStrictMode: true,
   devIndicators: false,
   turbopack: {
