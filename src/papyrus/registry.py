@@ -134,6 +134,7 @@ def default_registry() -> ParserRegistry:
     from papyrus.parsers.html import HTMLParser, XMLParser
     from papyrus.parsers.image import ImageParser
     from papyrus.parsers.legacy import LegacyOfficeParser, RTFParser
+    from papyrus.parsers.media import MediaParser
     from papyrus.parsers.notebook import NotebookParser
     from papyrus.parsers.office import DocxParser, PptxParser, XlsxParser
     from papyrus.parsers.pdf import PDFParser
@@ -156,6 +157,7 @@ def default_registry() -> ParserRegistry:
         CodeParser(),
         RTFParser(),
         LegacyOfficeParser(),
+        MediaParser(),
         ImageParser(),
         ArchiveParser(),
     ]

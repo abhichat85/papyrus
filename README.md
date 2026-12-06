@@ -117,7 +117,7 @@ against the parser registry and the fixtures. Regenerate with
 | ZIP archives | `.zip` | Supported | Converted file by file; each member keeps its own heading. |
 | Images | `.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.tif`, and more | Local only, with OCR | Hosted returns the image's facts without OCR, with a "run locally with OCR" warning. |
 | Legacy Office (.doc, .xls, .ppt) | `.doc`, `.xls`, `.ppt` | Detected, not converted | Recognised and refused; the error says to save it as .docx, .xlsx or .pptx first. |
-| Audio and video | `.mp3`, `.wav`, `.m4a`, `.mp4`, `.mov`, `.webm` | Not in 1.0 | Not in 1.0. |
+| Audio and video | `.mp3`, `.wav`, `.m4a`, `.mp4`, `.mov`, `.webm`, and more | Not in 1.0 | Not in 1.0. Recognised by content or extension and refused with an unsupported-format error. |
 <!-- formats:end -->
 
 Scanned PDFs and images convert fully only when you run Papyrus locally with

@@ -22,7 +22,7 @@ drift from the code; CI fails if it is stale.
 | ZIP archives | `.zip` | Supported | Converted file by file; each member keeps its own heading. |
 | Images | `.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.tif`, and more | Local only, with OCR | Hosted returns the image's facts without OCR, with a "run locally with OCR" warning. |
 | Legacy Office (.doc, .xls, .ppt) | `.doc`, `.xls`, `.ppt` | Detected, not converted | Recognised and refused; the error says to save it as .docx, .xlsx or .pptx first. |
-| Audio and video | `.mp3`, `.wav`, `.m4a`, `.mp4`, `.mov`, `.webm` | Not in 1.0 | Not in 1.0. |
+| Audio and video | `.mp3`, `.wav`, `.m4a`, `.mp4`, `.mov`, `.webm`, and more | Not in 1.0 | Not in 1.0. Recognised by content or extension and refused with an unsupported-format error. |
 <!-- formats:end -->
 
 Papyrus detects a file by its magic bytes, not its extension, so a renamed
@@ -42,7 +42,10 @@ warning. The [MCP tools](mcp.md) take `ocr=true` (same requirements).
 
 `.doc`, `.xls` and `.ppt` are recognised and refused, with an error that says
 to save the file as `.docx`, `.xlsx` or `.pptx` first. Audio and video are not
-in 1.0.
+in 1.0: they are recognised by their content or extension and refused with an
+unsupported-format error (CLI exit code 1, HTTP `415 unsupported_format`), as
+is any binary file Papyrus does not recognise. See
+[Troubleshooting](troubleshooting.md#an-audio-or-video-file-is-refused).
 
 ## Read next
 

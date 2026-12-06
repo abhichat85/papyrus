@@ -6,6 +6,7 @@ import re
 
 from papyrus.config import ConvertOptions
 from papyrus.detect import CODE_LANGS, Detection
+from papyrus.errors import UnsupportedFormatError
 from papyrus.ir import Block, Document, ListItem, code, heading, list_block, paragraph, raw
 from papyrus.parsers.base import BaseParser
 from papyrus.utils.sanitize import sanitize_markdown
@@ -59,9 +60,13 @@ def text_to_blocks(text: str, *, detect_headings: bool = True) -> list[Block]:
 
 
 class TextParser(BaseParser):
-    """Catch-all: plain text, logs, subtitles, unknown text-ish files."""
+    """Catch-all: plain text, logs, subtitles, unknown text-ish files.
 
-    formats = ("text", "binary", "unknown")
+    A binary file no other parser claimed is refused, not read: its
+    printable runs are stray characters, not a conversion.
+    """
+
+    formats = ("text", "unknown")
     label = "Plain text"
     priority = 900
 
@@ -73,10 +78,11 @@ class TextParser(BaseParser):
         doc = self.new_document(data, filename, detection)
 
         if detection.format == "binary":
-            doc.warn("Binary file with no matching parser — only printable text was recovered.")
-            text = clean(_printable_strings(data))
-        else:
-            text = clean(decode(data))
+            raise UnsupportedFormatError(
+                f"'{filename}' is a binary file, not a format Papyrus reads "
+                "(no known file signature or extension). See `papyrus formats` for what it converts."
+            )
+        text = clean(decode(data))
 
         if not text:
             doc.warn("File contained no extractable text.")
@@ -174,19 +180,3 @@ def _lift_title(doc: Document) -> None:
     if doc.blocks and doc.blocks[0].type == "heading":
         doc.title = str(doc.blocks[0].content)
         doc.blocks.pop(0)
-
-
-def _printable_strings(data: bytes, min_run: int = 6) -> str:
-    """Recover readable runs from a binary blob (the `strings(1)` trick)."""
-    out: list[str] = []
-    current: list[str] = []
-    for byte in data[:2_000_000]:
-        if 32 <= byte < 127 or byte in (9, 10, 13):
-            current.append(chr(byte))
-        else:
-            if len(current) >= min_run:
-                out.append("".join(current))
-            current = []
-    if len(current) >= min_run:
-        out.append("".join(current))
-    return "\n".join(out)

@@ -109,7 +109,8 @@ class ArchiveParser(BaseParser):
                 doc.add(heading(name, 2, member=name))
 
                 child_detection = detect(name, payload)
-                if child_detection.format in ("binary", "image") and not options.ocr:
+                unread = child_detection.format in ("binary", "audio", "video")
+                if unread or (child_detection.format == "image" and not options.ocr):
                     doc.add(
                         paragraph(
                             f"*Binary member — {child_detection.media_type}, "

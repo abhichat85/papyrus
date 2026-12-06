@@ -332,6 +332,19 @@ def test_a_binary_member_is_reported_not_dumped(convert):
     assert "\x00" not in markdown
 
 
+def test_an_audio_member_is_listed_not_converted(convert_bytes):
+    import io
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as z:
+        z.writestr("notes.txt", "Meeting notes.")
+        z.writestr("recording.mp3", b"ID3\x04\x00\x00\x00\x00\x00\x00" + bytes(512))
+    result = convert_bytes(buffer.getvalue(), "meeting.zip")
+    assert "Meeting notes." in result.markdown
+    assert "recording.mp3" in result.markdown and "Not converted" in result.markdown
+
+
 # ── found by the public corpus (bench/corpus.json) ───────────────────
 
 

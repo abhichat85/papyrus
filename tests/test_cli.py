@@ -129,3 +129,12 @@ def test_max_seconds_sets_the_time_budget_for_one_run(tmp_path, monkeypatch):
     assert runner.invoke(app, ["convert", str(doc), "--max-seconds", "30"]).exit_code == 0
     assert seen == [7, 30]
     assert runner.invoke(app, ["convert", str(doc), "--max-seconds", "-1"]).exit_code != 0
+
+
+def test_audio_is_refused_with_the_unsupported_message(tmp_path):
+    song = tmp_path / "song.mp3"
+    song.write_bytes(b"ID3\x04\x00\x00\x00\x00\x00\x00" + bytes(512))
+    result = runner.invoke(app, ["convert", str(song)])
+    assert result.exit_code == 1
+    assert "Audio and video are not supported" in " ".join(result.output.split())
+    assert "ID3" not in result.output

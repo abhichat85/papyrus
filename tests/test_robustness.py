@@ -78,11 +78,26 @@ def test_null_bytes_do_not_reach_the_output(convert_bytes):
     assert "\x00" not in result.markdown
 
 
-def test_binary_with_no_parser_recovers_printable_runs(convert_bytes):
+def test_binary_with_no_parser_is_refused_not_dumped(convert_bytes):
+    """A binary blob no parser claims is refused: stray characters are not a conversion."""
     data = b"\x00\x01" * 50 + b"READABLE STRING HERE" + b"\x02\x03" * 50
-    result = convert_bytes(data, "mystery.dat")
-    assert "READABLE STRING HERE" in result.markdown
-    assert result.warnings
+    with pytest.raises(UnsupportedFormatError, match=r"mystery\.dat.*not a format Papyrus reads"):
+        convert_bytes(data, "mystery.dat")
+
+
+@pytest.mark.parametrize(
+    ("name", "data"),
+    [
+        ("song.mp3", b"ID3\x04\x00\x00\x00\x00\x00\x00" + bytes(256)),
+        ("talk.wav", b"RIFF\x24\x00\x00\x00WAVEfmt " + bytes(256)),
+        ("clip.mp4", b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00" + bytes(256)),
+        ("renamed.txt", b"\x1a\x45\xdf\xa3\x9f\x42\x86\x81\x01\x42\x82\x84webm" + bytes(256)),
+        ("named-only.mov", b"not really a movie"),
+    ],
+)
+def test_audio_and_video_are_refused_as_unsupported(convert_bytes, name, data):
+    with pytest.raises(UnsupportedFormatError, match="Audio and video are not supported in Papyrus 1.0"):
+        convert_bytes(data, name)
 
 
 def test_legacy_office_fails_with_a_next_step(convert_bytes):

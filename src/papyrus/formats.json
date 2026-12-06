@@ -168,12 +168,12 @@
     },
     {
       "family": "Audio and video",
-      "formats": [],
+      "formats": ["audio", "video"],
       "status": "not_supported",
-      "extensions": [".mp3", ".wav", ".m4a", ".mp4", ".mov", ".webm"],
+      "extensions": [".mp3", ".wav", ".m4a", ".mp4", ".mov", ".webm", ".aac", ".flac", ".ogg", ".opus", ".mkv", ".avi"],
       "media_types": ["audio/*", "video/*"],
       "limits": "",
-      "notes": "Not in 1.0.",
+      "notes": "Not in 1.0. Recognised by content or extension and refused with an unsupported-format error.",
       "fixtures": []
     }
   ]

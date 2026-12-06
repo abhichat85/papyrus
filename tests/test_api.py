@@ -324,6 +324,14 @@ def test_unsupported_format_is_a_415(client):
     assert response.json()["code"] == "unsupported_format"
 
 
+def test_audio_is_a_415_not_mojibake(client):
+    mp3 = b"ID3\x04\x00\x00\x00\x00\x00\x00" + bytes(512)
+    response = client.post("/v1/convert", files={"file": ("song.mp3", mp3, "audio/mpeg")})
+    assert response.status_code == 415
+    assert response.json()["code"] == "unsupported_format"
+    assert "Audio and video" in response.json()["error"]
+
+
 def test_corrupt_document_is_a_422_not_a_500(client, fixtures):
     data = (fixtures / "sample.docx").read_bytes()[:400]
     response = client.post("/v1/convert", files={"file": ("broken.docx", data, "x")})
