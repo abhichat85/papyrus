@@ -3,12 +3,12 @@
   "name": "io.github.abhichat85/papyrus",
   "title": "Papyrus",
   "description": "Read any document as clean Markdown: PDF, Word, PowerPoint, Excel, HTML and more. Runs locally.",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "papyrus-engine",
-      "version": "0.1.0",
+      "version": "1.0.0",
       "transport": {
         "type": "stdio"
       }

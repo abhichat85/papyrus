@@ -14,11 +14,9 @@ them; numbers and file names will be your own. For the HTTP error codes, see
 ERROR: No matching distribution found for papyrus-engine
 ```
 
-PyPI is not live yet. Install from GitHub:
-
-```sh
-pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"
-```
+Check the name is `papyrus-engine`, and that your Python is 3.11 or newer:
+pip lists only the releases your Python can install. To install from GitHub
+instead, use `pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"`.
 
 ### pip says the Python version is wrong
 
@@ -48,7 +46,7 @@ Install the API extra: uv pip install 'papyrus-engine[api]'
 The HTTP server is an extra. Install it with the server's dependencies:
 
 ```sh
-pip install "papyrus-engine[api] @ git+https://github.com/abhichat85/papyrus"
+pip install "papyrus-engine[api]"
 ```
 
 ## Converting
@@ -264,7 +262,7 @@ The host could not start the server. In order:
   wait silently for input; stop it with Ctrl+C.
 
 ```sh
-uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp
+uvx --from papyrus-engine papyrus-mcp
 ```
 
 The first start downloads and builds the package, so it can take a while.

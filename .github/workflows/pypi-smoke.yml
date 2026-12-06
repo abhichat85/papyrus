@@ -1,0 +1,71 @@
+# After a release: install papyrus-engine (the release tag's version, or the
+# `version` input; 1.0.0 by default) from PyPI into a fresh
+# venv and check that the published package works. Runs when a GitHub
+# release is published, or by hand (Actions -> PyPI smoke -> Run workflow).
+#
+# PyPI can take a minute to serve a new version, so this waits for it first.
+
+name: PyPI smoke
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "papyrus-engine version to test"
+        default: "1.0.0"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Install from PyPI and convert
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      INPUT_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Work out the version
+        run: |
+          version="${INPUT_VERSION:-${TAG#v}}"
+          case "$version" in [0-9]*) ;; *) echo "bad version '${version}'"; exit 1 ;; esac
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+      - name: Wait for PyPI to serve the version
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS "https://pypi.org/pypi/papyrus-engine/${VERSION}/json" >/dev/null && exit 0
+            sleep 10
+          done
+          echo "PyPI has not published papyrus-engine ${VERSION} yet"; exit 1
+      - name: Install into a fresh venv
+        run: |
+          # The JSON API can answer before the simple index or CDN does, so retry.
+          python -m venv "$RUNNER_TEMP/venv"
+          for i in $(seq 1 8); do
+            "$RUNNER_TEMP/venv/bin/pip" install --no-cache-dir "papyrus-engine==${VERSION}" && exit 0
+            echo "install attempt ${i} failed; retrying in 30s"
+            sleep 30
+          done
+          echo "could not install papyrus-engine==${VERSION}"; exit 1
+      - name: papyrus --version
+        run: |
+          out="$("$RUNNER_TEMP/venv/bin/papyrus" --version)"
+          echo "$out"
+          case "$out" in *"${VERSION}"*) ;; *) echo "expected ${VERSION}"; exit 1 ;; esac
+      - name: Convert a document
+        run: |
+          # Run from outside the checkout so the installed package is the one imported.
+          cd "$RUNNER_TEMP"
+          printf '<h1>Smoke</h1><p>Hello from PyPI.</p>' > sample.html
+          "$RUNNER_TEMP/venv/bin/papyrus" convert sample.html -o out/
+          grep -q "Hello from PyPI" out/sample.md
+      - name: papyrus-mcp --help
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/venv/bin/papyrus-mcp" --help

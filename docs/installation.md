@@ -26,17 +26,16 @@ extras you add when you need them.
    python3 -m venv .venv && source .venv/bin/activate
    ```
 
-2. **Install from GitHub**
+2. **Install from PyPI**
 
-   PyPI is not live yet, so install from source. This gets the CLI, the
-   Python library and the MCP server:
+   This gets the CLI, the Python library and the MCP server:
 
    ```sh
-   pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"
+   pip install papyrus-engine
    ```
 
-   Once `papyrus-engine` is published, `pip install papyrus-engine` will do
-   the same.
+   To install the development version from source instead, use
+   `pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"`.
 
 3. **Check it**
 
@@ -63,7 +62,7 @@ what that feature needs.
 To install several at once, list them with commas:
 
 ```sh
-pip install "papyrus-engine[api,ocr] @ git+https://github.com/abhichat85/papyrus"
+pip install "papyrus-engine[api,ocr]"
 ```
 
 > **Note:** There is also a `[hosted]` extra. It is what the hosted Papyrus

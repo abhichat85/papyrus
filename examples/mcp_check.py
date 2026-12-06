@@ -2,10 +2,9 @@
 
     python examples/mcp_check.py
 
-Needs Papyrus installed (`pip install "papyrus-engine @
-git+https://github.com/abhichat85/papyrus"`; once it is on PyPI,
-`pip install papyrus-engine`). The MCP SDK is a core dependency. Prints one tool
-name per line and exits non-zero if the set is not what the docs promise.
+Needs Papyrus installed (`pip install papyrus-engine`). The MCP SDK is a core
+dependency. Prints one tool name per line and exits non-zero if the set is not
+what the docs promise.
 """
 
 from __future__ import annotations

@@ -29,8 +29,6 @@ papyrus inspect contract.docx
 
 ## GitHub Actions
 
-PyPI is not live yet, so install from source:
-
 ```yaml
 name: documents
 on: [push]
@@ -42,7 +40,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"
+      - run: pip install papyrus-engine
       - run: papyrus convert docs/ -o out/ --recursive
       - uses: actions/upload-artifact@v4
         with:
@@ -50,8 +48,8 @@ jobs:
           path: out/
 ```
 
-Once `papyrus-engine` is published, the install step is
-`pip install papyrus-engine`.
+To test the development version, install from source with
+`pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"`.
 
 ## Tips
 
