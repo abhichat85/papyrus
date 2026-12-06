@@ -43,9 +43,13 @@ from papyrus.utils.deadline import expired, mark_stopped
 from papyrus.utils.tables import split_header, trim
 from papyrus.utils.text import clean, looks_like_heading
 
-_BULLET_LINE = re.compile(r"^\s*[-*•·‣▪◦●○]\s+(.+)$")
-_NUMBER_LINE = re.compile(r"^\s*(\d{1,2})[.)]\s+(.+)$")
-_PAGE_NUMBER = re.compile(r"^\s*(page\s+)?\d+\s*(/\s*\d+)?\s*$", re.IGNORECASE)
+# `(\S.*|[^\S\n])` matches what `(.+)` did after a greedy `\s+`, without the two
+# competing for the same whitespace (which backtracked quadratically).
+_BULLET_LINE = re.compile(r"^\s*[-*•·‣▪◦●○]\s+(\S.*|[^\S\n])$")
+_NUMBER_LINE = re.compile(r"^\s*(\d{1,2})[.)]\s+(\S.*|[^\S\n])$")
+# The optional "/ N" group owns its leading whitespace, so no two adjacent
+# `\s*` share a run of spaces.
+_PAGE_NUMBER = re.compile(r"^\s*(?:page\s+)?\d+(?:\s*/\s*\d+)?\s*$", re.IGNORECASE)
 
 
 class PDFParser(BaseParser):

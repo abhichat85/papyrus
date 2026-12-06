@@ -443,3 +443,64 @@ def test_pages_header_on_convert_and_chunk(client, fixtures):
         response = client.post(path, files=_hard(fixtures, "financial-12p.pdf"), data=data)
         assert response.status_code == 200, (path, data)
         assert response.headers["X-Papyrus-Pages"] == "12", (path, data)
+
+
+# ── the event loop stays free ────────────────────────────────────────
+
+
+def _slow_converter(monkeypatch, started, release):
+    """Replace the converter with one that blocks until `release` (at most 5 s)."""
+    from papyrus.api import main
+
+    original = main._converter.convert_bytes
+
+    def slow(*args, **kwargs):
+        started.set()
+        release.wait(5)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(main._converter, "convert_bytes", slow)
+
+
+@pytest.mark.parametrize("path", ["/v1/convert", "/v1/chunk", "/v1/compare"])
+def test_a_slow_conversion_does_not_block_health(monkeypatch, path):
+    """Conversion is CPU-bound; on the event loop it would stall every request.
+
+    The converter blocks until health has answered (or 5 s pass), so a
+    conversion run on the loop fails this test in about 5 s instead of hanging.
+    """
+    import threading
+    import time
+
+    started, release = threading.Event(), threading.Event()
+    _slow_converter(monkeypatch, started, release)
+    # One shared portal (one event loop) for both requests, as under uvicorn.
+    with TestClient(app) as shared:
+        results: dict[str, int] = {}
+        worker = threading.Thread(
+            target=lambda: results.update(
+                status=shared.post(path, files={"file": ("a.txt", b"hello", "text/plain")}).status_code
+            )
+        )
+        worker.start()
+        try:
+            assert started.wait(5), "the conversion never started"
+            began = time.perf_counter()
+            health = shared.get("/v1/health")
+            elapsed = time.perf_counter() - began
+        finally:
+            release.set()
+            worker.join(10)
+    assert health.status_code == 200
+    assert elapsed < 2, f"/v1/health waited {elapsed:.1f}s behind a conversion"
+    assert results["status"] == 200
+
+
+def test_errors_raised_off_the_loop_keep_their_shape(client):
+    """A parse error raised in the worker thread is still a 422 with a request ID."""
+    response = client.post(
+        "/v1/convert", files={"file": ("b.docx", b"PK\x03\x04broken", "x")}, headers={"x-request-id": "abc"}
+    )
+    assert response.status_code == 422
+    body = response.json()
+    assert body["request_id"] == "abc" and body["code"] == "parse_error"

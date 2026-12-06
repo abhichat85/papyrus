@@ -421,8 +421,11 @@ is dual-licensed under **AGPL-3.0** or a commercial license from Artifex.
 Installing `papyrus-engine` installs PyMuPDF, so if you ship Papyrus inside
 a product, or run it as a network service, PyMuPDF's AGPL terms apply to
 that combined work unless you hold an Artifex license. Running it locally
-or using it in open-source work is unaffected. Everything else Papyrus
-depends on is under a permissive license.
+or using it in open-source work is unaffected. Of the rest, the `hosted` extra adds
+`psycopg` (LGPL-3.0), `certifi` (MPL-2.0, pulled in by the HTTP stack) is
+weak-copyleft, and older `chardet` releases the version range allows are
+LGPL-2.1 (current ones are 0BSD). Everything else is MIT, BSD or Apache-2.0.
+See [NOTICE](NOTICE).
 
 ---
 

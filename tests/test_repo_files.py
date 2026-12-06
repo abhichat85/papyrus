@@ -59,3 +59,30 @@ def test_papyrus_commands_in_docs_exist(name):
         assert word in commands or word in options, f"{name}: `papyrus {word}` is not a CLI command"
     for flag in re.findall(r"`papyrus (--[\w-]+)`", text):
         assert flag in options
+
+
+def test_supply_chain_files_exist():
+    assert "* @abhichat85" in (ROOT / ".github/CODEOWNERS").read_text()
+    ecosystems = {
+        u["package-ecosystem"]
+        for u in yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())["updates"]
+    }
+    assert ecosystems == {"pip", "npm", "github-actions"}
+    notice = (ROOT / "NOTICE").read_text()
+    assert "Copyright 2026 Abhishek Chatterjee" in notice and "AGPL" in notice
+
+
+def test_workflows_least_privilege_and_pinned():
+    import re
+
+    for name in ["ci.yml", "bench.yml", "release.yml"]:
+        wf = yaml.safe_load((ROOT / ".github/workflows" / name).read_text())
+        assert wf["permissions"] == {"contents": "read"}, name
+    release = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
+    assert "id-token" not in str(release["permissions"])
+    assert release["jobs"]["mcp-registry"]["environment"] == "pypi"
+    for path in (ROOT / ".github/workflows").glob("*.yml"):
+        for ref in re.findall(r"uses:\s*([\w.-]+/[\w./-]+)@(\S+)", path.read_text()):
+            owner = ref[0].split("/")[0]
+            if owner not in {"actions"}:
+                assert re.fullmatch(r"[0-9a-f]{40}", ref[1]), f"{path.name}: {ref[0]} not SHA-pinned"

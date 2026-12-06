@@ -326,3 +326,95 @@ def test_parser_bugs_surface_as_parse_errors_not_tracebacks(fixtures):
     converter = Converter(registry=ParserRegistry([Exploding()]))
     with pytest.raises(ParseError, match="ZeroDivisionError"):
         converter.convert_bytes(b"hello", "x.txt")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "..\\..\\win.ini",
+        "a/..\\..\\b.txt",
+        "a\\..\\..\\b.txt",
+        "C:\\x.txt",
+        "C:/x.txt",
+        "c:x.txt",
+        "\\\\server\\share\\x.txt",
+        "\\x.txt",
+        "/etc/passwd",
+        "../../etc/passwd",
+        "a/../../b.txt",
+        "ok\x00.txt",
+    ],
+)
+def test_archive_member_names_that_escape_are_refused(name):
+    """Windows separators, drive letters, UNC paths and NUL are traversal too."""
+    import zipfile as zf
+
+    from papyrus.parsers.archive import _wanted
+
+    member = zf.ZipInfo("placeholder.txt")
+    member.filename = name  # bypass ZipInfo's own normalisation, as a crafted archive can
+    assert not _wanted(member), name
+
+
+@pytest.mark.parametrize("name", ["report.pdf", "sub/dir/notes.txt", "a..b.txt", "dots../x.txt"])
+def test_archive_member_names_that_stay_inside_are_kept(name):
+    import zipfile as zf
+
+    from papyrus.parsers.archive import _wanted
+
+    assert _wanted(zf.ZipInfo(name)), name
+
+
+def test_backslash_traversal_member_is_not_converted(convert_bytes):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("..\\..\\win.ini", "should not appear")
+        archive.writestr("ok.txt", "visible content")
+    result = convert_bytes(buffer.getvalue(), "t.zip")
+    assert "should not appear" not in result.markdown
+    assert "visible content" in result.markdown
+
+
+# ── nesting depth ────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"[" * 10_000 + b"1" + b"]" * 10_000,
+        b'{"a":' * 10_000 + b"1" + b"}" * 10_000,
+        b'{"a":[' * 5_000 + b"1" + b"]}" * 5_000,
+    ],
+    ids=["array", "object", "mixed"],
+)
+def test_ten_thousand_deep_json_degrades_with_a_warning(convert_bytes, data):
+    """Deep nesting stops at a stated ceiling, not at Python's recursion limit."""
+    import time
+
+    started = time.perf_counter()
+    result = convert_bytes(data, "deep.json")
+    assert time.perf_counter() - started < 10
+    assert any("nest" in w.lower() for w in result.warnings), result.warnings
+
+
+def test_json_deeper_than_the_ceiling_is_cut_with_a_warning(convert_bytes):
+    depth = Limits().max_nesting_depth + 20
+    data = ('{"a":' * depth + '"bottom"' + "}" * depth).encode()
+    result = convert_bytes(data, "deep.json")
+    assert any(str(Limits().max_nesting_depth) in w for w in result.warnings), result.warnings
+    assert "bottom" not in result.markdown
+
+
+def test_json_within_the_ceiling_renders_whole(convert_bytes):
+    depth = 20
+    data = ('{"a":' * depth + '"bottom"' + "}" * depth).encode()
+    result = convert_bytes(data, "deep.json")
+    assert "bottom" in result.markdown
+    assert not result.warnings
+
+
+def test_deep_jsonl_record_degrades_with_a_warning(convert_bytes):
+    line = b"[" * 10_000 + b"1" + b"]" * 10_000
+    result = convert_bytes(b'{"ok": 1}\n' + line + b"\n", "deep.jsonl")
+    assert "ok" in result.markdown
+    assert any("nest" in w.lower() for w in result.warnings), result.warnings

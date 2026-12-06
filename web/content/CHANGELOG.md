@@ -174,6 +174,32 @@ follows [Semantic Versioning](https://semver.org/).
   for Next.js 16.0.0–16.4.4 (remote code execution in `next/og`'s
   `ImageResponse`, GHSA-vcvr-r3jv-pc5j), and DOMPurify 3.5.0, which fixes
   several cross-site scripting advisories in 3.4.18 and earlier.
+- Engine hardening after a security review of Papyrus Core:
+  - Table cells longer than 64 characters are never treated as numbers, and the number pattern,
+    the text and PDF list patterns and the PDF page-number pattern no longer backtrack
+    quadratically. A spreadsheet cell of 60,000 digits used to hold a worker past any time
+    budget; it now converts in milliseconds.
+  - Active HTML no longer reaches the Markdown. Extracted text escapes every `<` that could open
+    HTML, so a Word paragraph or an HTML `&lt;script&gt;` that says `<script>` stays text.
+    Markdown passed through (`.md` files, notebook cells and outputs) loses `<script>`, `<style>`,
+    `<iframe>`, `<object>`, `<embed>` and similar elements, `on*=` handlers and `javascript:` /
+    `vbscript:` / non-image `data:` URLs, and keeps everything else. See
+    [HTML in the Markdown](docs/output.md#html-in-the-markdown); renderers should still sanitise.
+  - Notebook `text/html` outputs go through the HTML parser (a DataFrame becomes a Markdown table)
+    instead of being passed through raw.
+  - `javascript:` image sources in HTML and `javascript:` hyperlinks in Word are dropped, like
+    `javascript:` links already were.
+  - Archive members named with Windows separators (`..\..\win.ini`), drive letters, rooted or
+    UNC paths, or a NUL byte are refused like `../` ones.
+  - The MCP server takes `PAPYRUS_MCP_ROOT` to confine every read and write to one directory, and
+    `convert_to_file` and `convert_to_chunks` take `overwrite` (default false): an existing file
+    is no longer replaced silently. See [What the server can touch](docs/mcp.md#what-the-server-can-touch).
+  - The HTTP server converts in a worker thread, so a slow document no longer stalls `/health`
+    and every other request on the same process.
+  - JSON nested more than 64 levels deep renders to that depth with a warning, and past 512 levels
+    is shown verbatim, instead of hitting Python's recursion limit.
+  - `papyrus convert --max-seconds` sets the time budget for one run. Core still sets none by
+    default; the docs now say the budget is checked between PDF pages and archive members.
 
 ## [0.1.0]
 

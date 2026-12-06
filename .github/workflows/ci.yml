@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   engine:
     name: Engine (Python ${{ matrix.python }})
@@ -20,7 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           enable-cache: true
       - name: Install
@@ -77,7 +80,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           enable-cache: true
       - name: Install
@@ -133,7 +136,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           enable-cache: true
       - name: Build sdist and wheel
@@ -174,7 +177,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           enable-cache: true
       - uses: actions/setup-node@v4
@@ -211,7 +214,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           enable-cache: true
       - name: Install
@@ -279,7 +282,7 @@ jobs:
           urls=$(curl -fsS http://127.0.0.1:3493/sitemap.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' | tr '\n' ' ')
           echo "urls=$urls http://127.0.0.1:3493/llms.txt" >> "$GITHUB_OUTPUT"
       - name: Internal links (any broken one fails the job)
-        uses: lycheeverse/lychee-action@v2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: --no-progress --include '^http://127\.0\.0\.1:3493' --include-fragments ${{ steps.pages.outputs.urls }}
           output: lychee/docs-internal.md
@@ -381,7 +384,7 @@ jobs:
           urls=$(curl -fsS http://127.0.0.1:3492/sitemap.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' | tr '\n' ' ')
           echo "urls=$urls http://127.0.0.1:3492/llms.txt" >> "$GITHUB_OUTPUT"
       - name: Internal links (any broken one fails the job)
-        uses: lycheeverse/lychee-action@v2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: --no-progress --include '^http://127\.0\.0\.1:3492' --include-fragments ${{ steps.pages.outputs.urls }}
           output: lychee/internal.md
@@ -389,7 +392,7 @@ jobs:
       # GitHub and other hosts rate-limit CI runners, so external links are
       # reported in the job summary but never fail the build.
       - name: External links (reported, not fatal)
-        uses: lycheeverse/lychee-action@v2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         continue-on-error: true
         with:
           args: --no-progress --exclude '^http://127\.0\.0\.1' --accept '200..=299,429' --max-concurrency 4 ${{ steps.pages.outputs.urls }}

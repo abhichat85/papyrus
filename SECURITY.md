@@ -39,6 +39,10 @@ to hear about:
   executes input. The only external program is Tesseract, when the optional OCR
   extra is installed and enabled, and it is called with file paths Papyrus
   controls.
+- **Output.** Active HTML or a script URL that survives into the Markdown
+  (see [HTML in the Markdown](docs/output.md#html-in-the-markdown)). Papyrus
+  neutralises it as defence in depth; a consumer that renders the Markdown
+  as HTML should still sanitise it.
 - **Limits.** A way around the ceilings in `Limits` (file size, archive
   expansion and member count, page count, table cells, nesting depth, time
   budget) so that a small input does disproportionate work.

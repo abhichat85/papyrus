@@ -40,7 +40,10 @@ Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engi
   Pass `max_chars` to bound the output.
 - `convert_to_file`: for large documents and batches. It writes the Markdown
   to disk and reports what was written, so the text stays out of your
-  context. Then read only the parts you need.
+  context. Then read only the parts you need. It never replaces an existing
+  file: the receipt lists what it left alone. Pass `overwrite=true` only
+  when the user wants those files replaced (the same goes for
+  `convert_to_chunks` with `save_to`).
 - `convert_to_chunks`: when building a retrieval index. Returns
   heading-aware chunks with their source locations.
 - `list_supported_formats`: check whether a format is handled before
@@ -54,6 +57,8 @@ Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engi
 3. Indexing for search: `convert_to_chunks`.
 4. Read any warnings or notes a tool reports (`convert_document` and
    `inspect_document` surface them) before trusting the result.
+5. A "Refused: ... outside PAPYRUS_MCP_ROOT" error means the server is
+   confined to one directory. Work inside it; do not look for ways around it.
 
 ## Scanned PDFs and images
 

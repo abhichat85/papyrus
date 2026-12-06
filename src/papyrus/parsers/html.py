@@ -27,6 +27,7 @@ from papyrus.ir import (
     table,
 )
 from papyrus.parsers.base import BaseParser
+from papyrus.utils.sanitize import is_safe_url
 from papyrus.utils.tables import split_header, trim
 from papyrus.utils.text import clean, decode
 
@@ -68,12 +69,7 @@ class HTMLParser(BaseParser):
             doc.title = clean(str(soup.title.string))
         doc.metadata.update(_meta_tags(soup))
 
-        from bs4 import Comment
-
-        for tag in soup.find_all(list(_DROP)):
-            tag.decompose()
-        for comment in soup.find_all(string=lambda text: isinstance(text, Comment)):
-            comment.extract()
+        _strip_chrome(soup)
 
         root = None
         for selector in _MAIN:
@@ -124,6 +120,29 @@ class XMLParser(BaseParser):
 # ── HTML walking ─────────────────────────────────────────────────────
 
 
+def _strip_chrome(soup: Any) -> None:
+    """Remove script, style, navigation and comments before walking."""
+    from bs4 import Comment
+
+    for tag in soup.find_all(list(_DROP)):
+        tag.decompose()
+    for comment in soup.find_all(string=lambda text: isinstance(text, Comment)):
+        comment.extract()
+
+
+def html_fragment_blocks(markup: str, options: ConvertOptions) -> list[Block]:
+    """IR blocks for a fragment of HTML embedded in another format.
+
+    A notebook's `text/html` output, for one: a pandas DataFrame becomes a
+    real table, and nothing in the fragment is passed through as raw HTML.
+    """
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(markup, "lxml")
+    _strip_chrome(soup)
+    return _walk(soup.body or soup, options)
+
+
 def _walk(node: Any, options: ConvertOptions, depth: int = 0) -> list[Block]:
     blocks: list[Block] = []
     if depth > 40:  # pathological nesting guard
@@ -166,8 +185,9 @@ def _walk(node: Any, options: ConvertOptions, depth: int = 0) -> list[Block]:
         elif name == "hr":
             blocks.append(rule())
         elif name == "img":
-            src = child.get("src") or ""
-            if src:
+            src = (child.get("src") or "").strip()
+            # The same scheme check as links: a `javascript:` image is dropped.
+            if src and is_safe_url(src):
                 blocks.append(image(clean(child.get("alt") or ""), src))
         elif name == "figure":
             inner = _walk(child, options, depth + 1)
@@ -201,15 +221,18 @@ def _inline(node: Any) -> str:
         if name == "a":
             href = (child.get("href") or "").strip()
             label = _inline(child).strip()
-            if label and href and not href.startswith("javascript:"):
+            if label and href and is_safe_url(href):
                 parts.append(f"[{label}]({href})")
             elif label:
                 parts.append(label)
             continue
         if name == "img":
             src = (child.get("src") or "").strip()
-            if src:
-                parts.append(f"![{clean(child.get('alt') or '')}]({src})")
+            alt = clean(child.get("alt") or "")
+            if src and is_safe_url(src):
+                parts.append(f"![{alt}]({src})")
+            elif alt:
+                parts.append(alt)
             continue
         mark = _INLINE_MARKS.get(name)
         inner = _inline(child)

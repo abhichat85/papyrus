@@ -4,7 +4,17 @@ from __future__ import annotations
 
 import re
 
-_NUMERIC = re.compile(r"^-?[\d,]*\.?\d+\s*%?$|^[($]-?[\d,]*\.?\d+[)]?$")
+# `[\d,]*(?:\d|\.\d+)` accepts exactly what `[\d,]*\.?\d+` did, but it has
+# no two quantifiers competing for the same digits, so a failing match
+# backtracks linearly rather than quadratically (CWE-1333). The length cap
+# below bounds it further: no real number in a table cell is 64 characters.
+_NUMERIC = re.compile(r"^-?[\d,]*(?:\d|\.\d+)\s*%?$|^[($]-?[\d,]*(?:\d|\.\d+)[)]?$")
+MAX_NUMERIC_LENGTH = 64
+
+
+def _numeric(value: str) -> bool:
+    """True when a (stripped) cell reads as a number. Long cells never do."""
+    return len(value) <= MAX_NUMERIC_LENGTH and _NUMERIC.match(value) is not None
 
 
 def trim(rows: list[list[str]]) -> list[list[str]]:
@@ -51,7 +61,7 @@ def split_header(rows: list[list[str]], hint: bool | None = None) -> tuple[list[
     # No signal: only promote a fully populated, entirely non-numeric row.
     if not all(c.strip() for c in first):
         return None, rows
-    if any(_NUMERIC.match(c.strip()) for c in first):
+    if any(_numeric(c.strip()) for c in first):
         return None, rows
     return first, body
 
@@ -62,10 +72,10 @@ def alignments(header: list[str] | None, rows: list[list[str]]) -> list[str]:
     out: list[str] = []
     for i in range(width):
         column = [r[i] for r in rows if i < len(r) and r[i].strip()]
-        numeric = column and all(_NUMERIC.match(c.strip()) for c in column)
+        numeric = column and all(_numeric(c.strip()) for c in column)
         out.append("---:" if numeric else "---")
     return out
 
 
 def is_numeric(value: str) -> bool:
-    return bool(_NUMERIC.match(value.strip()))
+    return _numeric(value.strip())

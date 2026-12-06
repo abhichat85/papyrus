@@ -25,8 +25,7 @@ _ROOT = Path(__file__).resolve().parents[1]
 _ENV = {"PYTHONPATH": os.pathsep.join([str(_ROOT / "tests" / "ocr_stub"), str(_ROOT / "src")])}
 
 
-@pytest.fixture(scope="module")
-def session():
+def _live_session(extra_env: dict[str, str] | None = None):
     """A live MCP session against `papyrus-mcp` over stdio.
 
     The session runs on a dedicated thread that owns its event loop, so the
@@ -43,9 +42,10 @@ def session():
     loop = asyncio.new_event_loop()
     ready = threading.Event()
     state: dict[str, object] = {}
+    env = {**_ENV, **(extra_env or {})}
 
     async def serve():
-        params = StdioServerParameters(command=sys.executable, args=["-m", "papyrus.mcp.server"], env=_ENV)
+        params = StdioServerParameters(command=sys.executable, args=["-m", "papyrus.mcp.server"], env=env)
         stop = asyncio.Event()
         state["stop"] = stop
         try:
@@ -75,8 +75,11 @@ def session():
         return asyncio.run_coroutine_threadsafe(coro, loop).result(timeout=60)
 
     class Bridge:
+        def result(self, name: str, **arguments):
+            return submit(client.call_tool(name, arguments))
+
         def call(self, name: str, **arguments) -> str:
-            result = submit(client.call_tool(name, arguments))
+            result = self.result(name, **arguments)
             return "\n".join(block.text for block in result.content if getattr(block, "text", None))
 
         def tools(self) -> list[str]:
@@ -87,6 +90,11 @@ def session():
     loop.call_soon_threadsafe(state["stop"].set)
     thread.join(timeout=10)
     loop.close()
+
+
+@pytest.fixture(scope="module")
+def session():
+    yield from _live_session()
 
 
 def test_server_advertises_its_tools(session):
@@ -215,3 +223,107 @@ def test_ocr_is_opt_in_and_degrades_to_a_warning(session):
     assert "Papyrus notes" in asked
     assert "Run locally with OCR" not in asked  # already asked: no hint to ask again
     assert "OCR needs" in asked  # fails if the `ocr` argument is ignored
+
+
+# ── writing: no silent overwrite ─────────────────────────────────────
+
+
+def test_convert_to_file_refuses_to_overwrite_without_asking(session, tmp_path):
+    existing = tmp_path / "sample.md"
+    existing.write_text("keep me", encoding="utf-8")
+    receipt = session.call("convert_to_file", path=str(FIXTURES / "sample.pptx"), output_dir=str(tmp_path))
+    assert existing.read_text(encoding="utf-8") == "keep me"
+    assert "overwrite=true" in receipt
+    assert "Wrote 0 file" in receipt
+
+    receipt = session.call(
+        "convert_to_file", path=str(FIXTURES / "sample.pptx"), output_dir=str(tmp_path), overwrite=True
+    )
+    assert "Wrote 1 file" in receipt
+    assert existing.read_text(encoding="utf-8") != "keep me"
+
+
+def test_convert_to_file_never_writes_through_a_dangling_symlink(session, tmp_path):
+    outside = tmp_path / "outside.txt"
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    (out_dir / "sample.md").symlink_to(outside)
+    session.call("convert_to_file", path=str(FIXTURES / "sample.pptx"), output_dir=str(out_dir))
+    assert not outside.exists()
+
+
+def test_save_to_refuses_to_overwrite_without_asking(session, tmp_path):
+    out = tmp_path / "chunks.jsonl"
+    out.write_text("keep me", encoding="utf-8")
+    result = session.result("convert_to_chunks", path=str(FIXTURES / "sample.pdf"), save_to=str(out))
+    assert result.is_error
+    assert out.read_text(encoding="utf-8") == "keep me"
+    receipt = session.call(
+        "convert_to_chunks", path=str(FIXTURES / "sample.pdf"), save_to=str(out), overwrite=True
+    )
+    assert "Wrote" in receipt
+    assert out.read_text(encoding="utf-8") != "keep me"
+
+
+# ── confinement: PAPYRUS_MCP_ROOT ────────────────────────────────────
+
+
+@pytest.fixture(scope="module")
+def jail(tmp_path_factory):
+    root = tmp_path_factory.mktemp("jail")
+    (root / "docs").mkdir()
+    (root / "docs" / "sample.md").write_bytes((FIXTURES / "sample.md").read_bytes())
+    outside = tmp_path_factory.mktemp("outside")
+    (outside / "secret.md").write_text("# Secret\n\nnot for the agent\n", encoding="utf-8")
+    (root / "docs" / "link.md").symlink_to(outside / "secret.md")
+    return root, outside
+
+
+@pytest.fixture(scope="module")
+def confined(jail):
+    root, _ = jail
+    yield from _live_session({"PAPYRUS_MCP_ROOT": str(root)})
+
+
+def test_confined_server_reads_inside_its_root(confined, jail):
+    root, _ = jail
+    assert "Body" in confined.call("convert_document", path=str(root / "docs" / "sample.md"))
+
+
+@pytest.mark.parametrize("tool", ["convert_document", "inspect_document", "convert_to_chunks"])
+def test_confined_server_refuses_to_read_outside(confined, jail, tool):
+    _, outside = jail
+    result = confined.result(tool, path=str(outside / "secret.md"))
+    assert result.is_error
+    text = "\n".join(block.text for block in result.content if getattr(block, "text", None))
+    assert "PAPYRUS_MCP_ROOT" in text
+    assert "not for the agent" not in text
+
+
+def test_confined_server_refuses_symlinks_and_dotdot_out(confined, jail):
+    root, _ = jail
+    for path in (root / "docs" / "link.md", root / "docs" / ".." / ".." / "x.md", "~/.ssh/id_rsa"):
+        result = confined.result("convert_document", path=str(path))
+        assert result.is_error, path
+
+
+def test_confined_server_refuses_to_write_outside(confined, jail):
+    root, outside = jail
+    result = confined.result(
+        "convert_to_file", path=str(root / "docs" / "sample.md"), output_dir=str(outside / "out")
+    )
+    assert result.is_error
+    assert not (outside / "out").exists()
+    result = confined.result(
+        "convert_to_chunks", path=str(root / "docs" / "sample.md"), save_to=str(outside / "c.jsonl")
+    )
+    assert result.is_error
+    assert not (outside / "c.jsonl").exists()
+
+
+def test_confined_folder_batch_skips_symlinks_that_leave_the_root(confined, jail):
+    root, _ = jail
+    receipt = confined.call("convert_to_file", path=str(root / "docs"), output_dir=str(root / "out"))
+    assert (root / "out" / "sample.md").exists()
+    assert not (root / "out" / "link.md").exists()
+    assert "outside PAPYRUS_MCP_ROOT" in receipt

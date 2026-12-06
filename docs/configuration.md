@@ -30,11 +30,21 @@ CLI, the Python library, the MCP server and the HTTP server all read these.
 | `PAPYRUS_MAX_ASSETS` | `500` | Image extraction stops at that many images. |
 | `PAPYRUS_MAX_SECONDS` | `0` (no limit) | The conversion stops where it got to, with a warning: a PDF at the page it reached, a ZIP at the file it reached. |
 
-ZIPs inside ZIPs are followed three levels deep; that limit is fixed.
+ZIPs inside ZIPs are followed three levels deep, and JSON is rendered 64
+levels deep (deeper values are left out with a warning; a file nested more
+than 512 levels deep is shown verbatim); both limits are fixed.
+
+> **Note:** Papyrus Core sets no time budget by default, because a huge
+> local PDF is a legitimate job. The hosted service sets one. Locally, set
+> `PAPYRUS_MAX_SECONDS`, or pass `--max-seconds` on the command line. The
+> budget is cooperative: it is checked between PDF pages and between archive
+> members, so a single slow page, or a format with no pages, runs to the end.
+> Run untrusted files in a worker you can kill if you need a hard ceiling.
 
 > **Note:** On the command line, `--max-mb` overrides
-> `PAPYRUS_MAX_FILE_BYTES` for one run. Without it, the CLI reads the variable
-> like the Python library, the MCP server and the HTTP server do.
+> `PAPYRUS_MAX_FILE_BYTES` and `--max-seconds` overrides `PAPYRUS_MAX_SECONDS`
+> for one run. Without them, the CLI reads the variables like the Python
+> library, the MCP server and the HTTP server do.
 
 Raise a limit for one run:
 

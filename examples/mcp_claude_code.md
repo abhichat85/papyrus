@@ -16,6 +16,12 @@ from source instead:
 claude mcp add papyrus -- uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp
 ```
 
+To keep the server inside one project, add `--env PAPYRUS_MCP_ROOT="$PWD"`
+before the server name: every read and write must then resolve inside
+that directory. Without it the server can read any file you can. Existing
+output files are only replaced when a call passes `overwrite=true`. See
+[docs/mcp.md](../docs/mcp.md#what-the-server-can-touch).
+
 ## The five tools
 
 | Tool | Use it to |

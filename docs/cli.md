@@ -57,6 +57,7 @@ papyrus convert [OPTIONS] PATHS...
 | `--hidden-sheets` | flag | off | Include hidden spreadsheet sheets. |
 | `--stored-values` | flag | off | Spreadsheets: stored values (0.05) instead of displayed (5%). |
 | `--max-mb` | int |  | Per-file ceiling in MB (default: PAPYRUS_MAX_FILE_BYTES, else 50). |
+| `--max-seconds` | int |  | Time budget per file in seconds, 0 for none (default: PAPYRUS_MAX_SECONDS, else none). |
 | `--quiet`, `-q` | flag | off | Suppress the summary. |
 
 ## papyrus formats

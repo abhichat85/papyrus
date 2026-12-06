@@ -35,6 +35,32 @@ Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engi
 `"papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus"` as the
 `--from` value. Without OCR, the default line above stays the shortest way in.
 
+## What the server can touch
+
+The server runs as you, so it can read any file you can read, and it writes
+wherever a tool call asks. An agent decides those paths, and a document it
+read can try to steer it. Two guards:
+
+- **`PAPYRUS_MCP_ROOT`.** Set it to a directory and every path a tool reads
+  or writes must resolve inside it, after `~` is expanded and symlinks are
+  followed. A path outside it, a `..` that climbs out, or a symlink that
+  points outside it is refused with a tool error, and a folder batch skips
+  (and lists) any file whose real path is outside it. Unset, nothing is
+  confined.
+- **No silent overwrite.** `convert_to_file` and `convert_to_chunks`
+  (`save_to=`) never replace an existing file, or write through an existing
+  symlink, unless the call passes `overwrite=true`. `convert_to_file` lists
+  what it left alone; `convert_to_chunks` returns a tool error.
+
+To confine the server to one project in Claude Code:
+
+```sh
+claude mcp add --env PAPYRUS_MCP_ROOT="$PWD" papyrus -- uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp
+```
+
+In a JSON host config, put `"PAPYRUS_MCP_ROOT": "/path/to/project"` in the
+server's `"env"`.
+
 ## Claude Code
 
 PyPI is not live yet, so the line uses the GitHub source:

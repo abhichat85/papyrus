@@ -17,11 +17,18 @@ large fraction of the model's window and crowd out the actual task. So:
   how big the answer would be, before spending the tokens;
 * `convert_to_file` writes Markdown to disk and returns only a receipt,
   which is the right move for anything large or for batch work.
+
+Trust boundary: the server reads any file the user running it can read,
+and writes where the agent asks. Set `PAPYRUS_MCP_ROOT` to confine every
+read and write to one directory (checked after `~` expansion and symlink
+resolution). Existing files are never overwritten unless the call passes
+`overwrite=true`.
 """
 
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -40,6 +47,12 @@ DEFAULT_MAX_CHARS = 20_000
 MAX_BATCH_FILES = 200
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".next", "dist", "build"}
+#: When set, every path a tool reads or writes must resolve inside this directory.
+ROOT_ENV = "PAPYRUS_MCP_ROOT"
+
+
+class Refused(Exception):
+    """A path the server will not touch. Raised as an MCP tool error."""
 
 
 @dataclass
@@ -64,11 +77,47 @@ def _cut(text: str, offset: int, max_chars: int) -> _Slice:
     return _Slice(text[offset:end], end < total, total, end)
 
 
+def _root() -> Path | None:
+    """The confinement root from `PAPYRUS_MCP_ROOT`, resolved; None when unset."""
+    raw = os.environ.get(ROOT_ENV, "").strip()
+    return Path(raw).expanduser().resolve() if raw else None
+
+
+def _inside_root(resolved: Path) -> bool:
+    root = _root()
+    return root is None or resolved == root or resolved.is_relative_to(root)
+
+
 def _resolve(path: str) -> Path:
+    """An absolute, symlink-free path, refused when it leaves the root."""
     resolved = Path(path).expanduser()
     if not resolved.is_absolute():
         resolved = Path.cwd() / resolved
-    return resolved.resolve()
+    resolved = resolved.resolve()
+    if not _inside_root(resolved):
+        raise Refused(f"Refused: {resolved} is outside {ROOT_ENV} ({_root()}).")
+    return resolved
+
+
+def _writable(target: Path, overwrite: bool) -> Path:
+    """Check one output file before writing it.
+
+    `lexists` sees a dangling symlink too, so nothing is written through a
+    link without `overwrite=true`; with it, the link's real target must
+    still be inside the root.
+    """
+    if os.path.lexists(target):
+        if not overwrite:
+            raise Refused(f"Refused: {target} already exists. Pass overwrite=true to replace it.")
+        if not _inside_root(target.resolve()):
+            raise Refused(f"Refused: {target} points outside {ROOT_ENV} ({_root()}).")
+    return target
+
+
+def _tool_error(exc: Refused) -> Exception:
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    return ToolError(str(exc))
 
 
 def build_server(converter: Converter | None = None) -> Any:
@@ -106,7 +155,10 @@ def build_server(converter: Converter | None = None) -> Any:
     )
     def inspect_document(path: str) -> str:
         """Identify a document and estimate the cost of reading it."""
-        target = _resolve(path)
+        try:
+            target = _resolve(path)
+        except Refused as exc:
+            raise _tool_error(exc) from None
         if not target.is_file():
             return f"Not a file: {target}"
 
@@ -170,7 +222,10 @@ def build_server(converter: Converter | None = None) -> Any:
         ocr: bool = False,
     ) -> str:
         """Convert one document and return a slice of its Markdown."""
-        target = _resolve(path)
+        try:
+            target = _resolve(path)
+        except Refused as exc:
+            raise _tool_error(exc) from None
         if not target.is_file():
             return f"Not a file: {target}"
 
@@ -207,7 +262,8 @@ def build_server(converter: Converter | None = None) -> Any:
             "to disk instead of returning it. Returns a short receipt listing "
             "what was written. This is the right tool for large documents and "
             "for batches — it costs almost no context, and you can then read "
-            "only the parts you need. "
+            "only the parts you need. An existing output file is left alone "
+            "(and listed in the receipt) unless `overwrite=true`. "
             "OCR (`ocr=true`) reads scanned pages and images locally; it needs "
             "`papyrus-engine[ocr]` and the Tesseract binary, and warns instead of "
             "failing when either is missing."
@@ -219,10 +275,14 @@ def build_server(converter: Converter | None = None) -> Any:
         recursive: bool = False,
         include_chunks: bool = False,
         ocr: bool = False,
+        overwrite: bool = False,
     ) -> str:
         """Convert a file or folder to Markdown on disk."""
-        source = _resolve(path)
-        destination = _resolve(output_dir)
+        try:
+            source = _resolve(path)
+            destination = _resolve(output_dir)
+        except Refused as exc:
+            raise _tool_error(exc) from None
 
         if source.is_file():
             targets = [source]
@@ -242,9 +302,14 @@ def build_server(converter: Converter | None = None) -> Any:
         options = ConvertOptions(chunk=include_chunks, images="placeholder", ocr=ocr)
         written: list[str] = []
         failed: list[str] = []
+        skipped: list[str] = []
         used: set[str] = set()
 
         for target in targets:
+            if not _inside_root(target.resolve()):
+                # A symlink in the folder that leads out of the root.
+                failed.append(f"{target.name}: outside {ROOT_ENV}")
+                continue
             try:
                 result = engine.convert(target, options)
             except PapyrusError as exc:
@@ -260,6 +325,15 @@ def build_server(converter: Converter | None = None) -> Any:
                 counter += 1
             used.add(stem)
 
+            outputs = [destination / f"{stem}.md"]
+            if result.chunks:
+                outputs.append(destination / f"{stem}.chunks.jsonl")
+            try:
+                for output in outputs:
+                    _writable(output, overwrite)
+            except Refused as exc:
+                skipped.append(f"{target.name}: {exc}")
+                continue
             paths = result.write(destination, stem=stem)
             written.append(f"{target.name} -> {paths['markdown'].name} ({result.document.word_count} words)")
 
@@ -267,6 +341,9 @@ def build_server(converter: Converter | None = None) -> Any:
         lines.extend(f"  {entry}" for entry in written[:50])
         if len(written) > 50:
             lines.append(f"  ... and {len(written) - 50} more")
+        if skipped:
+            lines.append(f"Not overwritten ({len(skipped)}; pass overwrite=true to replace):")
+            lines.extend(f"  {entry}" for entry in skipped[:20])
         if failed:
             lines.append(f"Failed ({len(failed)}):")
             lines.extend(f"  {entry}" for entry in failed[:20])
@@ -281,7 +358,7 @@ def build_server(converter: Converter | None = None) -> Any:
             "retrieved fragment can still cite its source. Tables are never "
             "split from their header row and code blocks keep their fences. "
             "Returns JSON Lines; write it to disk with `save_to` for large "
-            "documents. "
+            "documents (an existing file is replaced only with `overwrite=true`). "
             "OCR (`ocr=true`) reads scanned pages and images locally; it needs "
             "`papyrus-engine[ocr]` and the Tesseract binary, and warns instead of "
             "failing when either is missing."
@@ -294,9 +371,14 @@ def build_server(converter: Converter | None = None) -> Any:
         save_to: str = "",
         max_chars: int = DEFAULT_MAX_CHARS,
         ocr: bool = False,
+        overwrite: bool = False,
     ) -> str:
         """Convert a document into chunks suitable for a vector index."""
-        target = _resolve(path)
+        try:
+            target = _resolve(path)
+            out = _writable(_resolve(save_to), overwrite) if save_to else None
+        except Refused as exc:
+            raise _tool_error(exc) from None
         if not target.is_file():
             return f"Not a file: {target}"
 
@@ -315,8 +397,7 @@ def build_server(converter: Converter | None = None) -> Any:
         payload = to_jsonl(result.chunks)
         tokens = sum(c.token_estimate for c in result.chunks)
 
-        if save_to:
-            out = _resolve(save_to)
+        if out is not None:
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(payload, encoding="utf-8")
             return f"Wrote {len(result.chunks)} chunks (~{tokens:,} tokens) to {out}"

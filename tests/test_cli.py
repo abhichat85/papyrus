@@ -108,3 +108,24 @@ def test_the_file_ceiling_comes_from_the_environment_unless_max_mb_is_given(tmp_
     assert refused.exit_code != 0 and "PAPYRUS_MAX_FILE_BYTES" in refused.output + str(refused.exception)
     allowed = runner.invoke(app, ["convert", str(big), "--max-mb", "1"])
     assert allowed.exit_code == 0, allowed.output
+
+
+def test_max_seconds_sets_the_time_budget_for_one_run(tmp_path, monkeypatch):
+    """`--max-seconds` overrides PAPYRUS_MAX_SECONDS, as `--max-mb` does the file size."""
+    from papyrus import cli
+
+    seen: list[int] = []
+    original = cli.Converter.convert
+
+    def spy(self, path, options=None):
+        seen.append((options or self.options).limits.max_seconds)
+        return original(self, path, options)
+
+    monkeypatch.setattr(cli.Converter, "convert", spy)
+    monkeypatch.setenv("PAPYRUS_MAX_SECONDS", "7")
+    doc = tmp_path / "a.txt"
+    doc.write_text("hello")
+    assert runner.invoke(app, ["convert", str(doc)]).exit_code == 0
+    assert runner.invoke(app, ["convert", str(doc), "--max-seconds", "30"]).exit_code == 0
+    assert seen == [7, 30]
+    assert runner.invoke(app, ["convert", str(doc), "--max-seconds", "-1"]).exit_code != 0
