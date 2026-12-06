@@ -152,11 +152,29 @@ class ArchiveParser(BaseParser):
         return doc
 
 
+def _escapes(name: str) -> bool:
+    """Would this member name point outside the archive on any platform?
+
+    Windows reads `\\` as a separator, so `..\\..\\win.ini` and
+    `a/..\\..\\b` climb just like `../..`. A drive letter (`C:`), a UNC or
+    rooted path, and a NUL (which truncates the name in C) are refused too.
+    Papyrus never writes members to disk, but the names reach the output
+    and any tool that extracts by them.
+    """
+    if "\x00" in name:
+        return True
+    normalised = name.replace("\\", "/")
+    if normalised.startswith("/") or (len(normalised) >= 2 and normalised[1] == ":"):
+        return True
+    return ".." in normalised.split("/")
+
+
 def _wanted(member: zipfile.ZipInfo) -> bool:
+    """The archive parser's member filter; `pages.py` counts with the same one."""
     name = member.filename
     if member.is_dir():
         return False
-    if name.startswith("/") or ".." in name.split("/"):
+    if _escapes(name):
         return False  # path traversal
     if any(name.startswith(p) for p in _IGNORE_PREFIXES):
         return False

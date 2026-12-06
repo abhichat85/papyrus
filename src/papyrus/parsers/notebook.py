@@ -1,9 +1,11 @@
 """Jupyter notebooks.
 
-Markdown cells pass through verbatim; code cells become fenced blocks in
-the notebook's language; outputs are included (text and stream output as
-code, errors as quotes, images as assets) because for a model reading a
-notebook the output *is* half the meaning.
+Markdown cells pass through (minus active HTML: see
+`papyrus.utils.sanitize`); code cells become fenced blocks in the
+notebook's language; outputs are included (text and stream output as code,
+errors as quotes, images as assets, HTML through the HTML parser, so a
+DataFrame is a real table) because for a model reading a notebook the
+output *is* half the meaning.
 """
 
 from __future__ import annotations
@@ -17,6 +19,8 @@ from papyrus.detect import Detection
 from papyrus.errors import ParseError
 from papyrus.ir import Asset, Document, code, heading, image, quote, raw
 from papyrus.parsers.base import BaseParser
+from papyrus.parsers.html import html_fragment_blocks
+from papyrus.utils.sanitize import sanitize_markdown
 from papyrus.utils.text import clean
 
 
@@ -60,7 +64,7 @@ class NotebookParser(BaseParser):
                     doc.title = first[2:].strip()
                     body = rest.strip()
                 if body:
-                    doc.add(raw(body))
+                    doc.add(raw(sanitize_markdown(body)))
             elif kind == "code":
                 counter += 1
                 if source.strip():
@@ -90,7 +94,7 @@ class NotebookParser(BaseParser):
 
     def _emit_rich(self, data: dict[str, Any], doc: Document, cell: int, options: ConvertOptions) -> None:
         if "text/markdown" in data:
-            doc.add(raw(_join(data["text/markdown"])))
+            doc.add(raw(sanitize_markdown(_join(data["text/markdown"]))))
             return
         if "image/png" in data and options.images != "omit":
             if len(doc.assets) < options.limits.max_assets:
@@ -103,9 +107,14 @@ class NotebookParser(BaseParser):
                 )
             return
         if "text/html" in data:
-            doc.add(heading(f"Output {cell}", 6, cell=cell))
-            doc.add(raw(_join(data["text/html"]).strip()))
-            return
+            blocks = html_fragment_blocks(_join(data["text/html"]), options)
+            if blocks:
+                doc.add(heading(f"Output {cell}", 6, cell=cell))
+                for block in blocks:
+                    block.metadata.setdefault("cell", cell)
+                    block.metadata.setdefault("output", True)
+                doc.extend(blocks)
+                return
         if "text/plain" in data:
             text = clean(_join(data["text/plain"]))
             if text:

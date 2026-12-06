@@ -39,6 +39,11 @@ class Limits:
         default_factory=lambda: _int_env("PAPYRUS_MAX_ARCHIVE_BYTES", 400 * 1024 * 1024)
     )
     max_recursion_depth: int = 3
+    # Levels of JSON nesting rendered as headings and lists. Deeper values
+    # are left out with a warning; a document nested far deeper than this is
+    # shown verbatim instead of being parsed, so nothing recurses to
+    # Python's own limit.
+    max_nesting_depth: int = 64
     max_assets: int = field(default_factory=lambda: _int_env("PAPYRUS_MAX_ASSETS", 500))
     # Wall-clock budget for one conversion; 0 means none. When it runs out,
     # PDFs stop at the page they reached and archives at the file they
