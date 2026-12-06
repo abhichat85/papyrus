@@ -29,7 +29,15 @@ export type LinkConversion = {
   convertedAt: string;
 };
 
-export type LinkOutcome = { ok: true; result: LinkConversion } | { ok: false; code: string; message: string };
+export type LinkOutcome =
+  | { ok: true; result: LinkConversion }
+  | { ok: false; code: string; message: string; retryAfter?: number };
+
+/** Seconds from an engine's Retry-After: 60 when missing or unusable, between 1 and 600. */
+export function retryAfterSeconds(header: string | null): number {
+  const seconds = Number(header);
+  return Number.isFinite(seconds) && seconds > 0 ? Math.min(600, Math.ceil(seconds)) : 60;
+}
 
 async function convertUncached(link: string, client: string | null): Promise<LinkConversion> {
   const fetched = await fetchPublicDocument(new URL(link), { maxBytes: MAX_BYTES });
@@ -50,7 +58,13 @@ async function convertUncached(link: string, client: string | null): Promise<Lin
   }
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 429) throw new LinkError("Too many conversions from here — try again in a minute.", "upstream");
+    if (response.status === 429) {
+      throw new LinkError(
+        "Too many conversions from here — try again in a minute.",
+        "rate_limited",
+        retryAfterSeconds(response.headers.get("retry-after")),
+      );
+    }
     throw new LinkError(body.error ?? "The file could not be converted.", "upstream");
   }
   return {
@@ -75,7 +89,9 @@ export async function convertLink(link: string, client: string | null): Promise<
     });
     return { ok: true, result: await cached() };
   } catch (error) {
-    if (error instanceof LinkError) return { ok: false, code: error.code, message: error.message };
+    if (error instanceof LinkError) {
+      return { ok: false, code: error.code, message: error.message, ...(error.retryAfter ? { retryAfter: error.retryAfter } : {}) };
+    }
     return { ok: false, code: "error", message: "Something went wrong converting that link." };
   }
 }

@@ -1,0 +1,51 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// No Next.js cache under vitest: run the conversion directly.
+vi.mock("next/cache", () => ({ unstable_cache: (fn: () => unknown) => fn }));
+vi.mock("./link-fetch", async (original) => ({
+  ...(await original<typeof import("./link-fetch")>()),
+  fetchPublicDocument: vi.fn(async (url: URL) => ({
+    url,
+    bytes: new Uint8Array([37, 80, 68, 70]),
+    contentType: "application/pdf",
+    filename: "a.pdf",
+    kind: "pdf",
+  })),
+}));
+
+const { convertLink, retryAfterSeconds } = await import("./convert-link");
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const engine = (status: number, body: object, headers: Record<string, string> = {}) =>
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status, headers })));
+
+describe("convertLink", () => {
+  it("passes the engine's rate limit on as rate_limited, with its wait", async () => {
+    engine(429, { error: "slow down", code: "rate_limited" }, { "retry-after": "17" });
+    expect(await convertLink("https://example.com/a.pdf", "1.2.3.4")).toEqual({
+      ok: false,
+      code: "rate_limited",
+      message: "Too many conversions from here — try again in a minute.",
+      retryAfter: 17,
+    });
+  });
+
+  it("returns the Markdown on success", async () => {
+    engine(200, { markdown: "# A", format: "pdf", word_count: 1 });
+    const outcome = await convertLink("https://example.com/a.pdf", null);
+    expect(outcome.ok && outcome.result.markdown).toBe("# A");
+  });
+});
+
+describe("retryAfterSeconds", () => {
+  it("reads seconds, and falls back to a minute", () => {
+    expect(retryAfterSeconds("12")).toBe(12);
+    expect(retryAfterSeconds("0.2")).toBe(1);
+    expect(retryAfterSeconds(null)).toBe(60);
+    expect(retryAfterSeconds("Wed, 21 Oct 2026 07:28:00 GMT")).toBe(60);
+    expect(retryAfterSeconds("99999")).toBe(600);
+  });
+});
