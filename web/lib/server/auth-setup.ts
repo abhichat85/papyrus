@@ -55,6 +55,11 @@ export async function githubProfile(
   if (!user.ok) throw new Error(`GitHub did not return the user (HTTP ${user.status}).`);
   const profile = (await user.json()) as Record<string, unknown>;
   const emails = await fetcher(`${API}/user/emails`, init);
+  if (!emails.ok) {
+    // Status only, never an address. A 403/404 here usually means a GitHub App
+    // without the "Email addresses" permission (deploy/DEV-BETA.md, step 4).
+    console.warn(`GitHub /user/emails answered HTTP ${emails.status}; the account gets no verified email.`);
+  }
   return { ...profile, email: emails.ok ? verifiedPrimaryEmail(await emails.json()) : null };
 }
 
