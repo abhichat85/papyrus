@@ -44,8 +44,9 @@ read can try to steer it. Two guards:
 - **`PAPYRUS_MCP_ROOT`.** Set it to a directory and every path a tool reads
   or writes must resolve inside it, after `~` is expanded and symlinks are
   followed. A path outside it, a `..` that climbs out, or a symlink that
-  leads out is refused with a tool error, and a folder batch skips (and
-  lists) any file that leads out. Unset, nothing is confined.
+  points outside it is refused with a tool error, and a folder batch skips
+  (and lists) any file whose real path is outside it. Unset, nothing is
+  confined.
 - **No silent overwrite.** `convert_to_file` and `convert_to_chunks`
   (`save_to=`) never replace an existing file, or write through an existing
   symlink, unless the call passes `overwrite=true`. `convert_to_file` lists
