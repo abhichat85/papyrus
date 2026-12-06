@@ -83,7 +83,7 @@
       ],
       "media_types": ["text/plain", "text/markdown"],
       "limits": "50 MB per file.",
-      "notes": "Markdown passes through (frontmatter kept); code becomes a fenced block with its language.",
+      "notes": "Markdown passes through (frontmatter kept); code becomes a fenced block with its language. Plain text keeps its line breaks, a log becomes a code block, and subtitles one paragraph per cue with its timing.",
       "fixtures": ["sample.txt", "sample.md", "sample.py", "hard/server.log", "hard/with-frontmatter.md"]
     },
     {

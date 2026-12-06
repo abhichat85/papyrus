@@ -20,11 +20,14 @@ _ORDERED = re.compile(r"^\s*(\d+)[.)]\s+(\S.*|)$")
 _SETEXT = re.compile(r"^\s*(=|-){3,}\s*$")
 
 
-def text_to_blocks(text: str, *, detect_headings: bool = True) -> list[Block]:
+def text_to_blocks(text: str, *, detect_headings: bool = True, keep_lines: bool = False) -> list[Block]:
     """Turn a wall of plain text into structured blocks.
 
     Shared by the text parser, the PDF fallback path and OCR output, so
-    unstructured sources all get the same treatment.
+    unstructured sources all get the same treatment. Paragraphs split on
+    blank lines; with `keep_lines`, a paragraph's single newlines are kept
+    as line breaks (a plain-text file means them), otherwise they are joined
+    (PDF and OCR lines are where the page happened to wrap).
     """
     blocks: list[Block] = []
     paragraphs = re.split(r"\n\s*\n", text)
@@ -54,7 +57,10 @@ def text_to_blocks(text: str, *, detect_headings: bool = True) -> list[Block]:
             blocks.append(heading(lines[0], 2))
             continue
 
-        blocks.append(paragraph(" ".join(lines)))
+        if keep_lines and len(lines) > 1:
+            blocks.append(paragraph("\n".join(lines), line_breaks=True))
+        else:
+            blocks.append(paragraph(" ".join(lines)))
 
     return blocks
 
@@ -88,7 +94,24 @@ class TextParser(BaseParser):
             doc.warn("File contained no extractable text.")
             return doc
 
-        doc.extend(text_to_blocks(text, detect_headings=options.detect_headings))
+        ext = detection.extension
+        if ext == ".log":
+            # One event per line: a log is read as it was written.
+            raw_text = decode(data).replace("\r\n", "\n").replace("\r", "\n")
+            body = _CONTROL.sub("", raw_text).rstrip()
+            doc.metadata["lines"] = body.count("\n") + 1
+            doc.add(code(body, "text"))
+            return doc
+        if ext in (".srt", ".vtt"):
+            cues = _subtitle_cues(text)
+            if cues:
+                doc.metadata["cues"] = len(cues)
+                doc.extend(paragraph("\n".join(cue), line_breaks=True) for cue in cues)
+                return doc
+
+        # reStructuredText wraps prose freely; other plain text means its newlines.
+        keep = ext != ".rst"
+        doc.extend(text_to_blocks(text, detect_headings=options.detect_headings, keep_lines=keep))
         _lift_title(doc)
         return doc
 
@@ -180,3 +203,37 @@ def _lift_title(doc: Document) -> None:
     if doc.blocks and doc.blocks[0].type == "heading":
         doc.title = str(doc.blocks[0].content)
         doc.blocks.pop(0)
+
+
+# ── subtitles ────────────────────────────────────────────────────────
+
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+# `-->` between two timestamps; WebVTT may add cue settings after the second.
+_TIMING = re.compile(r"^\s*(\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3}\s+-->\s+(\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3}")
+_VTT_VOICE = re.compile(r"<v(?:\.[\w.-]{1,40})?\s+(\S[^<>\n]{0,99})>")
+_VTT_TAG = re.compile(r"<[^<>\n]{0,200}>")
+
+
+def _subtitle_cues(text: str) -> list[list[str]]:
+    """SRT or WebVTT cues as [timing, text lines...]; [] if there are none.
+
+    The SRT counter, the WebVTT header, cue identifiers, NOTE, STYLE and
+    REGION blocks and cue settings are dropped; a `<v Speaker>` voice tag
+    becomes `Speaker: `, and other inline tags are removed.
+    """
+    cues: list[list[str]] = []
+    for chunk in re.split(r"\n\s*\n", text):
+        lines = [line.strip() for line in chunk.split("\n") if line.strip()]
+        timing_at = next((i for i, line in enumerate(lines) if _TIMING.match(line)), None)
+        if timing_at is None:
+            continue  # the WEBVTT header, a NOTE/STYLE/REGION block, or stray text
+        match = _TIMING.match(lines[timing_at])
+        timing = match.group(0).strip() if match else lines[timing_at]
+        body = []
+        for line in lines[timing_at + 1 :]:
+            line = _VTT_TAG.sub("", _VTT_VOICE.sub(r"\1: ", line)).strip()
+            if line:
+                body.append(line)
+        if body:
+            cues.append([timing, *body])
+    return cues

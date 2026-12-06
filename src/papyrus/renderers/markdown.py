@@ -114,6 +114,11 @@ class MarkdownRenderer:
         text = str(block.content).strip()
         if not text:
             return ""
+        if block.metadata.get("line_breaks"):
+            # Each newline is a hard break: a backslash at the end of the line.
+            lines = [escape_block_start(escape_text(line.rstrip())) for line in text.split("\n")]
+            *broken, last = lines
+            return "".join(_even_backslashes(line) + "\\\n" for line in broken) + last
         width = self.options.wrap_width
         if width and len(text) > width:
             text = "\n".join(textwrap.wrap(text, width, break_long_words=False, break_on_hyphens=False))
@@ -258,6 +263,13 @@ def _html(text: str) -> str:
 
 
 # ── helpers ──────────────────────────────────────────────────────────
+
+
+def _even_backslashes(line: str) -> str:
+    """A line about to get a hard-break backslash: if it already ends in an
+    odd number of backslashes, double the last so ours is not escaped."""
+    trailing = len(line) - len(line.rstrip("\\"))
+    return line + "\\" if trailing % 2 else line
 
 
 def _title_is_repeated(doc: Document) -> bool:

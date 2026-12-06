@@ -13,7 +13,7 @@ drift from the code; CI fails if it is stale.
 | PowerPoint (PPTX) | `.pptx`, `.pptm` | Supported | Slides in reading order, tables and speaker notes. |
 | Spreadsheets (XLSX, CSV, TSV) | `.xlsx`, `.xlsm`, `.csv`, `.tsv`, `.tab` | Supported | Displayed or stored values, merged cells, comments. Hidden sheets are skipped unless asked for. |
 | HTML and web pages | `.html`, `.htm`, `.xhtml` | Supported | Through upload or the link trick. Navigation, page headers and footers, scripts and forms are dropped. |
-| Text, Markdown and code | `.txt`, `.text`, `.log`, `.rst`, `.srt`, `.vtt`, and more | Supported | Markdown passes through (frontmatter kept); code becomes a fenced block with its language. |
+| Text, Markdown and code | `.txt`, `.text`, `.log`, `.rst`, `.srt`, `.vtt`, and more | Supported | Markdown passes through (frontmatter kept); code becomes a fenced block with its language. Plain text keeps its line breaks, a log becomes a code block, and subtitles one paragraph per cue with its timing. |
 | Data (JSON, JSONL, XML) | `.json`, `.jsonl`, `.ndjson`, `.xml`, `.rss`, `.atom` | Supported | Records become tables where they are uniform, and headings and key/value lists where they are not. |
 | EPUB | `.epub` | Supported | Chapters in spine (reading) order, with headings, tables and images. |
 | Email (EML) | `.eml` | Supported | Headers as key/values and the body; attachment names go in metadata. |

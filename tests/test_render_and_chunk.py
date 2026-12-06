@@ -310,3 +310,13 @@ def test_default_markdown_is_byte_identical_across_runs(convert_bytes, fixtures)
     assert first.markdown.startswith("---\n")
     assert first.markdown == second.markdown
     assert first.document.to_json() == second.document.to_json()
+
+
+def test_a_paragraph_with_line_breaks_renders_hard_breaks():
+    doc = Document(source=SourceInfo(filename="x.txt"))
+    doc.add(paragraph("one\n# not a heading\nends in a backslash \\\nlast", line_breaks=True))
+    doc.add(paragraph("soft\nwrapped"))
+    out = MarkdownRenderer(ConvertOptions(frontmatter=False)).render(doc)
+    assert "one\\\n\\# not a heading\\\nends in a backslash \\\\\\\nlast" in out
+    assert "soft\nwrapped" in out
+    assert not any(line != line.rstrip() for line in out.splitlines())
