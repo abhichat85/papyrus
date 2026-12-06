@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from typer.testing import CliRunner
 
@@ -234,6 +235,8 @@ def test_out_ending_in_md_takes_one_file_only(tmp_path, fixtures):
 def test_help_shows_no_internal_type_names():
     for command in ("convert", "inspect", "serve"):
         text = runner.invoke(app, [command, "--help"], env={"COLUMNS": "200"}).stdout
+        # Typer forces colour under GITHUB_ACTIONS, splitting "--show" with ANSI codes.
+        text = re.sub(r"\x1b\[[0-9;]*m", "", text)
         usage = next(line for line in text.splitlines() if "Usage:" in line)
         assert "{paths}" not in usage and "{path}" not in usage, command
         # Typer's own --help row says <bool> from 0.28 on, which pyproject excludes.
