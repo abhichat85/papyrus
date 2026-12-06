@@ -421,7 +421,7 @@ or using it in open-source work is unaffected. Of the rest, the `hosted` extra a
 `psycopg` (LGPL-3.0), `certifi` (MPL-2.0, pulled in by the HTTP stack) is
 weak-copyleft, and older `chardet` releases the version range allows are
 LGPL-2.1 (current ones are 0BSD). Everything else is MIT, BSD or Apache-2.0.
-See [NOTICE](NOTICE).
+See [NOTICE](https://github.com/abhichat85/papyrus/blob/main/NOTICE).
 
 ---
 
