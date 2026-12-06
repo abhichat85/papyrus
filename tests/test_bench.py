@@ -370,6 +370,17 @@ def _ok(name: str, seconds: float) -> dict:
     return {"name": name, "ok": True, "status": "ok", "seconds": seconds, "error": None}
 
 
+REPORT_MANIFEST = {
+    "documents": [
+        {"name": "paper.pdf", "kind": "pdf"},
+        {"name": "form.pdf", "kind": "pdf"},
+        {"name": "scan.pdf", "kind": "pdf", "scanned": True, "truth": SCANNED_TRUTH},
+        {"name": "page.html", "kind": "html"},
+        {"name": "missing.docx", "kind": "docx"},
+    ]
+}
+
+
 @pytest.fixture
 def report(score, tmp_path, monkeypatch):
     corpus = tmp_path / "corpus"
@@ -386,15 +397,7 @@ def report(score, tmp_path, monkeypatch):
         "_pdf",
         lambda path: {"text": "one two three four", "headings": ["Introduction"], "cells": None},
     )
-    manifest = {
-        "documents": [
-            {"name": "paper.pdf", "kind": "pdf"},
-            {"name": "form.pdf", "kind": "pdf"},
-            {"name": "scan.pdf", "kind": "pdf", "scanned": True, "truth": SCANNED_TRUTH},
-            {"name": "page.html", "kind": "html"},
-            {"name": "missing.docx", "kind": "docx"},
-        ]
-    }
+    manifest = REPORT_MANIFEST
     out = tmp_path / "out"
     good = "# Introduction\n\none two three four\n"
     html = "# Title\n\nalpha beta gamma\n\n| x1 |\n|---|\n"
@@ -888,3 +891,211 @@ def test_bold_goes_only_to_tools_that_converted_every_document_the_row_covers(re
     cells = dict(zip(tools, [c.strip() for c in row.strip("|").split("|")[1:]], strict=True))
     assert cells["docling"] == "100%"  # the highest figure, but it missed a document
     assert "**" in cells["papyrus"]
+
+
+# ── speed against Papyrus on the same machine ────────────────────────
+
+SAME_MACHINE_ROW = "median time vs Papyrus, same machine (Papyrus = 1×)"
+SAME_MACHINE_SECTION = "## Speed against Papyrus on the same machine"
+
+
+def _write_reference(out: Path, tool: str, files: list[dict], cpu: str | None = None) -> Path:
+    """The Papyrus run a tool's job made after the tool, on the same machine, inside its artifact."""
+    folder = out / f"bench-{tool}" / "papyrus-reference" / "papyrus"
+    folder.mkdir(parents=True)
+    tool_run = json.loads((out / f"bench-{tool}" / "results.json").read_text())
+    runner = dict(tool_run["runner"])
+    if cpu is not None:
+        runner["cpu"] = cpu
+    data = {"tool": "papyrus", "version": "0.1.0", "files": files, "complete": True, "runner": runner}
+    (folder / "results.json").write_text(json.dumps(data))
+    return folder
+
+
+def _set_cpu(out: Path, tool: str, cpu: str) -> None:
+    path = out / f"bench-{tool}" / "results.json"
+    data = json.loads(path.read_text())
+    data["runner"]["cpu"] = cpu
+    path.write_text(json.dumps(data))
+
+
+def _failed(name: str) -> dict:
+    return {"name": name, "ok": False, "status": "error", "seconds": 0.1, "error": "empty output"}
+
+
+#: Papyrus on each tool's machine. Each converts a document its tool did not (or misses one it
+#: did), so a ratio taken over anything but the documents both converted comes out different.
+REFERENCES = {
+    # Docling converted all four; the reference fails the scan. Matched: paper, form, page.
+    "docling": [_ok("paper.pdf", 2.0), _ok("form.pdf", 0.5), _failed("scan.pdf"), _ok("page.html", 0.01)],
+    # Marker fast timed out on form.pdf, which the reference converted. Matched: paper, page.
+    "marker-fast": [_ok("paper.pdf", 3.0), _ok("form.pdf", 0.5), _failed("scan.pdf"), _ok("page.html", 0.01)],
+    # MinerU does not accept HTML. Matched: paper, form.
+    "mineru": [_ok("paper.pdf", 2.0), _ok("form.pdf", 0.4), _failed("scan.pdf"), _ok("page.html", 0.01)],
+    # Marker balanced converted nothing, so nothing is matched.
+    "marker-balanced": [_ok("paper.pdf", 2.0), _ok("form.pdf", 0.4), _ok("page.html", 0.01)],
+}
+
+
+def _rebuild(score, tmp_path: Path) -> tuple[str, dict]:
+    return score.build(
+        tmp_path / "corpus",
+        tmp_path / "out",
+        expect=TOOLS,
+        manifest=REPORT_MANIFEST,
+        details_link="results/report.md",
+    )
+
+
+def _caveats(text: str) -> str:
+    return text.split("## Caveats", 1)[1].split("\n## ", 1)[0]
+
+
+def test_the_same_machine_ratio_counts_only_documents_both_converted(report, score, tmp_path):
+    out = tmp_path / "out"
+    for tool, files in REFERENCES.items():
+        _write_reference(out, tool, files)
+    text, data = _rebuild(score, tmp_path)
+
+    docling = data["tools"]["docling"]["reference"]["against_papyrus"]
+    assert docling["documents"] == 3  # not scan.pdf: the reference did not convert it
+    assert docling["tool_median_s"] == 4.0 and docling["papyrus_median_s"] == 0.5
+    assert docling["ratio_of_medians"] == pytest.approx(8.0)  # the headline
+    assert docling["median_of_ratios"] == pytest.approx(10.0)  # 10, 8 and 20
+    marker = data["tools"]["marker-fast"]["reference"]["against_papyrus"]
+    assert marker["documents"] == 2  # not form.pdf: Marker timed out on it
+    assert marker["ratio_of_medians"] == pytest.approx(15.5 / 1.505)
+    mineru = data["tools"]["mineru"]["reference"]["against_papyrus"]
+    assert mineru["documents"] == 2 and mineru["ratio_of_medians"] == pytest.approx(20.0)
+    assert data["tools"]["marker-balanced"]["reference"]["against_papyrus"]["documents"] == 0
+
+    row = _table_rows(text, SAME_MACHINE_ROW)
+    assert row == ["1×", "—", "8.0×", "10×", "—", "20×"]
+    section = text.split(SAME_MACHINE_SECTION, 1)[1].split("\n## ", 1)[0]
+    assert "ratio of median times" in section and "headline" in section
+    assert "8.0× slower" in section and "20× slower" in section
+    assert "no document converted by both" in section  # Marker balanced
+    # Absolute times are untouched: the median row is still over every document Docling converted.
+    assert _table_rows(text, "median seconds per document")[2] == "6.50"
+
+
+def test_a_tool_faster_than_papyrus_on_its_machine_reads_faster(report, score, tmp_path):
+    out = tmp_path / "out"
+    _write_reference(out, "docling", [_ok("paper.pdf", 25.0), _ok("form.pdf", 5.0), _ok("page.html", 0.5)])
+    text, _ = _rebuild(score, tmp_path)
+    assert _table_rows(text, SAME_MACHINE_ROW)[2] == "0.8×"
+    section = text.split(SAME_MACHINE_SECTION, 1)[1].split("\n## ", 1)[0]
+    assert "1.2× faster" in section
+
+
+def test_references_for_every_timed_tool_make_the_ratios_same_machine(report, score, tmp_path):
+    out = tmp_path / "out"
+    # GitHub put the jobs on different CPUs; each reference ran on its own tool's machine.
+    _set_cpu(out, "docling", "AMD EPYC 9V45 96-Core Processor")
+    _set_cpu(out, "marker-fast", "Intel(R) Xeon(R) 6975P-C")
+    before, _ = _rebuild(score, tmp_path)
+    assert "Speed comparisons are across different CPUs" in _caveats(before)
+
+    for tool, files in REFERENCES.items():
+        _write_reference(out, tool, files)
+    text, _ = _rebuild(score, tmp_path)
+    caveats = _caveats(text)
+    assert "across different CPUs" not in caveats
+    assert "same machine" in caveats and "speed ratios against Papyrus" in caveats
+    # The absolute times still come from different CPUs, and the report still says so.
+    assert "AMD EPYC 9V45 96-Core Processor" in caveats
+    assert "Runners: GitHub assigns a machine to each job" in text
+
+
+def test_a_tool_without_a_reference_keeps_the_cross_cpu_disclosure(report, score, tmp_path):
+    out = tmp_path / "out"
+    _set_cpu(out, "docling", "AMD EPYC 9V45 96-Core Processor")
+    _set_cpu(out, "mineru", "Intel(R) Xeon(R) 6975P-C")
+    _write_reference(out, "docling", REFERENCES["docling"])
+    _write_reference(out, "marker-fast", REFERENCES["marker-fast"])
+    text, data = _rebuild(score, tmp_path)
+
+    assert "reference" not in data["tools"]["mineru"]
+    row = _table_rows(text, SAME_MACHINE_ROW)
+    assert row[2] == "8.0×" and row[5] == "— (no reference)"
+    caveats = _caveats(text)
+    same, fallback = caveats.split("No same-machine ratio for", 1)
+    fallback = fallback.split("Recall and the other scores", 1)[0]
+    assert "Docling 2.156.0" in same and "Marker 2.2.1 fast" in same
+    assert fallback.startswith(" MinerU 4.3.0 basic (no Papyrus reference in its results)")
+    assert "Intel(R) Xeon(R) 6975P-C" in fallback and "Docling" not in fallback
+    assert "includes the difference between their CPUs" in fallback
+
+
+def test_a_reference_that_recorded_a_different_cpu_is_not_called_same_machine(report, score, tmp_path):
+    out = tmp_path / "out"
+    _write_reference(out, "docling", REFERENCES["docling"], cpu="Intel(R) Xeon(R) Platinum 8370C")
+    text, _ = _rebuild(score, tmp_path)
+
+    assert _table_rows(text, SAME_MACHINE_ROW)[2] == "8.0× (different CPUs)"
+    section = text.split(SAME_MACHINE_SECTION, 1)[1].split("\n## ", 1)[0]
+    assert "recorded a different CPU" in section and "Intel(R) Xeon(R) Platinum 8370C" in section
+    caveats = _caveats(text)
+    assert (
+        "No same-machine ratio for Docling 2.156.0 (its Papyrus reference recorded a different CPU" in caveats
+    )
+    assert "speed ratios against Papyrus" not in caveats  # no tool has one
+
+
+def test_a_reference_that_failed_to_load_is_named_and_gives_no_ratio(report, score, tmp_path):
+    out = tmp_path / "out"
+    folder = _write_reference(out, "docling", [_failed(n) for n in ("paper.pdf", "form.pdf", "page.html")])
+    data = json.loads((folder / "results.json").read_text())
+    (folder / "results.json").write_text(json.dumps({**data, "load_error": "ImportError: papyrus"}))
+    text, _ = _rebuild(score, tmp_path)
+    assert _table_rows(text, SAME_MACHINE_ROW)[2] == "—"
+    assert "No same-machine ratio for Docling 2.156.0 (its Papyrus reference failed to load)" in text
+
+
+def test_an_old_run_without_references_scores_exactly_as_before(report, score, tmp_path):
+    text, data = report
+    assert SAME_MACHINE_SECTION not in text and SAME_MACHINE_ROW not in text
+    assert "same machine" not in text
+    assert all("reference" not in info for info in data["tools"].values())
+    assert "same runner type, so the ratios are fair" in text
+
+    out = tmp_path / "out"
+    # Neither of these is a reference: Papyrus is its own, and a corrupt file is no run at all.
+    (out / "bench-papyrus" / "papyrus-reference" / "papyrus").mkdir(parents=True)
+    (out / "bench-papyrus" / "papyrus-reference" / "papyrus" / "results.json").write_text(
+        (out / "bench-papyrus" / "results.json").read_text()
+    )
+    (out / "bench-docling" / "papyrus-reference" / "papyrus").mkdir(parents=True)
+    (out / "bench-docling" / "papyrus-reference" / "papyrus" / "results.json").write_text("{not json")
+    again, data_again = _rebuild(score, tmp_path)
+    assert again == text
+    assert json.dumps(data_again, sort_keys=True) == json.dumps(data, sort_keys=True)
+
+
+def test_the_workflow_runs_papyrus_on_each_tools_machine_after_the_tool():
+    yaml = pytest.importorskip("yaml")
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "bench.yml").read_text())
+    convert = workflow["jobs"]["convert"]
+    steps = convert["steps"]
+    names = [s.get("name", s.get("uses", "")) for s in steps]
+
+    tool_run = next(i for i, s in enumerate(steps) if "convert_all.py" in s.get("run", ""))
+    assert '"${{ matrix.tool }}" corpus out' in steps[tool_run]["run"]
+    reference = [i for i, s in enumerate(steps) if "REF_VENV" in s.get("run", "")]
+    assert len(reference) == 2, names  # install, then run
+    assert reference, names
+    upload = next(i for i, s in enumerate(steps) if "upload-artifact" in s.get("uses", ""))
+    for i in reference:
+        step = steps[i]
+        # After the tool, so Papyrus never warms a cache for it; before the upload, which carries it.
+        assert tool_run < i < upload, names
+        assert step["continue-on-error"] is True, step.get("name")
+        assert step.get("timeout-minutes"), step.get("name")
+        assert "matrix.tool != 'papyrus'" in step["if"] and "!cancelled()" in step["if"]
+    install = next(steps[i] for i in reference if "pip" in steps[i]["run"] and "install ." in steps[i]["run"])
+    run = next(steps[i] for i in reference if "convert_all.py papyrus" in steps[i]["run"])
+    assert "$REF_VENV" in install["run"] and "$REF_VENV" in run["run"]
+    assert convert["env"]["REF_VENV"] != convert["env"]["VENV"]  # its own venv, not the tool's
+    # The reference lands inside the tool's artifact, where score.py looks for it.
+    assert 'corpus "out/${{ matrix.tool }}/papyrus-reference"' in run["run"]
+    assert steps[upload]["with"]["path"] == "out/${{ matrix.tool }}/"

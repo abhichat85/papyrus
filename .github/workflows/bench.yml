@@ -3,6 +3,9 @@ name: Benchmark
 # Run by hand only: Actions -> Benchmark -> Run workflow. Every tool
 # converts the same corpus on the same runner type (ubuntu-latest, CPU
 # only), each in its own job and its own venv from bench/requirements/.
+# GitHub gives each job its own machine, and their CPUs differ, so every
+# job but Papyrus's also runs Papyrus after its tool, on the same machine:
+# the report's speed ratios against Papyrus come from that run.
 # The report job scores whatever the tool jobs left behind: a tool that
 # fails to install, crashes or times out still gets its column in
 # RESULTS.md, with its failures listed.
@@ -45,8 +48,9 @@ jobs:
     name: Convert (${{ matrix.tool }})
     needs: corpus
     runs-on: ubuntu-latest
-    # Install 30 + weights 30 + llama.cpp 10 + conversion 200 minutes, at most.
-    timeout-minutes: 300
+    # Install 30 + weights 30 + llama.cpp 10 + conversion 200 + Papyrus reference
+    # 10 + 20 minutes, at most, and room for the steps without a limit of their own.
+    timeout-minutes: 330
     # One tool's failure must not stop the others or the report.
     continue-on-error: true
     strategy:
@@ -67,6 +71,8 @@ jobs:
             install: "-r bench/requirements/mineru.txt"
     env:
       VENV: /tmp/bench-venv
+      # Papyrus for the same-machine reference: its own venv, never the tool's.
+      REF_VENV: /tmp/papyrus-reference-venv
       # CPU only, for every tool.
       CUDA_VISIBLE_DEVICES: ""
       TORCH_DEVICE: cpu
@@ -159,6 +165,29 @@ jobs:
           python_bin="$VENV/bin/python"
           if [ ! -x "$python_bin" ]; then python_bin=python; fi
           "$python_bin" bench/convert_all.py "${{ matrix.tool }}" corpus out
+      - name: Install Papyrus for the same-machine reference
+        # After the tool, never before, so Papyrus warms no cache the tool then
+        # uses. Papyrus's own job needs no reference: it is its own. A failure
+        # here or in the next step never loses the tool's results.
+        id: reference-install
+        if: ${{ !cancelled() && matrix.tool != 'papyrus' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          python -m venv "$REF_VENV"
+          "$REF_VENV/bin/python" -m pip install --upgrade pip
+          "$REF_VENV/bin/pip" install .
+      - name: Papyrus on this same machine (speed reference)
+        # Written inside the tool's folder, so the bench-<tool> artifact carries it:
+        # out/<tool>/papyrus-reference/papyrus/{results.json,*.md}, where score.py
+        # looks. results.json records this machine's CPU, for the report to check.
+        if: ${{ !cancelled() && matrix.tool != 'papyrus' && steps.reference-install.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          # Marker balanced's llama-server must not keep a core busy while Papyrus is timed.
+          pkill -f llama-server || true
+          "$REF_VENV/bin/python" bench/convert_all.py papyrus corpus "out/${{ matrix.tool }}/papyrus-reference"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
