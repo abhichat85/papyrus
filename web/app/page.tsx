@@ -450,7 +450,7 @@ conservative plan set at the start of the period.
                   Is it really free?
                 </h3>
                 <p>
-                  Yes. The converter on this page needs no account: files up to {HOSTED_FILE_LABEL}, and the first{" "}
+                  Yes. Papyrus Cloud, the converter on this page, needs no account: files up to {HOSTED_FILE_LABEL}, and the first{" "}
                   {HOSTED_PDF_PAGES} pages of a PDF. Papyrus Core is open source under Apache-2.0, and on your own machine the limits are yours.
                   See <Link href="/pricing">pricing</Link>.
                 </p>

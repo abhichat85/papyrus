@@ -11,7 +11,7 @@ import { EVENTS, EVENT_NAMES, type EventName } from "./analytics";
 import type { IconName } from "../components/Ico";
 import { LINK_CACHE_HOURS } from "./server/convert-link";
 
-export const LAST_UPDATED = "5 December 2026";
+export const LAST_UPDATED = "6 December 2026";
 
 export type LegalSection = {
   id: string;
@@ -200,7 +200,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     icon: "size",
     title: "Limits may change.",
     paragraphs: [
-      `The hosted limits today are ${HOSTED_FILE_LABEL} per file and the first ${HOSTED_PDF_PAGES} pages of a PDF, with a per-minute rate limit for each visitor. They exist to keep the service free and available, and we may raise, lower or add limits at any time. The current figures are on the pricing page.`,
+      `Papyrus Cloud's limits today are ${HOSTED_FILE_LABEL} per file and the first ${HOSTED_PDF_PAGES} pages of a PDF, with a per-minute rate limit for each visitor. They exist to keep it free and available. Papyrus Dev's limits come with your plan. We may raise, lower or add limits at any time; the current figures for both are on the pricing page.`,
       "We may also change or end any part of the service, and we may update these terms. The date at the top shows the last change.",
     ],
   },
