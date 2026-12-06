@@ -1,0 +1,19 @@
+Papyrus
+Copyright 2026 Abhishek Chatterjee
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party software is not part of this repository and keeps its own
+license. Installing papyrus-engine installs, among others:
+
+  PyMuPDF   AGPL-3.0 or a commercial license from Artifex. Using it makes
+            AGPL terms apply to a combined work you distribute or run as a
+            network service, unless you hold an Artifex license.
+  psycopg   LGPL-3.0 (only with the `hosted` extra).
+  certifi   MPL-2.0.
+  chardet   0BSD in current releases; LGPL-2.1 in older ones the declared
+            version range still allows.
+
+Every other dependency is under a permissive license (MIT, BSD or
+Apache-2.0). Each package's own license text ships in its distribution
+metadata; `pip-licenses` or `importlib.metadata` lists them for your install.
