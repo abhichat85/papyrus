@@ -33,6 +33,10 @@ export const MAX_TOKEN_LENGTH = 1600;
 const BEFORE_LINES = 12;
 const AFTER_LINES = 16;
 const LINE_WIDTH = 72;
+/** The file name's ceiling; buildPayload's `filename.slice(0, 60)` below must match. */
+const NAME_LENGTH = 60;
+const TITLE_LENGTH = 80;
+const HEADLINE_LENGTH = 180;
 
 function clip(line: string): string {
   return line.length > LINE_WIDTH ? `${line.slice(0, LINE_WIDTH - 1)}…` : line;
@@ -104,10 +108,11 @@ export function buildPayload(input: {
   const after = excerptAfter(body, AFTER_LINES);
 
   return {
+    // Written out, not NAME_LENGTH: scripts/claims_check.py reads this 60 for /privacy's "first 60 characters".
     n: input.filename.slice(0, 60),
     f: input.format,
-    t: (input.title ?? "").slice(0, 80) || undefined,
-    h: input.headline.slice(0, 180),
+    t: (input.title ?? "").slice(0, TITLE_LENGTH) || undefined,
+    h: input.headline.slice(0, HEADLINE_LENGTH),
     b: excerptBefore(input.baseline, after.anchor, BEFORE_LINES),
     a: after.lines,
     r: [
@@ -129,3 +134,41 @@ export const RECOVERED_LABELS = [
   "pages",
   "headers dropped",
 ] as const;
+
+const isText = (value: unknown, max: number): value is string => typeof value === "string" && value.length <= max;
+const isLines = (value: unknown, count: number): value is string[] =>
+  Array.isArray(value) && value.length <= count && value.every((line) => isText(line, LINE_WIDTH));
+
+/**
+ * The payload, checked field by field, or null. Used on the way in
+ * (POST /api/share) and on the way out (/s/<token>), so a card with a
+ * missing or wrong-typed field is refused rather than rendered. The
+ * ceilings are buildPayload's own, so a hand-made card can hold no more
+ * than one the site makes. Only the known fields are kept.
+ */
+export function parseSharePayload(value: unknown): SharePayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const v = value as Record<string, unknown>;
+  if (!isText(v.n, NAME_LENGTH) || !v.n.trim()) return null;
+  if (!isText(v.f, 32) || !/^[\w.+-]+$/.test(v.f)) return null;
+  if (v.t !== undefined && v.t !== null && !isText(v.t, TITLE_LENGTH)) return null;
+  if (!isText(v.h, HEADLINE_LENGTH)) return null;
+  if (!isLines(v.b, BEFORE_LINES) || !isLines(v.a, AFTER_LINES)) return null;
+  const r = v.r;
+  if (
+    !Array.isArray(r) ||
+    r.length !== RECOVERED_LABELS.length ||
+    !r.every((count) => typeof count === "number" && Number.isInteger(count) && count >= 0 && count <= 1e9)
+  ) {
+    return null;
+  }
+  return {
+    n: v.n,
+    f: v.f,
+    ...(typeof v.t === "string" && v.t ? { t: v.t } : {}),
+    h: v.h,
+    b: [...v.b],
+    a: [...v.a],
+    r: [...(r as number[])],
+  };
+}

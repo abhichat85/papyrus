@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { SITE_PATHS } from "./lib/site-paths";
 import { CAPTURE_PATH, posthogHost } from "./lib/analytics";
+import { securityHeaders } from "./lib/security-headers";
 
 const nextConfig: NextConfig = {
   // The PostHog project token is public by design (every browser sends it).
@@ -12,24 +13,17 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   devIndicators: false,
+  // No X-Powered-By: Next.js on responses.
+  poweredByHeader: false,
   // PAPYRUS_API_URL and PAPYRUS_MAX_UPLOAD_BYTES are read at request time in
   // the route handlers, not inlined here — inlining would bake the build
   // machine's value into the bundle and make the deployed engine URL
   // impossible to change without a rebuild.
 
-  // strict-origin sends other sites, and our own next page view, only the
-  // domain, so a converted address never leaves in a referrer. Analytics
-  // sets no referrer of its own (lib/analytics.ts `captureBody`).
+  // Referrer-Policy: strict-origin, nosniff, no framing and the CSP, on
+  // every path; lib/security-headers.ts says why each is what it is.
   async headers() {
-    return [
-      {
-        source: "/:path*",
-        headers: [
-          { key: "Referrer-Policy", value: "strict-origin" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
-        ],
-      },
-    ];
+    return [{ source: "/:path*", headers: securityHeaders(process.env.NODE_ENV === "development") }];
   },
 
   // The link trick's plain-Markdown mode: `/<link>?format=md`, or any

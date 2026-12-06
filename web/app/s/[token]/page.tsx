@@ -1,21 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { decodeToken } from "@/app/api/share/route";
+import Ico from "@/components/Ico";
+import SiteFooter from "@/components/SiteFooter";
+import SiteNav from "@/components/SiteNav";
 import { RECOVERED_LABELS } from "@/lib/share";
 import { tokenize } from "@/lib/markdown";
+import { CONVERT_HREF, GITHUB } from "@/lib/site";
+import { decodeToken, shareSecret } from "@/lib/server/share-token";
 
 type Params = { params: Promise<{ token: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { token } = await params;
-  const payload = decodeToken(token);
-  if (!payload) return { title: "Papyrus" };
+  const payload = decodeToken(token, shareSecret());
+  // A shared card is someone's excerpt, not a page of the site: never indexed.
+  if (!payload) return { title: "Page not found — Papyrus", robots: { index: false } };
 
   const title = `${payload.n} → Markdown`;
   return {
     title,
     description: payload.h,
+    robots: { index: false },
     openGraph: { title, description: payload.h, type: "article" },
     twitter: { card: "summary_large_image", title, description: payload.h },
   };
@@ -23,7 +29,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function SharedCard({ params }: Params) {
   const { token } = await params;
-  const payload = decodeToken(token);
+  const payload = decodeToken(token, shareSecret());
   if (!payload) notFound();
 
   const after = tokenize(payload.a.join("\n"));
@@ -33,95 +39,74 @@ export default async function SharedCard({ params }: Params) {
 
   return (
     <>
-      <nav className="nav">
-        <div className="shell nav-inner">
-          <Link className="wordmark" href="/">
-            Papyrus
-            <span
-              className="mono"
-              style={{ fontSize: "0.62rem", color: "var(--ink-faint)", letterSpacing: "0.1em" }}
-            >
-              v0.1
-            </span>
-          </Link>
-          <div className="nav-links">
-            <Link href="/">Convert your own file</Link>
-          </div>
-        </div>
-      </nav>
+      <SiteNav />
+      <main className="shell link-page share-page">
+        <nav className="tool-crumbs" aria-label="Breadcrumb">
+          <Link href={CONVERT_HREF}>Convert</Link>
+          <span aria-hidden="true"> / </span>
+          <span>Shared conversion</span>
+        </nav>
 
-      <header className="shell" style={{ padding: "clamp(2.5rem, 6vw, 4rem) 0 1.5rem" }}>
-        <p className="eyebrow">{payload.f} · shared conversion</p>
-        <h1 className="display" style={{ fontSize: "clamp(2rem, 5vw, 3.4rem)", margin: "0.8rem 0 0" }}>
-          {payload.t || payload.n}
-        </h1>
-        <p className="lede" style={{ marginTop: "1rem", maxWidth: "54ch" }}>
-          {payload.h}
-        </p>
-
-        {stats.length > 0 && (
-          <ul className="hero-note" style={{ marginTop: "1.4rem" }}>
-            {stats.map((stat) => (
-              <li key={stat.label}>
-                {stat.value.toLocaleString()} {stat.label}
-              </li>
-            ))}
-          </ul>
-        )}
-      </header>
-
-      <section style={{ borderTop: "1px solid var(--rule)" }}>
-        <div className="shell" style={{ padding: "2rem 0 3rem" }}>
-          <div className="compare">
-            <div>
-              <h3>Text extraction</h3>
-              <pre tabIndex={0} className="loss">{payload.b.join("\n") || "(returned nothing)"}</pre>
-            </div>
-            <div>
-              <h3>Papyrus</h3>
-              <pre tabIndex={0}>
-                {after.map((line, index) => (
-                  <span key={index} className={line.kind}>
-                    {line.text}
-                    {"\n"}
-                  </span>
-                ))}
-              </pre>
-            </div>
-          </div>
-
-          <div className="actions">
-            <Link className="btn" href="/">
-              Convert your own file
-            </Link>
-            <a className="btn btn--ghost" href="https://github.com/abhichat85/papyrus">
-              Get the source
-            </a>
-          </div>
-
-          <p
-            className="mono"
-            style={{
-              fontSize: "0.7rem",
-              color: "var(--ink-faint)",
-              marginTop: "1.5rem",
-              lineHeight: 1.7,
-            }}
-          >
-            This excerpt travels inside the link itself — nothing was stored on a server. That is
-            the same reason Papyrus runs on your own machine.
+        <header className="tool-head">
+          <h1>{payload.t || payload.n}</h1>
+          <p className="link-source">
+            {payload.t ? `${payload.n} · ` : ""}
+            {payload.f.toUpperCase()} · shared conversion
           </p>
-        </div>
-      </section>
+          {payload.h && <p className="recovered-line">{payload.h}</p>}
+          {stats.length > 0 && (
+            <ul className="hero-note">
+              {stats.map((stat) => (
+                <li key={stat.label}>
+                  {stat.value.toLocaleString()} {stat.label}
+                </li>
+              ))}
+            </ul>
+          )}
+        </header>
 
-      <footer>
-        <div className="shell footer-inner">
-          <span>Papyrus — a universal document ingestion engine</span>
-          <span>
-            Built by <a href="https://einsteinlabz.com">Einstein Labs</a> · Apache-2.0
-          </span>
+        <div className="compare">
+          <div className="compare-loss">
+            <h3>
+              <Ico name="flatText" />
+              Text extraction
+            </h3>
+            <pre tabIndex={0} className="loss" aria-label="Plain text extraction excerpt">
+              {payload.b.join("\n") || "(returned nothing)"}
+            </pre>
+          </div>
+          <div className="compare-kept">
+            <h3>
+              <Ico name="structure" />
+              Papyrus
+            </h3>
+            <pre tabIndex={0} aria-label="Papyrus Markdown excerpt">
+              {after.map((line, index) => (
+                <span key={index} className={line.kind}>
+                  {line.text}
+                  {"\n"}
+                </span>
+              ))}
+            </pre>
+          </div>
         </div>
-      </footer>
+
+        <div className="actions">
+          <Link className="btn" href={CONVERT_HREF}>
+            <Ico name="upload" />
+            Convert your own file
+          </Link>
+          <a className="btn btn--ghost" href={GITHUB}>
+            Get the source
+          </a>
+        </div>
+
+        <p className="tool-footnote link-note">
+          This excerpt travels inside the link itself — nothing was stored on a server. That is the same reason Papyrus
+          runs on your own machine.
+        </p>
+      </main>
+      <SiteFooter />
     </>
   );
 }

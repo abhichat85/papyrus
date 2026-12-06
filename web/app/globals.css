@@ -126,16 +126,6 @@ a {
 
 .mono { font-family: var(--mono); }
 
-/* Kept for the share page, which still sets a label over its title. */
-.eyebrow {
-  font-family: var(--sans);
-  font-weight: 600;
-  font-stretch: 110%;
-  font-size: 0.8rem;
-  color: var(--ink-soft);
-  margin: 0;
-}
-
 pre, code {
   font-family: var(--mono);
   /* JetBrains Mono ligates `--` into a dash, which silently misrepresents
@@ -1245,6 +1235,8 @@ footer {
   font-size: clamp(2rem, 4.4vw, 3rem);
   letter-spacing: -0.03em;
   line-height: 1.02;
+  /* A file name or link is one long word; it wraps rather than widen a phone screen. */
+  overflow-wrap: anywhere;
 }
 
 .tool-loading { color: var(--ink-faint); font-size: 0.9rem; min-height: 12rem; }
@@ -1591,6 +1583,8 @@ footer {
 }
 .link-out { padding: 0.9rem 1rem; max-height: 70vh; overflow: auto; }
 .link-note { margin-top: 1.25rem; }
+.share-page .compare { margin-top: 0.5rem; }
+.share-page .hero-note { margin: 0; }
 .link-note code { font-family: var(--mono); font-size: 0.85em; background: var(--board-sunk); padding: 0.05em 0.3em; border-radius: 3px; }
 .link-form { margin-top: 1.5rem; display: grid; gap: 0.5rem; max-width: 46rem; }
 .link-form--compact { margin-top: 1.75rem; }

@@ -2,7 +2,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import type { ConvertResult } from "./batch";
 import golden from "./__golden__/sample-docx.json";
-import { markdownFile, packageZip, stemOf, zipAll } from "./package";
+import { markdownFile, packageZip, stemOf, zipAll, zipEntryName } from "./package";
 
 function r(filename: string, extra: Partial<ConvertResult> = {}): ConvertResult {
   return {
@@ -77,30 +77,52 @@ describe("stemOf", () => {
   });
 });
 
+describe("zipEntryName", () => {
+  it.each([
+    ["sample.csv", "sample.csv.md"],
+    ["sample.html", "sample.html.md"],
+    ["notes..md", "notes.md.md"],
+    ["manifest.json", "manifest-document.json.md"],
+    ["", "document.md"],
+  ])("%s -> %s", (filename, name) => {
+    expect(zipEntryName(filename)).toBe(name);
+  });
+});
+
 describe("downloads", () => {
   it("makes a .md file from the markdown", () => {
     const file = markdownFile(r("report.pdf"));
     expect(file.name).toBe("report.md");
     expect(strFromU8(file.data)).toBe("# report.pdf\n");
   });
-  it("keeps both files when two share a name", () => {
-    expect(names(zipAll([r("report.pdf"), r("report.docx")]))).toEqual(["report.md", "report (2).md"]);
-    expect(names(zipAll([r("a.pdf"), r("a.docx"), r("a.txt")]))).toEqual(["a.md", "a (2).md", "a (3).md"]);
+  it("keeps the source extension, so files that share a stem stay apart", () => {
+    expect(names(zipAll([r("sample.csv"), r("sample.html"), r("sample.pdf")]))).toEqual([
+      "sample.csv.md",
+      "sample.html.md",
+      "sample.pdf.md",
+    ]);
+  });
+  it("numbers a name only when the whole name repeats", () => {
+    expect(names(zipAll([r("report.pdf"), r("x/report.pdf"), r("report.pdf")]))).toEqual([
+      "report.pdf.md",
+      "report.pdf (2).md",
+      "report.pdf (3).md",
+    ]);
   });
   it("treats names that differ only by case as clashing", () => {
-    expect(names(zipAll([r("Report.pdf"), r("report.docx")]))).toEqual(["Report.md", "report (2).md"]);
+    expect(names(zipAll([r("Report.pdf"), r("report.PDF")]))).toEqual(["Report.pdf.md", "report.PDF (2).md"]);
   });
   it("keeps Windows device names out of the entry names", () => {
-    expect(names(zipAll([r("con.txt"), r("NUL.pdf"), r("lpt1.md")]))).toEqual(["con_.md", "NUL_.md", "lpt1_.md"]);
+    expect(names(zipAll([r("con.txt"), r("NUL.pdf"), r("lpt1.md")]))).toEqual(["con_.txt.md", "NUL_.pdf.md", "lpt1_.md.md"]);
   });
   it("never lets a generated name collide with a real one", () => {
-    expect(names(zipAll([r("a.pdf"), r("a (2).pdf"), r("a.docx")]))).toEqual(["a.md", "a (2).md", "a (3).md"]);
+    expect(names(zipAll([r("a.pdf"), r("a.pdf (2)"), r("a.pdf")]))).toEqual(["a.pdf.md", "a.pdf (2).md", "a.pdf (3).md"]);
   });
   it("writes hostile names as safe single entries", () => {
     const zip = zipAll(
-      ["../evil.pdf", "a/b.docx", ".hidden", "名前.pdf", "noext"].map((n) => r(n)),
+      ["../evil.pdf", "a/b.docx", ".hidden", "名前.pdf", "noext", "trail.pdf. ", "x."].map((n) => r(n)),
     );
-    expect(names(zip)).toEqual(["evil.md", "b.md", "document.md", "名前.md", "noext.md"]);
+    expect(names(zip)).toEqual(["evil.pdf.md", "b.docx.md", "document.md", "名前.pdf.md", "noext.md", "trail.pdf.md", "x.md"]);
     for (const n of names(zip)) expect(n).not.toMatch(/[\\/]|^\./);
   });
   it("makes an empty zip for no results", () => {

@@ -26,7 +26,7 @@ export function SearchDialog({ entries }: { entries: SearchEntry[] }) {
 
   const results: SearchResult[] = useMemo(() => {
     const local = rankLocal(entries, query);
-    return query.trim() ? mergeResults(local.slice(0, MAX_RESULTS), hits, entries) : local;
+    return query.trim() ? mergeResults(local.slice(0, MAX_RESULTS), hits, entries, query) : local;
   }, [entries, query, hits]);
 
   const show = useCallback(() => {

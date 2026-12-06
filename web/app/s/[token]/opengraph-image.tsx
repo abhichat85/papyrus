@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { decodeToken } from "@/app/api/share/route";
+import { decodeToken, shareSecret } from "@/lib/server/share-token";
 
 /**
  * The card that actually spreads.
@@ -24,7 +24,7 @@ const RULE = "rgba(23,26,29,0.14)";
 
 export default async function Image({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const payload = decodeToken(token);
+  const payload = decodeToken(token, shareSecret());
 
   const before = (payload?.b ?? []).slice(0, 9);
   const after = (payload?.a ?? []).slice(0, 11);

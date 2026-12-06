@@ -390,7 +390,7 @@ describe("the referrer gate", () => {
   });
 
   it("keeps SiteNav and SiteFooter free of plain anchors to site pages", () => {
-    for (const file of ["SiteNav.tsx", "SiteFooter.tsx", "ProductsMenu.tsx"]) {
+    for (const file of ["SiteNavBar.tsx", "SiteFooter.tsx", "ProductsMenu.tsx"]) {
       const text = readFileSync(new URL(`../components/${file}`, import.meta.url), "utf8");
       expect(text, file).not.toMatch(/<a\b[^>]*href=(?:"\/|\{BENCHMARK_URL\})/);
     }
