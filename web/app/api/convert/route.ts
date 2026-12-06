@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { friendlyError } from "@/lib/engine-errors";
 import { engineForm, relayHeaders } from "@/lib/server/convert-proxy";
 
 /**
@@ -111,7 +112,7 @@ export async function POST(request: NextRequest) {
     if (!response.ok) {
       return NextResponse.json(
         {
-          error: payload.error ?? "Conversion failed.",
+          error: friendlyError(payload.code, payload.error ?? "Conversion failed."),
           code: payload.code ?? "error",
           ...(payload.request_id ?? relayed.get("x-request-id")
             ? { request_id: payload.request_id ?? relayed.get("x-request-id") }

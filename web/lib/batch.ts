@@ -196,7 +196,8 @@ export async function runQueue(items: BatchItem[], deps: Deps): Promise<BatchIte
 /**
  * What a file's row says. A success with warnings never reads as a clean
  * "Done": the count is part of the label, so a time-budget stop is visible
- * at a glance. A failure shows the engine's own error text.
+ * at a glance. A failure shows the error text /api/convert returned (a parse
+ * error's library detail already made a plain sentence: lib/engine-errors.ts).
  */
 export function statusLabel(item: BatchItem): string {
   switch (item.status) {

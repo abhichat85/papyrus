@@ -5,6 +5,7 @@
  */
 
 import { unstable_cache } from "next/cache";
+import { friendlyError } from "../engine-errors";
 import { LinkError, fetchPublicDocument } from "./link-fetch";
 
 const API = process.env.PAPYRUS_API_URL ?? "http://127.0.0.1:8787";
@@ -65,7 +66,7 @@ async function convertUncached(link: string, client: string | null): Promise<Lin
         retryAfterSeconds(response.headers.get("retry-after")),
       );
     }
-    throw new LinkError(body.error ?? "The file could not be converted.", "upstream");
+    throw new LinkError(body.error ? friendlyError(body.code, body.error) : "The file could not be converted.", "upstream");
   }
   return {
     link,

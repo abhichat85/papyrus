@@ -33,6 +33,12 @@ describe("convertLink", () => {
     });
   });
 
+  it("shows a plain sentence for a parse error, not the library's text", async () => {
+    engine(422, { error: "Could not open PDF: Failed to open stream", code: "parse_error" });
+    const outcome = await convertLink("https://example.com/b.pdf", null);
+    expect(!outcome.ok && outcome.message).toBe("This PDF could not be opened. It may be damaged or password-protected.");
+  });
+
   it("returns the Markdown on success", async () => {
     engine(200, { markdown: "# A", format: "pdf", word_count: 1 });
     const outcome = await convertLink("https://example.com/a.pdf", null);
