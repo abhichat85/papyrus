@@ -73,6 +73,44 @@ def test_formats_presents_the_1_0_matrix(client):
     assert set(body["statuses"]) == {"supported", "local_only", "detected_only", "not_supported"}
 
 
+def test_docs_are_served_without_an_engine_key(client, monkeypatch):
+    monkeypatch.delenv("PAPYRUS_API_KEY", raising=False)
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert client.get(path).status_code == 200, path
+    assert client.get("/").json()["docs"] == "/docs"
+
+
+def test_docs_pin_their_cdn_assets(client, monkeypatch):
+    import re as _re
+
+    monkeypatch.delenv("PAPYRUS_API_KEY", raising=False)
+    for path in ("/docs", "/redoc"):
+        html = client.get(path).text
+        urls = _re.findall(r"https://cdn\.jsdelivr\.net/npm/[^\"']+", html)
+        assert urls, path
+        for url in urls:
+            # An exact version (name@x.y.z), never a floating major like @5.
+            assert _re.search(r"@\d+\.\d+\.\d+/", url), url
+
+
+def test_docs_are_hidden_on_a_keyed_engine(client, monkeypatch):
+    """The private engine behind the site does not publish its schema."""
+    monkeypatch.setenv("PAPYRUS_API_KEY", "s3cret")
+    monkeypatch.delenv("PAPYRUS_HOSTED", raising=False)
+    for path in ("/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"):
+        r = client.get(path)
+        assert r.status_code == 404, path
+        assert r.json()["code"] == "not_found"
+    assert client.get("/").json()["docs"] is None
+
+
+def test_docs_stay_on_for_papyrus_dev(client, monkeypatch):
+    monkeypatch.setenv("PAPYRUS_API_KEY", "s3cret")
+    monkeypatch.setenv("PAPYRUS_HOSTED", "1")
+    assert client.get("/docs").status_code == 200
+    assert client.get("/openapi.json").status_code == 200
+
+
 def test_openapi_schema_is_served(client):
     assert client.get("/openapi.json").status_code == 200
 

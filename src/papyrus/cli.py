@@ -300,7 +300,8 @@ def serve(
     except ImportError as exc:
         console.print("Install the API extra: uv pip install 'papyrus-engine[api]'", style="red", markup=False)
         raise typer.Exit(1) from exc
-    uvicorn.run("papyrus.api.main:app", host=host, port=port, reload=reload)
+    # The API logs one line per request itself; uvicorn's access log would repeat it.
+    uvicorn.run("papyrus.api.main:app", host=host, port=port, reload=reload, access_log=False)
 
 
 @app.command()

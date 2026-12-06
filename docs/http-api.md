@@ -11,7 +11,9 @@ papyrus serve --port 8787
 
 It listens on `127.0.0.1:8787` by default (`--host` changes that). Every
 example here uses `http://localhost:8787`. Interactive OpenAPI docs are at
-`/docs`.
+`/docs` (ReDoc at `/redoc`, the schema at `/openapi.json`). With
+`PAPYRUS_API_KEY` set they are turned off and answer `404 not_found`, so a
+private engine does not advertise its API; Papyrus Dev keeps them on.
 
 ## Convert a file
 

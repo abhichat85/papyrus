@@ -69,7 +69,7 @@ unless you set them, so local use needs neither.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `PAPYRUS_API_KEY` | unset (no key) | Every `POST` to `/v1/*` must send this value in the `x-papyrus-key` header, or it gets `401 unauthorized`. The `GET` endpoints stay open. |
+| `PAPYRUS_API_KEY` | unset (no key) | Every `POST` to `/v1/*` must send this value in the `x-papyrus-key` header, or it gets `401 unauthorized`. The `GET` endpoints stay open, except `/docs`, `/redoc` and `/openapi.json`, which answer `404`. |
 | `PAPYRUS_RATE_LIMIT_PER_MINUTE` | `0` (no limit) | Requests a minute per visitor. Past it, `429 rate_limited` with a `Retry-After` header. The count is kept per worker process. |
 
 A visitor is the connection's address. A proxy that sends the right

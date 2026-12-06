@@ -257,3 +257,25 @@ def test_every_serve_option_has_help():
     for param in serve.params:
         if param.name != "help":
             assert getattr(param, "help", None), param.name
+
+
+def test_serve_logs_each_request_once(monkeypatch):
+    """The API writes one line per request itself; uvicorn's access log would repeat it."""
+    import types
+
+    calls: list[dict] = []
+    fake = types.SimpleNamespace(run=lambda app_path, **kwargs: calls.append({"app": app_path, **kwargs}))
+    monkeypatch.setitem(__import__("sys").modules, "uvicorn", fake)
+    result = runner.invoke(app, ["serve", "--port", "9999"])
+    assert result.exit_code == 0, result.output
+    assert calls == [
+        {"app": "papyrus.api.main:app", "host": "127.0.0.1", "port": 9999, "reload": False, "access_log": False}
+    ]
+
+
+def test_the_container_logs_each_request_once():
+    from pathlib import Path
+
+    dockerfile = (Path(__file__).resolve().parents[1] / "Dockerfile").read_text()
+    cmd = next(line for line in dockerfile.splitlines() if line.startswith("CMD exec uvicorn"))
+    assert "--no-access-log" in cmd

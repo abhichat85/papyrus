@@ -108,7 +108,23 @@ def test_rate_limit(client, monkeypatch):
 
 
 def test_unknown_route_has_the_error_shape(client):
-    _shape(client.get("/v1/nothing-here"), 404, "bad_request")
+    _shape(client.get("/v1/nothing-here"), 404, "not_found")
+
+
+def test_wrong_method_has_its_own_code(client):
+    _shape(client.get("/v1/convert"), 405, "method_not_allowed")
+
+
+@pytest.mark.parametrize("path", ["/v1/convert", "/v1/chunk"])
+@pytest.mark.parametrize("size", ["0", "-5"])
+def test_chunk_size_must_be_positive(client, path, size):
+    body = _shape(client.post(path, files=_txt(), data={"chunk_size": size, "chunk": "true"}), 400, "bad_request")
+    assert "chunk_size" in body["detail"]
+
+
+def test_chunk_overlap_must_not_be_negative(client):
+    body = _shape(client.post("/v1/chunk", files=_txt(), data={"chunk_overlap": "-1"}), 400, "bad_request")
+    assert "chunk_overlap" in body["detail"]
 
 
 def test_a_bug_is_internal_and_never_leaks_its_message(client, monkeypatch, caplog):

@@ -110,6 +110,8 @@ class FormatsResponse(BaseModel):
 ERROR_CODES = frozenset(
     {
         "bad_request",
+        "not_found",
+        "method_not_allowed",
         "unsupported_format",
         "parse_error",
         "file_too_large",
