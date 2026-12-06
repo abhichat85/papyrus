@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { unzipSync } from "fflate";
-import { MIXED, PASSWORD_ERROR, mockConvert, upload } from "./fixtures/convert";
+import { MIXED, PASSWORD_ERROR, mockConvert, okBody, upload, type Answer } from "./fixtures/convert";
 
 const BATCH = ["a.pdf", "b.pdf", "c.docx"];
 
@@ -59,11 +59,43 @@ test("a finished file downloads as .md, and as the agent package", async ({ page
   expect(Object.keys(files)).toContain("manifest.json");
 });
 
-test("status changes are announced", async ({ page }) => {
+test("status changes are announced, a failure as a failure, and the batch's outcome last", async ({ page }) => {
   await runMixedBatch(page);
   const log = page.locator("[aria-live=polite]");
   await expect(log).toHaveAttribute("role", "log");
   await expect(log).toContainText("c.docx: Done");
+  await expect(log).toContainText(`b.pdf failed: ${PASSWORD_ERROR}`);
+  await expect(log.locator("p").last()).toHaveText("Batch finished: 2 converted, 1 failed.");
+  await expect(page.locator(".pane--source .pane-head .count")).toHaveText("3 of 3 finished · 1 failed");
+});
+
+test("a full batch keeps its actions in reach and says why no more can be added", async ({ page, isMobile }) => {
+  test.skip(isMobile, "stacked on a phone the list runs at full length in the page");
+  // Twenty files, the cap; two share a name.
+  const names = Array.from({ length: 19 }, (_, i) => `file-${String(i + 1).padStart(2, "0")}.pdf`);
+  names.push("file-01.pdf");
+  const script: Record<string, Answer[]> = Object.fromEntries(
+    names.map((name) => [name, [{ status: 200, body: okBody(name) }]]),
+  );
+  await mockConvert(page, script);
+  await page.goto("/convert");
+  await page.setInputFiles("input[type=file]", names.map(upload));
+  await expect(page.getByText("20 of 20 finished")).toBeVisible();
+
+  // The rows overflow the pane, but Download all and Clear ride its foot.
+  const list = page.locator(".batch-pane");
+  await list.evaluate((pane) => (pane.scrollTop = 0));
+  const pane = (await list.boundingBox())!;
+  expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  for (const name of [/Download all \(20\)/, /^Clear$/]) {
+    const button = (await page.getByRole("button", { name }).boundingBox())!;
+    expect(button.y).toBeGreaterThanOrEqual(pane.y);
+    expect(button.y + button.height).toBeLessThanOrEqual(pane.y + pane.height + 1);
+  }
+
+  await expect(page.getByRole("button", { name: "Add files" })).toHaveCount(0);
+  await expect(page.getByText("Up to 20 files at a time.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /download file-01\.pdf \(2\) as Markdown/ })).toBeAttached();
 });
 
 test("the converter works by keyboard alone", async ({ page, isMobile }) => {

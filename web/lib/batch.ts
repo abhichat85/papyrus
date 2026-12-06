@@ -216,21 +216,58 @@ export function statusLabel(item: BatchItem): string {
 }
 
 /**
+ * What to call each file in the list. Two files with the same name are told
+ * apart by their place: the second "report.pdf" is "report.pdf (2)", the
+ * way "Download all" names its second report.md. A name used once is left as
+ * it is.
+ */
+export function displayNames(items: BatchItem[]): Map<string, string> {
+  const count = new Map<string, number>();
+  const names = new Map<string, string>();
+  for (const item of items) {
+    const n = (count.get(item.name) ?? 0) + 1;
+    count.set(item.name, n);
+    names.set(item.id, n === 1 ? item.name : `${item.name} (${n})`);
+  }
+  return names;
+}
+
+/**
  * The lines a screen reader should hear for this update: one per file whose
- * label changed since the last call, "name: label". `seen` remembers what was
- * last said for each file, so a re-render repeats nothing. A file that is only
- * waiting its turn is not announced.
+ * label changed since the last call, "name: label", or "name failed: error"
+ * so an engine message never reads as anything but a failure. `seen`
+ * remembers what was last said for each file, so a re-render repeats nothing.
+ * A file that is only waiting its turn is not announced.
  */
 export function announcements(seen: Map<string, string>, items: BatchItem[]): string[] {
   const lines: string[] = [];
+  const names = displayNames(items);
   for (const item of items) {
     const label = statusLabel(item);
     if (seen.get(item.id) === label) continue;
     const quiet = item.status === "waiting" && !seen.has(item.id);
     seen.set(item.id, label);
-    if (!quiet) lines.push(`${item.name}: ${label}`);
+    const name = names.get(item.id) ?? item.name;
+    if (!quiet) lines.push(item.status === "failed" ? `${name} failed: ${label}` : `${name}: ${label}`);
   }
   return lines;
+}
+
+/**
+ * The line said once a run of two or more files ends, so the last thing a
+ * screen reader hears is the outcome of the whole batch rather than of its
+ * last file: "Batch finished: 17 converted, 3 failed." A run that ends with
+ * files still waiting was stopped, and says so.
+ */
+export function batchSummary(items: BatchItem[]): string | null {
+  if (items.length < 2) return null;
+  const converted = items.filter((item) => item.status === "done").length;
+  const failed = items.filter((item) => item.status === "failed").length;
+  const left = items.length - converted - failed;
+  const parts = [`${converted} converted`];
+  if (failed) parts.push(`${failed} failed`);
+  if (left) parts.push(`${left} not converted yet`);
+  return `Batch ${left ? "stopped" : "finished"}: ${parts.join(", ")}.`;
 }
 
 /** A sleep for `runQueue` that ends as soon as `signal` fires, so Stop never waits out a rate limit. */
