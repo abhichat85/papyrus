@@ -18,6 +18,7 @@ import {
   type BatchItem,
   type ItemStatus,
   FALLBACK_UPLOAD_LIMIT_BYTES,
+  WARMING_MESSAGE,
   uploadLimitFrom,
 } from "@/lib/batch";
 import { markdownFile, packageZip, stemOf, zipAll } from "@/lib/package";
@@ -50,6 +51,9 @@ function save(data: Uint8Array, name: string, type: string) {
 }
 
 type Said = { n: number; text: string };
+
+/** Once per page load: module state lives as long as the page does. */
+let warmed = false;
 
 /** A format page's preset: the drop zone names the format and its sample leads the row. Every format still converts. */
 export type ConverterPreset = { label: string; sample?: { label: string; path: string } };
@@ -130,6 +134,15 @@ export default function Converter({
         }
       })
       .catch(() => undefined);
+  }, []);
+
+  // The hosted engine scales to zero. One ping when the converter appears
+  // wakes it while the visitor chooses a file; it converts nothing. Strict
+  // Mode's second mount, and a remount, do not send another.
+  useEffect(() => {
+    if (warmed) return;
+    warmed = true;
+    fetch("/api/warm").catch(() => undefined);
   }, []);
 
   /** Every new copy of the queue comes through here: render it, and act once on each file's change. */
@@ -681,7 +694,10 @@ export default function Converter({
             )}
 
             {selected?.status === "converting" && (
-              <pre className="out fm">reading bytes…{"\n"}detecting format…{"\n"}parsing…</pre>
+              <pre className="out fm">
+                reading bytes…{"\n"}detecting format…{"\n"}parsing…
+                {selected.slow && `\n${WARMING_MESSAGE}`}
+              </pre>
             )}
 
             {selected?.status === "rate_limited" && (

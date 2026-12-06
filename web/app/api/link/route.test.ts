@@ -26,6 +26,16 @@ describe("GET /api/link (the ?format=md link trick)", () => {
     expect(response.headers.get("retry-after")).toBe("30");
   });
 
+  it("answers 503 with Retry-After: 30 while the engine is starting, and does not count it against the visitor", async () => {
+    convertLink.mockResolvedValue({ ok: false, code: "starting", message: "The converter is starting up — try again in a moment.", retryAfter: 30 });
+    const visitor = { "x-forwarded-for": "203.0.113.88" };
+    for (let i = 0; i < FAILED_LINKS_PER_MINUTE + 2; i += 1) {
+      const response = await call(["https:", "example.com", "a.pdf"], visitor);
+      expect(response.status).toBe(503);
+      expect(response.headers.get("retry-after")).toBe("30");
+    }
+  });
+
   it("answers 404 when nothing is at the link, or the site does not exist", async () => {
     convertLink.mockResolvedValue({ ok: false, code: "not_found", message: "That site could not be found." });
     const response = await call(["https:", "no-such-host.invalid", "a.pdf"]);

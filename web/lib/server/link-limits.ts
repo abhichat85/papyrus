@@ -19,6 +19,7 @@ const STATUS: Record<string, number> = {
   too_large: 413,
   unsupported: 415,
   rate_limited: 429,
+  starting: 503,
   timeout: 504,
   too_many_redirects: 508,
 };
@@ -71,9 +72,13 @@ export class FailureLimiter {
 /** The one limiter both link routes share (per server instance). */
 export const failedLinks = new FailureLimiter();
 
-/** Failures that count against the visitor: every one except the engine's own rate limit, which it counts itself. */
+/**
+ * Failures that count against the visitor: every one except the engine's
+ * own rate limit, which it counts itself, and a cold engine, which is not
+ * the visitor's doing.
+ */
 export function countsAsFailure(code: string): boolean {
-  return code !== "rate_limited";
+  return code !== "rate_limited" && code !== "starting";
 }
 
 export const TOO_MANY_FAILURES = "Too many links from here could not be fetched. Try again in a minute.";

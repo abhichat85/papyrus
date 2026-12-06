@@ -99,6 +99,20 @@ export default async function LinkPage({ params, searchParams }: Props) {
   if (!outcome.ok) {
     if (!held && countsAsFailure(outcome.code)) failedLinks.record(visitor);
     if (outcome.code === "not_found") notFound();
+    if (outcome.code === "starting") {
+      return frame(
+        <>
+          <header className="tool-head">
+            <h1>That link is not converted yet</h1>
+            <p className="lede">{outcome.message}</p>
+            <p className="link-source">
+              <a href={`/${link}`}>Retry</a>
+            </p>
+          </header>
+          <LinkForm initial={link} />
+        </>,
+      );
+    }
     return frame(
       <>
         <header className="tool-head">

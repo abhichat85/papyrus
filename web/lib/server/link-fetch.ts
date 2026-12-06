@@ -41,8 +41,9 @@ export class LinkError extends Error {
       | "upstream"
       | "not_found"
       | "rate_limited"
+      | "starting"
       | "too_many_redirects",
-    /** Seconds to wait, for rate_limited. */
+    /** Seconds to wait, for rate_limited and starting. */
     readonly retryAfter?: number,
   ) {
     super(message);

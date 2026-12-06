@@ -25,6 +25,9 @@ const LIMIT_LABEL = MAX_BYTES >= 1024 * 1024
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+/** The engine gets 55 s, so a cold start (up to about a minute) answers with our message, never the platform's raw 504. */
+const ENGINE_DEADLINE_MS = 55_000;
+
 /**
  * Headers for every engine call. When the engine is deployed with
  * PAPYRUS_API_KEY it refuses requests without the same key, so only this
@@ -99,7 +102,12 @@ export async function POST(request: NextRequest) {
   const received = Date.now();
 
   try {
-    const response = await fetch(`${API}/v1/convert`, { method: "POST", body: outgoing, headers });
+    const response = await fetch(`${API}/v1/convert`, {
+      method: "POST",
+      body: outgoing,
+      headers,
+      signal: AbortSignal.timeout(ENGINE_DEADLINE_MS),
+    });
     const answered = Date.now();
     const payload = await response.json();
     const relayed = relayHeaders(response);
@@ -135,7 +143,13 @@ export async function POST(request: NextRequest) {
     ]);
 
     return NextResponse.json({ ...payload, chunks, ...comparison }, { headers: relayed });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+      return NextResponse.json(
+        { error: "The converter is starting up — try again in a moment.", code: "engine_starting" },
+        { status: 504, headers: { "retry-after": "30" } },
+      );
+    }
     return NextResponse.json(
       {
         error: "The Papyrus engine is not reachable. Start it with `papyrus serve`.",

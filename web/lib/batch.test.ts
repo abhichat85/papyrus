@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { CAP_MESSAGE, addFiles, retryDelay, runQueue, uploadLimitFrom, MAX_BATCH, type BatchItem } from "./batch";
+import { describe, expect, it, vi } from "vitest";
+import { CAP_MESSAGE, SLOW_AFTER_MS, WARMING_MESSAGE, addFiles, statusLabel, retryDelay, runQueue, uploadLimitFrom, MAX_BATCH, type BatchItem } from "./batch";
 
 const item = (id: string, over: Partial<BatchItem> = {}): BatchItem => ({
   id, name: id, size: 1, status: "waiting", warnings: [], ...over,
@@ -43,6 +43,52 @@ describe("runQueue", () => {
     expect(statuses).toContain("rate_limited:7");
     expect(final[0].status).toBe("done");
     expect(final[0].waitSeconds).toBeUndefined();
+  });
+
+  it.each([502, 503, 504])("tries a file once more after a %i, then converts it", async (status) => {
+    let calls = 0;
+    const final = await runQueue([item("a")], {
+      convert: async () => (++calls === 1 ? fail(status, { error: "cold", code: "engine_starting" }) : ok()),
+      sleep: async () => {},
+      onChange: () => {},
+    });
+    expect(calls).toBe(2);
+    expect(final[0].status).toBe("done");
+    expect(final[0].slow).toBeUndefined();
+  });
+
+  it("tries only once more, then shows the normal error", async () => {
+    let calls = 0;
+    const final = await runQueue([item("a")], {
+      convert: async () => (++calls, fail(504, { error: "The converter is starting up — try again in a moment.", code: "engine_starting" })),
+      sleep: async () => {},
+      onChange: () => {},
+    });
+    expect(calls).toBe(2);
+    expect(final[0]).toMatchObject({ status: "failed", code: "engine_starting" });
+    expect(final[0].slow).toBeUndefined();
+  });
+
+  it("says the converter is starting once a conversion passes 8 s, and stops saying it when done", async () => {
+    vi.useFakeTimers();
+    try {
+      const labels: string[] = [];
+      const run = runQueue([item("a")], {
+        convert: () => new Promise((resolve) => setTimeout(() => resolve(ok()), 20_000)),
+        sleep: async () => {},
+        onChange: (items) => labels.push(statusLabel(items[0])),
+      });
+      await vi.advanceTimersByTimeAsync(SLOW_AFTER_MS - 1);
+      expect(labels).not.toContain(WARMING_MESSAGE);
+      await vi.advanceTimersByTimeAsync(2);
+      expect(labels.at(-1)).toBe(WARMING_MESSAGE);
+      await vi.advanceTimersByTimeAsync(20_000);
+      const final = await run;
+      expect(final[0].status).toBe("done");
+      expect(final[0].slow).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each([[null, 5], ["soon", 5], ["3600", 60], ["2", 2], ["0", 1], ["-3", 5], ["", 5]])(

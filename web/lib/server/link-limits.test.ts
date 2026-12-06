@@ -5,6 +5,7 @@ describe("linkStatus", () => {
   it.each([
     ["not_found", 404],
     ["rate_limited", 429],
+    ["starting", 503],
     ["bad_link", 400],
     ["blocked", 403],
     ["too_large", 413],
@@ -37,6 +38,7 @@ describe("FailureLimiter", () => {
     expect(countsAsFailure("blocked")).toBe(true);
     expect(countsAsFailure("not_found")).toBe(true);
     expect(countsAsFailure("rate_limited")).toBe(false);
+    expect(countsAsFailure("starting")).toBe(false);
   });
 });
 

@@ -13,7 +13,7 @@ vi.mock("./link-fetch", async (original) => ({
   })),
 }));
 
-const { convertLink, retryAfterSeconds } = await import("./convert-link");
+const { ENGINE_DEADLINE_MS, convertLink, retryAfterSeconds } = await import("./convert-link");
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -37,6 +37,31 @@ describe("convertLink", () => {
     engine(422, { error: "Could not open PDF: Failed to open stream", code: "parse_error" });
     const outcome = await convertLink("https://example.com/b.pdf", null);
     expect(!outcome.ok && outcome.message).toBe("This PDF could not be opened. It may be damaged or password-protected.");
+  });
+
+  it.each([502, 503, 504])("treats an engine %i as the converter starting, with a 30 s wait", async (status) => {
+    engine(status, {});
+    expect(await convertLink("https://example.com/a.pdf", null)).toEqual({
+      ok: false,
+      code: "starting",
+      message: "The converter is starting up — try again in a moment.",
+      retryAfter: 30,
+    });
+  });
+
+  it("treats an engine that does not answer in time as starting", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new DOMException("timed out", "TimeoutError"))));
+    const outcome = await convertLink("https://example.com/a.pdf", null);
+    expect(!outcome.ok && outcome.code).toBe("starting");
+  });
+
+  it("gives the engine call a deadline under the route's 60 s", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ markdown: "# A" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await convertLink("https://example.com/c.pdf", null);
+    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(ENGINE_DEADLINE_MS).toBeLessThan(60_000);
   });
 
   it("returns the Markdown on success", async () => {

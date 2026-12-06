@@ -43,6 +43,8 @@ export type BatchItem = {
   size: number;
   status: ItemStatus;
   waitSeconds?: number;
+  /** True once a conversion has run past SLOW_AFTER_MS: the engine is most likely starting up. */
+  slow?: boolean;
   result?: ConvertResult;
   error?: string;
   /** The engine's error code, or "network"; for analytics only. */
@@ -54,6 +56,11 @@ export type BatchItem = {
 export const MAX_BATCH = 20;
 export const CAP_MESSAGE = "Up to 20 files at a time.";
 export const NETWORK_MESSAGE = "Network error — check your connection and try again.";
+export const WARMING_MESSAGE = "Starting the converter — the first file after a quiet spell can take up to a minute.";
+/** A conversion that has not come back after this long gets the warming message. */
+export const SLOW_AFTER_MS = 8_000;
+/** What the engine answers while it is cold or restarting; the file is tried once more. */
+const COLD_STATUSES = new Set([502, 503, 504]);
 const DEFAULT_RETRY_SECONDS = 5;
 const MAX_RETRY_SECONDS = 60;
 
@@ -122,6 +129,8 @@ type Deps = {
   sleep(ms: number): Promise<void>;
   onChange(items: BatchItem[]): void;
   signal?: AbortSignal;
+  /** How long before a conversion is called slow; SLOW_AFTER_MS unless a test says otherwise. */
+  slowAfterMs?: number;
 };
 
 async function readBody(response: Response): Promise<Record<string, unknown> | null> {
@@ -154,15 +163,29 @@ export async function runQueue(items: BatchItem[], deps: Deps): Promise<BatchIte
     const current = items.find((i) => i.status === "waiting");
     if (!current) break;
     const id = current.id;
-    update(id, { status: "converting" }, ["error", "code", "requestId"]);
+    update(id, { status: "converting" }, ["error", "code", "requestId", "slow"]);
+    let retried = false;
 
     for (;;) {
       let response: Response;
+      const slowTimer = setTimeout(() => {
+        if (items.find((i) => i.id === id)?.status === "converting") update(id, { slow: true });
+      }, deps.slowAfterMs ?? SLOW_AFTER_MS);
       try {
         response = await deps.convert(id);
       } catch {
-        update(id, { status: "failed", error: NETWORK_MESSAGE, code: "network" }, ["waitSeconds"]);
+        clearTimeout(slowTimer);
+        update(id, { status: "failed", error: NETWORK_MESSAGE, code: "network" }, ["waitSeconds", "slow"]);
         break;
+      }
+      clearTimeout(slowTimer);
+
+      // A cold engine answers 502, 503 or 504 (or the proxy's own 504 when it
+      // gave up waiting). The next try usually finds it up; only one is made.
+      if (COLD_STATUSES.has(response.status) && !retried && !aborted()) {
+        retried = true;
+        update(id, { slow: true });
+        continue;
       }
 
       if (response.status === 429) {
@@ -182,11 +205,11 @@ export async function runQueue(items: BatchItem[], deps: Deps): Promise<BatchIte
         const message = typeof body?.error === "string" && body.error ? body.error : "Conversion failed.";
         const requestId = typeof body?.request_id === "string" ? body.request_id : response.headers.get("x-request-id") ?? undefined;
         const code = typeof body?.code === "string" && body.code ? body.code : "error";
-        update(id, { status: "failed", error: message, code, ...(requestId ? { requestId } : {}) }, ["waitSeconds"]);
+        update(id, { status: "failed", error: message, code, ...(requestId ? { requestId } : {}) }, ["waitSeconds", "slow"]);
         break;
       }
       const warnings = Array.isArray(body.warnings) ? body.warnings.filter((w): w is string => typeof w === "string") : [];
-      update(id, { status: "done", result: body as unknown as ConvertResult, warnings }, ["waitSeconds", "error", "code"]);
+      update(id, { status: "done", result: body as unknown as ConvertResult, warnings }, ["waitSeconds", "error", "code", "slow"]);
       break;
     }
   }
@@ -204,7 +227,7 @@ export function statusLabel(item: BatchItem): string {
     case "waiting":
       return "Waiting";
     case "converting":
-      return "Converting…";
+      return item.slow ? WARMING_MESSAGE : "Converting…";
     case "rate_limited":
       return `Waiting ${item.waitSeconds ?? DEFAULT_RETRY_SECONDS} s`;
     case "done": {
