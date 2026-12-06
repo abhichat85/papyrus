@@ -75,7 +75,7 @@ papyrus = "papyrus.cli:main"
 papyrus-mcp = "papyrus.mcp.server:main"
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
@@ -89,6 +89,7 @@ include = [
     "/src",
     "/README.md",
     "/LICENSE",
+    "/NOTICE",
     "/CHANGELOG.md",
     "/pyproject.toml",
 ]

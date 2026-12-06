@@ -4,3 +4,9 @@
 /blob-report/
 /playwright/.cache/
 /.lighthouseci/
+
+# env files (keep the example)
+.env
+.env.*
+!.env.example
+.env.*.local
