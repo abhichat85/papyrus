@@ -58,21 +58,47 @@ export function rankLocal(entries: SearchEntry[], query: string): SearchResult[]
 }
 
 /**
- * Local results first, then full-text hits for pages not already listed
- * (a heading hit links to its anchor). Hits for URLs the nav does not know
- * are dropped, so every result has a title, section and description.
+ * The line of a full-text hit worth showing: the first line containing a
+ * word of the query (a table hit is the whole table, and its header row
+ * proves nothing), without table pipes, separator rows or code ticks.
  */
-export function mergeResults(local: SearchResult[], hits: RemoteHit[], entries: SearchEntry[]): SearchResult[] {
+export function snippet(content: string, query = ""): string {
+  const words = normalise(query).split(/\s+/).filter((word) => word.length > 1);
+  const lines = content
+    .split("\n")
+    .map((line) => line.replace(/[|`]/g, " ").replace(/\s+/g, " ").trim())
+    .filter((line) => line && !/^[-:\s]+$/.test(line));
+  const hit = words.length ? lines.find((line) => words.some((word) => normalise(line).includes(word))) : undefined;
+  return (hit ?? lines[0] ?? "").slice(0, 120);
+}
+
+/**
+ * Local results first, then full-text hits for pages not already listed
+ * (a heading hit links to its anchor). A page found by its page hit takes
+ * the first heading or text hit that follows it as its match, so a search
+ * for a word in the body shows where it is. Hits for URLs the nav does not
+ * know are dropped, so every result has a title, section and description.
+ */
+export function mergeResults(local: SearchResult[], hits: RemoteHit[], entries: SearchEntry[], query = ""): SearchResult[] {
   const byUrl = new Map(entries.map((entry) => [entry.url, entry]));
   const seen = new Set(local.map((result) => result.url.replace(/#.*$/, "")));
   const out = [...local];
+  const added = new Map<string, number>();
   for (const hit of hits) {
     const page = hit.url.replace(/#.*$/, "") || "/";
     const entry = byUrl.get(page);
-    if (!entry || seen.has(page)) continue;
+    if (!entry) continue;
+    const match = hit.type === "page" ? undefined : snippet(hit.content, query) || undefined;
+    const url = hit.type === "heading" ? hit.url : page;
+    const at = added.get(page);
+    if (at !== undefined) {
+      if (match && !out[at].match) out[at] = toResult(entry, match, url);
+      continue;
+    }
+    if (seen.has(page)) continue;
     seen.add(page);
-    const match = hit.type === "page" ? undefined : hit.content.replace(/\s+/g, " ").trim().slice(0, 120);
-    out.push(toResult(entry, match, hit.type === "heading" ? hit.url : page));
+    added.set(page, out.length);
+    out.push(toResult(entry, match, url));
   }
   return out.slice(0, MAX_RESULTS);
 }

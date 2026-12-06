@@ -5,6 +5,7 @@ import { getNav } from "@/lib/docs-nav";
 import { viewedPage } from "@/lib/analytics";
 import { DocsViewTracker } from "@/lib/view-tracker";
 import { SITE_URL } from "@/lib/site";
+import { SITE_NAME, openGraphFor } from "@/lib/og";
 import { Outline } from "@/components/outline";
 import { PageActions } from "@/components/page-actions";
 import { Breadcrumbs, DocsFooter, PrevNext, mdxComponents } from "@/components/page-parts";
@@ -61,5 +62,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: page.data.title,
     description: page.data.description,
     alternates: { canonical: page.url },
+    openGraph: openGraphFor({
+      title: page.data.title ? `${page.data.title} · ${SITE_NAME}` : SITE_NAME,
+      description: page.data.description,
+      url: page.url,
+    }),
   };
 }

@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { DocsAnalytics } from "@/lib/docs-analytics";
 import { source } from "@/lib/source";
 import { SITE_URL } from "@/lib/site";
+import { SITE_NAME, openGraphFor } from "@/lib/og";
 import "./global.css";
 
 // The web site's two faces, self-hosted (app/fonts, OFL-1.1): Archivo for
@@ -22,11 +23,15 @@ const mono = localFont({
   display: "swap",
 });
 
+const DESCRIPTION =
+  "Documentation for Papyrus: convert PDF, Word, PowerPoint, Excel, HTML and more into clean Markdown with the CLI, Python library, MCP server or HTTP API. No LLM in the conversion path.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Papyrus docs", template: "%s · Papyrus docs" },
-  description:
-    "Documentation for Papyrus: convert PDF, Word, PowerPoint, Excel, HTML and more into clean Markdown with the CLI, Python library, MCP server or HTTP API. No LLM in the conversion path.",
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  description: DESCRIPTION,
+  openGraph: openGraphFor({ title: SITE_NAME, description: DESCRIPTION, url: "/" }),
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
