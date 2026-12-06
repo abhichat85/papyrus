@@ -193,7 +193,11 @@ HAVE_KEY=0
 if [ -n "${PAPYRUS_API_URL:-}" ] && [ "$HAVE_KEY" -eq 1 ]; then
   API="${PAPYRUS_API_URL%/}"
   # The key is sent as a bearer token, so never over plain http except to this machine.
-  if ! printf '%s' "$API" | grep -Eq '^(https://|http://(localhost|127\.0\.0\.1)(:[0-9]+)?(/|$))'; then
+  # Bash's own regex sees the whole value, so a newline or any whitespace fails it
+  # (a line-based grep would test each line alone and pass "https://ok\nevil").
+  https_re='^https://[^[:space:]]+$'
+  local_re='^http://(localhost|127\.0\.0\.1)(:[0-9]+)?(/[^[:space:]]*)?$'
+  if ! [[ $API =~ $https_re || $API =~ $local_re ]]; then
     fail "Free API: PAPYRUS_API_URL must be https (http only for localhost or 127.0.0.1); the key was not sent"
   elif ! make_pdf 50 "$TMP/pages50.pdf"; then
     fail "cannot build the 50-page PDF (needs PyMuPDF: pip install pymupdf)"
