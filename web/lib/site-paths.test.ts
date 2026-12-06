@@ -22,6 +22,9 @@ describe("SITE_PATHS", () => {
       expect(owns(path)).toBe(true);
     },
   );
+  it.each(["favicon.ico", "icon.svg", "apple-icon.png"])("the link trick leaves the site icon /%s alone", (path) => {
+    expect(owns(path)).toBe(true);
+  });
   it("the link trick still catches a URL", () => {
     expect(owns("https://example.com/a.pdf")).toBe(false);
     expect(owns("example.com/convert")).toBe(false);
