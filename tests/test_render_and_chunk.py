@@ -320,3 +320,12 @@ def test_a_paragraph_with_line_breaks_renders_hard_breaks():
     assert "one\\\n\\# not a heading\\\nends in a backslash \\\\\\\nlast" in out
     assert "soft\nwrapped" in out
     assert not any(line != line.rstrip() for line in out.splitlines())
+
+
+def test_a_line_that_looks_numbered_is_escaped_after_the_number():
+    """`2\\. text` is the CommonMark escape; `\\2. text` would show the backslash."""
+    from papyrus.utils.text import escape_block_start
+
+    assert escape_block_start("2. not a list") == "2\\. not a list"
+    assert escape_block_start("  10) nor this") == "  10\\) nor this"
+    assert escape_block_start("- a bullet") == "\\- a bullet"
