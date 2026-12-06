@@ -34,6 +34,7 @@ from papyrus.ir import (
 from papyrus.parsers.base import BaseParser
 from papyrus.parsers.numfmt import format_number
 from papyrus.utils.files import safe_name
+from papyrus.utils.sanitize import is_safe_url
 from papyrus.utils.tables import alignments, split_header, trim  # noqa: F401
 from papyrus.utils.text import clean, slugify
 
@@ -177,6 +178,8 @@ def _docx_paragraph_text(para: Any) -> str:
             if tag == f"{W_NS}hyperlink":
                 label = clean("".join(n.text or "" for n in child.iter(f"{W_NS}t")))
                 target = _hyperlink_target(para, child)
+                if target and not is_safe_url(target):
+                    target = None  # a `javascript:` link keeps its text only
                 if label:
                     parts.append(f"[{label}]({target})" if target else label)
             elif tag == f"{W_NS}r":

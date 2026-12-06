@@ -6,6 +6,11 @@ if the output is wrong, the bug is in a parser.
 
 Output targets CommonMark plus GFM tables, which is what every LLM
 tokeniser and every RAG pipeline in practice expects.
+
+Document text is text: every string a parser extracted goes through
+`escape_text`, so a `<` that could open HTML is escaped. Raw blocks
+(Markdown passed through) go through `sanitize_markdown`, which keeps
+benign HTML and removes active content. See docs/output.md.
 """
 
 from __future__ import annotations
@@ -16,6 +21,7 @@ from typing import Any
 
 from papyrus.config import ConvertOptions
 from papyrus.ir import Block, Document, ListItem, Table
+from papyrus.utils.sanitize import escape_text, is_safe_url, sanitize_markdown
 from papyrus.utils.tables import alignments
 from papyrus.utils.text import escape_block_start, escape_cell
 
@@ -46,7 +52,7 @@ class MarkdownRenderer:
         # which happens whenever the title was inferred from the filename.
         has_body = False
         if doc.title and not doc.metadata.get("passthrough") and not _title_is_repeated(doc):
-            parts.append(f"# {_inline_safe(doc.title)}")
+            parts.append(f"# {escape_text(_inline_safe(doc.title))}")
             has_body = True
 
         for block in doc.blocks:
@@ -109,7 +115,7 @@ class MarkdownRenderer:
     # ── block renderers ──────────────────────────────────────────
     def _heading(self, block: Block) -> str:
         level = max(1, min(6, (block.level or 1) + self.options.heading_offset))
-        return f"{'#' * level} {_inline_safe(str(block.content))}"
+        return f"{'#' * level} {escape_text(_inline_safe(str(block.content)))}"
 
     def _paragraph(self, block: Block) -> str:
         text = str(block.content).strip()
@@ -118,10 +124,10 @@ class MarkdownRenderer:
         width = self.options.wrap_width
         if width and len(text) > width:
             text = "\n".join(textwrap.wrap(text, width, break_long_words=False, break_on_hyphens=False))
-        return escape_block_start(text)
+        return escape_block_start(escape_text(text))
 
     def _quote(self, block: Block) -> str:
-        text = str(block.content).strip()
+        text = escape_text(str(block.content).strip())
         if block.metadata.get("role") == "speaker_notes":
             text = f"**Speaker notes:** {text}"
         lines = escape_block_start(text).split("\n")
@@ -137,14 +143,19 @@ class MarkdownRenderer:
         return "---"
 
     def _raw(self, block: Block) -> str:
-        return str(block.content).strip()
+        # Parsers sanitize when they create a raw block; this is the backstop
+        # for IR from anywhere else (JSON, a plugin parser). Idempotent.
+        return sanitize_markdown(str(block.content).strip())
 
     def _image(self, block: Block) -> str:
         mode = self.options.images
         if mode == "omit":
             return ""
-        alt = str(block.content or "").replace("]", "\\]")
+        alt = escape_text(str(block.content or "")).replace("]", "\\]")
         src = block.metadata.get("src", "")
+        if not is_safe_url(src):
+            # A script URL never reaches the output, whatever built the IR.
+            return f"`[image: {alt}]`" if mode == "placeholder" else alt
         if mode == "placeholder":
             return f"`[image: {alt or src}]`"
         return f"![{alt}]({src})"
@@ -163,7 +174,10 @@ class MarkdownRenderer:
         pairs = block.content or {}
         if not isinstance(pairs, dict) or not pairs:
             return ""
-        return "\n".join(f"- **{_inline_safe(str(k))}:** {_inline_safe(str(v))}" for k, v in pairs.items())
+        return "\n".join(
+            f"- **{escape_text(_inline_safe(str(k)))}:** {escape_text(_inline_safe(str(v)))}"
+            for k, v in pairs.items()
+        )
 
     def _list(self, block: Block) -> str:
         items = block.content or []
@@ -193,7 +207,7 @@ def _render_items(items: list[ListItem], ordered: bool, depth: int) -> list[str]
             item = ListItem(str(item))
         marker = f"{index}." if ordered else "-"
         box = "" if item.checked is None else ("[x] " if item.checked else "[ ] ")
-        text = item.text.replace("\n", " ").strip()
+        text = escape_text(item.text.replace("\n", " ").strip())
         lines.append(f"{indent}{marker} {box}{text}".rstrip())
         if item.children:
             lines.extend(_render_items(item.children, ordered=False, depth=depth + 1))
@@ -219,7 +233,7 @@ def _table_as_pipe(source: Table, block: Block) -> str:
 
     out = "\n".join(lines)
     if source.caption:
-        out = f"**{source.caption}**\n\n{out}"
+        out = f"**{escape_text(source.caption)}**\n\n{out}"
     return out
 
 

@@ -43,6 +43,44 @@ The ZIP is named `<stem>-papyrus.zip` and holds:
 | `assets/` | when images are extracted (`images=extract`) |
 | `manifest.json` | always: the conversion summary and the list of files in the ZIP |
 
+## HTML in the Markdown
+
+Papyrus reads hostile files, and its Markdown is often rendered as HTML
+later. Two rules keep active content out of it:
+
+- **Document text is text.** Everything a parser extracts (paragraphs,
+  headings, list items, table cells, captions, alt text) has every `<` that
+  could open a tag, comment or autolink escaped as `\<`. A Word paragraph
+  or an HTML `&lt;script&gt;` that *says* `<script>` stays readable text,
+  and any CommonMark renderer shows it as `<script>`. Inline code is left
+  as it is, since it renders literally anyway.
+- **Markdown passed through keeps its HTML, minus the active parts.** A
+  `.md` file and a notebook's Markdown cells and `text/markdown` outputs
+  are passed through as written, except that Papyrus:
+  - removes `<script>`, `<style>`, `<iframe>`, `<object>`, `<embed>`,
+    `<frame>`, `<frameset>` and `<applet>` elements, with their content;
+  - drops `on*=` event-handler attributes, and any attribute whose value
+    carries a `javascript:`, `vbscript:` or `livescript:` URL, or a `data:`
+    URL other than a PNG, JPEG, GIF, WebP, AVIF or BMP image;
+  - points Markdown links, images and reference definitions with those
+    targets at `#` (`[x](javascript:…)` becomes `[x](#javascript:…)`);
+  - turns a `<` that does not open a complete tag into `&lt;`, so a tag
+    cannot be completed by a renderer that splits lines differently.
+
+  Benign HTML (`<br>`, `<sub>`, `<sup>`, `<details>`, tables) and fenced
+  code blocks are kept exactly. Indented code is treated as prose, so
+  active HTML inside it is removed too.
+- **HTML sources become Markdown, not HTML.** HTML pages, EPUB chapters and
+  a notebook's `text/html` outputs go through the HTML parser, so a pandas
+  DataFrame becomes a Markdown table and nothing is passed through raw.
+  Links and images whose URL uses one of the schemes above are dropped (the
+  link text stays), and so are Word hyperlinks to them.
+
+This is defence in depth, not a guarantee for a browser. **If you render
+Papyrus output as HTML, still sanitise it** with your renderer's safe mode
+or a sanitiser such as DOMPurify, bleach or nh3, as you would any Markdown
+that came from a file someone else wrote.
+
 ## Stems
 
 The stem is the file name without its last extension, made safe on every
@@ -62,3 +100,4 @@ An empty stem becomes `document`.
 - [The Papyrus Document IR](IR.md) — what `report.json` holds.
 - [CLI reference](cli.md) — the flags that decide what goes in the folder.
 - [HTTP API](http-api.md) — `response_format=bundle` and `include=`.
+- [Security](security.md) — limits, and how hostile input is handled.

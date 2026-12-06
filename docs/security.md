@@ -17,6 +17,11 @@ about that and how to report a problem.
   disproportionate work.
 - **Keeps uploads out of storage.** The HTTP server converts in memory and
   never writes your file to a volume. Uploads are never stored.
+- **Keeps active HTML out of the Markdown.** Extracted text has its `<`
+  escaped; Markdown passed through (`.md` files, notebook cells) loses
+  `<script>`, `<iframe>` and similar elements, `on*=` handlers and
+  `javascript:` URLs. Anyone rendering the output as HTML should still
+  sanitise it. See [HTML in the Markdown](output.md#html-in-the-markdown).
 - **Logs no content.** The server writes one line per request (method, path,
   status, duration, request ID), never a file name or content.
 

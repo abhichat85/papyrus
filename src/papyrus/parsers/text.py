@@ -8,6 +8,7 @@ from papyrus.config import ConvertOptions
 from papyrus.detect import CODE_LANGS, Detection
 from papyrus.ir import Block, Document, ListItem, code, heading, list_block, paragraph, raw
 from papyrus.parsers.base import BaseParser
+from papyrus.utils.sanitize import sanitize_markdown
 from papyrus.utils.text import clean, decode, looks_like_heading
 
 # `(\S.*|)` rather than `(.*)`: the item text cannot start with whitespace,
@@ -87,11 +88,13 @@ class TextParser(BaseParser):
 
 
 class MarkdownParser(BaseParser):
-    """Markdown in, Markdown out — passed through verbatim.
+    """Markdown in, Markdown out — passed through, minus active HTML.
 
     Re-parsing Markdown into the IR and re-rendering it would silently drop
     anything the IR does not model (footnotes, HTML, MDX components). For a
-    format that is already the target, verbatim is the correct answer.
+    format that is already the target, passing it through is the correct
+    answer. `sanitize_markdown` removes script-like elements, event-handler
+    attributes and script URLs, and leaves everything else as written.
     """
 
     formats = ("markdown",)
@@ -118,7 +121,7 @@ class MarkdownParser(BaseParser):
 
         doc.metadata["passthrough"] = True
         if body:
-            doc.add(raw(body))
+            doc.add(raw(sanitize_markdown(body)))
         else:
             doc.warn("Markdown file was empty.")
         return doc
