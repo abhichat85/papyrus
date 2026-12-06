@@ -94,6 +94,14 @@ def convert(
         int | None,
         typer.Option("--max-mb", help="Per-file ceiling in MB (default: PAPYRUS_MAX_FILE_BYTES, else 50)."),
     ] = None,
+    max_seconds: Annotated[
+        int | None,
+        typer.Option(
+            "--max-seconds",
+            min=0,
+            help="Time budget per file in seconds, 0 for none (default: PAPYRUS_MAX_SECONDS, else none).",
+        ),
+    ] = None,
     quiet: Annotated[bool, typer.Option("--quiet", "-q", help="Suppress the summary.")] = False,
 ) -> None:
     """Convert files to Markdown."""
@@ -102,6 +110,12 @@ def convert(
     if tables not in ("pipe", "html", "csv"):
         raise typer.BadParameter("--tables must be pipe, html or csv")
 
+    # Without --max-mb or --max-seconds a ceiling comes from the environment, like every other limit.
+    limits = Limits()
+    if max_mb is not None:
+        limits.max_file_bytes = max_mb * 1024 * 1024
+    if max_seconds is not None:
+        limits.max_seconds = max_seconds
     options = ConvertOptions(
         frontmatter=frontmatter,
         page_anchors=page_anchors,
@@ -113,8 +127,7 @@ def convert(
         ocr=ocr,
         include_hidden_sheets=hidden_sheets,
         spreadsheet_values="stored" if stored_values else "displayed",
-        # Without --max-mb the ceiling comes from the environment, like every other limit.
-        limits=Limits() if max_mb is None else Limits(max_file_bytes=max_mb * 1024 * 1024),
+        limits=limits,
     )
 
     targets = _collect(paths, recursive)

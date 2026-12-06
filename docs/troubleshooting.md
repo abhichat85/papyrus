@@ -184,8 +184,8 @@ Converted the first 120 of 400 pages; the time limit of 60 s was reached.
 ```
 
 `PAPYRUS_MAX_SECONDS` is set, and the conversion stopped where it got to. A ZIP
-says the same with files instead of pages. Raise the budget, or set it to `0`
-for none. On Papyrus Dev the same situation is `504 timeout`, billed 0 pages:
+says the same with files instead of pages. Raise the budget (`--max-seconds`
+on the command line, for one run), or set it to `0` for none. On Papyrus Dev the same situation is `504 timeout`, billed 0 pages:
 send the document in parts.
 
 ### A ZIP is refused
