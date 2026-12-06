@@ -373,3 +373,48 @@ def test_backslash_traversal_member_is_not_converted(convert_bytes):
     result = convert_bytes(buffer.getvalue(), "t.zip")
     assert "should not appear" not in result.markdown
     assert "visible content" in result.markdown
+
+
+# ── nesting depth ────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"[" * 10_000 + b"1" + b"]" * 10_000,
+        b'{"a":' * 10_000 + b"1" + b"}" * 10_000,
+        b'{"a":[' * 5_000 + b"1" + b"]}" * 5_000,
+    ],
+    ids=["array", "object", "mixed"],
+)
+def test_ten_thousand_deep_json_degrades_with_a_warning(convert_bytes, data):
+    """Deep nesting stops at a stated ceiling, not at Python's recursion limit."""
+    import time
+
+    started = time.perf_counter()
+    result = convert_bytes(data, "deep.json")
+    assert time.perf_counter() - started < 10
+    assert any("nest" in w.lower() for w in result.warnings), result.warnings
+
+
+def test_json_deeper_than_the_ceiling_is_cut_with_a_warning(convert_bytes):
+    depth = Limits().max_nesting_depth + 20
+    data = ('{"a":' * depth + '"bottom"' + "}" * depth).encode()
+    result = convert_bytes(data, "deep.json")
+    assert any(str(Limits().max_nesting_depth) in w for w in result.warnings), result.warnings
+    assert "bottom" not in result.markdown
+
+
+def test_json_within_the_ceiling_renders_whole(convert_bytes):
+    depth = 20
+    data = ('{"a":' * depth + '"bottom"' + "}" * depth).encode()
+    result = convert_bytes(data, "deep.json")
+    assert "bottom" in result.markdown
+    assert not result.warnings
+
+
+def test_deep_jsonl_record_degrades_with_a_warning(convert_bytes):
+    line = b"[" * 10_000 + b"1" + b"]" * 10_000
+    result = convert_bytes(b'{"ok": 1}\n' + line + b"\n", "deep.jsonl")
+    assert "ok" in result.markdown
+    assert any("nest" in w.lower() for w in result.warnings), result.warnings
