@@ -8,10 +8,28 @@ import type { ToolCategory } from "@/lib/tools";
 
 export type Sponsor = {
   name: string;
-  /** One line, in the sponsor's words, under 90 characters. */
+  /** One line, in the sponsor's words, shorter than SPONSOR_LINE_LIMIT characters. */
   line: string;
   href: string;
 };
+
+/** A sponsor's line must be shorter than this many characters ("under 90 characters" on /sponsor). */
+export const SPONSOR_LINE_LIMIT = 90;
+
+/**
+ * The sponsor, or null when its line is not under SPONSOR_LINE_LIMIT characters.
+ * An over-long line is never shown as given or cut short: the slot is treated as empty.
+ */
+export function usableSponsor(sponsor: Sponsor | null | undefined, slot: string): Sponsor | null {
+  if (!sponsor) return null;
+  if (sponsor.line.length >= SPONSOR_LINE_LIMIT) {
+    console.warn(
+      `sponsor "${sponsor.name}" in slot "${slot}" not shown: its line is ${sponsor.line.length} characters, the limit is under ${SPONSOR_LINE_LIMIT}`,
+    );
+    return null;
+  }
+  return sponsor;
+}
 
 /** The strip across the top of /tools. */
 export const STRIP: Sponsor[] = [];

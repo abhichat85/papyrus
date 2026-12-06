@@ -792,12 +792,12 @@ def collect_facts(root: Path, res: Results) -> Facts:
         facts.add(
             int(m.group(1)), "characters", f"web/lib/share.ts filename.slice(0, {m.group(1)})", ("file name",)
         )
-    m = re.search(r"under (\d+) characters", read(root, "web/lib/sponsors.ts"))
+    m = re.search(r"^export const SPONSOR_LINE_LIMIT = (\d+);", read(root, "web/lib/sponsors.ts"), re.M)
     if m:
         facts.add(
             int(m.group(1)),
             "characters",
-            f"web/lib/sponsors.ts Sponsor.line: under {m.group(1)} characters",
+            f"web/lib/sponsors.ts SPONSOR_LINE_LIMIT = {m.group(1)} (usableSponsor drops a line that is not under it)",
             ("one line",),
         )
     m = re.search(r"Number\(process\.env\.PAPYRUS_MAX_UPLOAD_BYTES \?\? (\d+) \* 1024 \* 1024\)", link)
@@ -1622,6 +1622,10 @@ def sponsor_claims(ctx: Context) -> list[Claim]:
             "A slot is a name and one line, with no images, scripts or tracking pixels.",
             [
                 _has(root, component, '<span className="sponsor-name">', '<span className="sponsor-line">'),
+                _has(
+                    root, sponsors, "export const SPONSOR_LINE_LIMIT = 90;", "export function usableSponsor"
+                ),
+                _has(root, "web/lib/sponsors.test.ts", "drops a line at or over the limit"),
                 _never_mentions(root, ("web/components/Sponsors.tsx",), "<img"),
                 _never_mentions(root, ("web/components/Sponsors.tsx",), "<script"),
                 _never_mentions(root, ("web/components/Sponsors.tsx",), "next/image"),
