@@ -2,7 +2,17 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { FormatSponsorSlot, LinkSponsorSlot } from "../components/Sponsors";
-import { EXCLUDED_SPONSORS, FORMAT_SLOTS, LINK_SLOT, SLOTS, STRIP, sponsorHref } from "./sponsors";
+import { afterEach, vi } from "vitest";
+import {
+  EXCLUDED_SPONSORS,
+  FORMAT_SLOTS,
+  LINK_SLOT,
+  SLOTS,
+  SPONSOR_LINE_LIMIT,
+  STRIP,
+  sponsorHref,
+  usableSponsor,
+} from "./sponsors";
 
 describe("sponsorHref", () => {
   it("adds UTM tags and keeps the sponsor's own parameters", () => {
@@ -36,5 +46,26 @@ describe("empty slots", () => {
   it("render nothing", () => {
     expect(renderToStaticMarkup(createElement(LinkSponsorSlot))).toBe("");
     expect(renderToStaticMarkup(createElement(FormatSponsorSlot, { slug: "pdf" }))).toBe("");
+  });
+});
+
+describe("the sponsor line limit", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const href = "https://acme.dev";
+
+  it("keeps a line under the limit", () => {
+    const sponsor = { name: "Acme", line: "x".repeat(SPONSOR_LINE_LIMIT - 1), href };
+    expect(usableSponsor(sponsor, "s")).toBe(sponsor);
+  });
+
+  it("drops a line at or over the limit, with a warning, instead of showing it", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(usableSponsor({ name: "Acme", line: "x".repeat(SPONSOR_LINE_LIMIT), href }, "s")).toBeNull();
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
+  it("treats a missing sponsor as empty", () => {
+    expect(usableSponsor(null, "s")).toBeNull();
+    expect(usableSponsor(undefined, "s")).toBeNull();
   });
 });
