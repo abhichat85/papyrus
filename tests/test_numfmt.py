@@ -23,7 +23,7 @@ from papyrus.parsers.numfmt import format_number
         (0.5, "0", "1"),
         (1.005, "0.00", "1.01"),
         (2.675, "0.00", "2.68"),
-        (-0.001, "0.00", "0.00"),
+        (-0.001, "0.00", "-0.00"),
         (1234.5, "[$\u20ac-x]#,##0.00", "\u20ac1,234.50"),
         (2500, '#,##0 "kr"', "2,500 kr"),
         (1500, "#,##0;(#,##0)", "1,500"),
@@ -130,3 +130,100 @@ def test_xlsx_cell_of_a_400_digit_integer_converts(convert_bytes):
                 data = data.replace(b"<v>12345</v>", b"<v>" + b"1" + b"0" * 399 + b"</v>")
             zout.writestr(item, data)
     assert "1" + "0" * 399 in convert_bytes(patched.getvalue(), "h.xlsx", ConvertOptions()).markdown
+
+
+def _xlsx_with_patched_values(values: list[bytes], formats: list[str]) -> bytes:
+    """A two-column-wide sheet whose numeric cells are rewritten after saving,
+    for values openpyxl will not write (a crafted file can contain them)."""
+    import zipfile
+
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["label", "value"])
+    for index, fmt in enumerate(formats):
+        ws.append([f"row{index}", 1000 + index])
+        ws.cell(ws.max_row, 2).number_format = fmt
+    source = io.BytesIO()
+    wb.save(source)
+    patched = io.BytesIO()
+    with zipfile.ZipFile(source) as zin, zipfile.ZipFile(patched, "w") as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "xl/worksheets/sheet1.xml":
+                for index, value in enumerate(values):
+                    data = data.replace(f"<v>{1000 + index}</v>".encode(), b"<v>" + value + b"</v>")
+            zout.writestr(item, data)
+    return patched.getvalue()
+
+
+def test_xlsx_5000_digit_integer_cell_drops_only_its_sheet(convert_bytes):
+    # Python's 4300-digit int limit is a security control; it is never raised.
+    # A crafted cell may cost its own sheet (with a warning) but not the others.
+    import sys
+    import zipfile
+
+    wb = Workbook()
+    first = wb.active
+    first.append(["label", "value"])
+    first.append(["row0", 1000])
+    second = wb.create_sheet("Other")
+    second.append(["name", "qty"])
+    second.append(["kept", 7])
+    source = io.BytesIO()
+    wb.save(source)
+    patched = io.BytesIO()
+    with zipfile.ZipFile(source) as zin, zipfile.ZipFile(patched, "w") as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "xl/worksheets/sheet1.xml":
+                data = data.replace(b"<v>1000</v>", b"<v>" + b"1" + b"0" * 4999 + b"</v>")
+            zout.writestr(item, data)
+    before = sys.get_int_max_str_digits()
+    result = convert_bytes(patched.getvalue(), "huge.xlsx", ConvertOptions())
+    assert sys.get_int_max_str_digits() == before
+    assert "Could not read sheet" in result.markdown
+    assert "kept" in result.markdown
+
+
+@pytest.mark.parametrize("fmt", ["General", "0%", "0.00%", '"$"#,##0'])
+def test_cell_with_a_400_digit_integer_never_raises(fmt):
+    from types import SimpleNamespace
+
+    from papyrus.parsers.office import _cell
+
+    huge = 10**399
+    shown = _cell(SimpleNamespace(value=huge, number_format=fmt))
+    assert shown
+    if "%" in fmt:  # too large for a float: scientific notation, not an error
+        assert shown.endswith("%") and "e+401" in shown
+    assert _cell(SimpleNamespace(value=huge, number_format=fmt), stored=True)
+
+
+def test_cell_with_an_integer_past_the_digit_limit_renders_scientific():
+    from types import SimpleNamespace
+
+    from papyrus.parsers.office import _cell
+
+    huge = 10**5000
+    assert _cell(SimpleNamespace(value=huge, number_format="General")) == "1.000000e+5000"
+    assert _cell(SimpleNamespace(value=huge, number_format="General"), stored=True) == "1.000000e+5000"
+    assert _cell(SimpleNamespace(value=huge, number_format="0%")) == "1.000000e+5002%"
+
+
+def test_xlsx_negative_fraction_rounding_to_zero_shows_minus_zero():
+    # Excel displays -0.4 under "0" as "-0", and -0.001 under "0.00" as "-0.00".
+    assert format_number(-0.4, "0") == "-0"
+    assert format_number(-0.001, "0.00") == "-0.00"
+    assert format_number(0.4, "0") == "0"
+    assert format_number(-0.5, "0") == "-1"
+    assert format_number(-0.4, "#,##0;(#,##0)") == "(0)"
+
+
+def test_xlsx_nan_cell_renders_empty():
+    from types import SimpleNamespace
+
+    from papyrus.parsers.office import _cell
+
+    for fmt in ("General", "0.00", "0%", '"$"#,##0'):
+        assert _cell(SimpleNamespace(value=float("nan"), number_format=fmt)) == ""
+        assert _cell(SimpleNamespace(value=float("nan"), number_format=fmt), stored=True) == ""
