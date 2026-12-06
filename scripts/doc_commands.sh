@@ -10,6 +10,8 @@
 #
 #   bash scripts/doc_commands.sh      # needs `papyrus` on PATH, with [api]
 set -euo pipefail
+# Pipelines end in `grep ... > /dev/null`, not `grep -q`: -q exits at the first
+# match, the writer then fails on a closed pipe, and pipefail fails the step.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FIXTURES="$ROOT/tests/fixtures"
@@ -121,7 +123,7 @@ curl http://localhost:8787/health > /dev/null || { cat "$WORK/serve.log"; echo "
 curl -F file=@report.pdf http://localhost:8787/v1/convert > /dev/null
 curl -F file=@report.pdf -F response_format=markdown http://localhost:8787/v1/convert > /dev/null
 curl -F file=@report.pdf -F response_format=bundle -o report-papyrus.zip http://localhost:8787/v1/convert
-python -m zipfile -l report-papyrus.zip | grep -q manifest.json
+python -m zipfile -l report-papyrus.zip | grep manifest.json > /dev/null
 curl -F file=@report.pdf -F include=chunks,manifest http://localhost:8787/v1/convert > include.json
 python -c "import json; d = json.load(open('include.json')); assert d['chunks'] and d['manifest']"
 curl -F file=@report.pdf http://localhost:8787/v1/chunk > /dev/null
@@ -129,9 +131,9 @@ curl -F file=@report.pdf http://localhost:8787/v1/inspect > /dev/null
 curl -F file=@report.pdf http://localhost:8787/v1/detect > /dev/null
 curl http://localhost:8787/v1/formats > /dev/null
 curl http://localhost:8787/health > /dev/null
-curl -s -D - -o /dev/null -F file=@report.pdf http://localhost:8787/v1/convert | grep -qi '^x-papyrus-pages: [0-9]'
+curl -s -D - -o /dev/null -F file=@report.pdf http://localhost:8787/v1/convert | grep -i '^x-papyrus-pages: [0-9]' > /dev/null
 curl -H "X-Request-Id: nightly-job-42" -F file=@report.pdf http://localhost:8787/v1/detect > /dev/null
-curl -s -D - -o /dev/null -H "X-Request-Id: nightly-job-42" -F file=@report.pdf http://localhost:8787/v1/detect | grep -qi '^x-request-id: nightly-job-42'
+curl -s -D - -o /dev/null -H "X-Request-Id: nightly-job-42" -F file=@report.pdf http://localhost:8787/v1/detect | grep -i '^x-request-id: nightly-job-42' > /dev/null
 
 # The error shape the page shows: error, code, detail, request_id.
 command curl -s -H "X-Request-Id: nightly-job-43" -F file=@ancient.doc http://localhost:8787/v1/convert > error.json
