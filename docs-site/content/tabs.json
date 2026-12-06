@@ -1,0 +1,14 @@
+{
+  "tabs": [
+    { "name": "Documentation", "sections": ["Get started", "Use Papyrus", "How it works"] },
+    { "name": "Reference", "sections": ["Interfaces", "Papyrus Dev API", "More"] }
+  ],
+  "icons": {
+    "Get started": "rocket",
+    "Use Papyrus": "wrench",
+    "How it works": "layers",
+    "Interfaces": "terminal",
+    "Papyrus Dev API": "key",
+    "More": "book"
+  }
+}

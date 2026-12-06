@@ -1,5 +1,7 @@
 # CLI reference
 
+Every `papyrus` command, argument and option, with its default.
+
 This page is generated from the `papyrus` command definitions by
 `scripts/render_cli_docs.py`; CI fails if it is out of date. For task-led
 examples, start with the [quickstart](quickstart.md). Every command also
@@ -54,7 +56,7 @@ papyrus convert [OPTIONS] PATHS...
 | `--ocr` | flag | off | OCR scanned pages and images (needs Tesseract). |
 | `--hidden-sheets` | flag | off | Include hidden spreadsheet sheets. |
 | `--stored-values` | flag | off | Spreadsheets: stored values (0.05) instead of displayed (5%). |
-| `--max-mb` | int | `50` | Per-file size ceiling. |
+| `--max-mb` | int |  | Per-file ceiling in MB (default: PAPYRUS_MAX_FILE_BYTES, else 50). |
 | `--quiet`, `-q` | flag | off | Suppress the summary. |
 
 ## papyrus formats
@@ -103,3 +105,9 @@ papyrus version [OPTIONS]
 ```
 
 No arguments or options.
+
+## Read next
+
+- [Quickstart](quickstart.md) — the commands in order, on a real file.
+- [Configuration](configuration.md) — the environment variables behind the limits.
+- [Output package](output.md) — what `-o out/` writes, and how files are named.

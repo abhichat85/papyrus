@@ -1,47 +1,54 @@
 # Quickstart
 
 Convert your first document with Papyrus Core, the open-source engine behind
-every Papyrus product. It is deterministic: no LLM runs during conversion, so
-the same file always gives the same Markdown, and your files stay on your
-machine.
+every Papyrus product. No LLM runs during conversion, so the same file always
+gives the same Markdown, and your files stay on your machine.
 
-## Install
+## Convert your first file
 
-PyPI is not live yet, so install from source:
+1. **Install**
 
-```sh
-pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"
-```
+   PyPI is not live yet, so install from source:
 
-Once `papyrus-engine` is published, `pip install papyrus-engine` becomes the
-line. Extras: `[api]` for the HTTP server, `[ocr]` for scanned pages (needs
-the Tesseract program on the host), `[langchain]` and `[llamaindex]` for the
-[framework integrations](integrations.md).
+   ```sh
+   pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"
+   ```
 
-Check it:
+   Once `papyrus-engine` is published, `pip install papyrus-engine` becomes
+   the line. Extras: `[api]` for the HTTP server, `[ocr]` for scanned pages
+   (needs the Tesseract program on the host), `[langchain]` and
+   `[llamaindex]` for the [framework integrations](integrations.md).
+   [Installation](installation.md) has the details.
 
-```bash
-papyrus --version
-```
+2. **Check it**
 
-## Convert a file
+   ```bash
+   papyrus --version
+   ```
 
-```bash
-papyrus convert report.pdf
-```
+3. **Convert a file**
 
-The Markdown goes to stdout. To write a package instead, give a folder with
-`-o`:
+   ```bash
+   papyrus convert report.pdf
+   ```
 
-```bash
-papyrus convert report.pdf --chunk -o out/
-```
+   The Markdown goes to stdout.
 
-That writes `out/report.md` (a YAML provenance header and
-`<!-- papyrus:page N -->` anchors) and `out/report.chunks.jsonl`:
-heading-aware chunks, each with its `heading_path` and page numbers. Add
-`--ir` for the [Document IR](IR.md) as `out/report.json`. Extracted images
-go in `out/assets/`.
+4. **Write a package**
+
+   To write files instead, give a folder with `-o`:
+
+   ```bash
+   papyrus convert report.pdf --chunk -o out/
+   ```
+
+   That writes `out/report.md` (a YAML provenance header and
+   `<!-- papyrus:page N -->` anchors) and `out/report.chunks.jsonl`:
+   heading-aware chunks, each with its `heading_path` and page numbers. Add
+   `--ir` for the [Document IR](IR.md) as `out/report.json`. Extracted images
+   go in `out/assets/`.
+
+## Convert a folder, or look first
 
 Convert a whole folder, or see what a file is before converting it:
 
@@ -50,10 +57,8 @@ papyrus convert docs/ -o out/ --recursive
 papyrus inspect contract.docx
 ```
 
-## Where next
+## Read next
 
-- Every flag: [CLI reference](cli.md).
-- From Python: [Python](python.md).
-- Over HTTP: [HTTP API](http-api.md).
-- For an agent: [MCP](mcp.md).
-- What is supported: [Formats](formats.md).
+- [Choose your interface](interfaces.md) — the same engine from Python, an agent, a server or the hosted products.
+- [CLI reference](cli.md) — every command and flag.
+- [Formats](formats.md) — what Papyrus reads, and how.

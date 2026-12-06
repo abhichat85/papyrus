@@ -4,53 +4,55 @@ Load PDFs, Word files, decks and spreadsheets into LangChain as
 heading-aware chunks with page citations. Papyrus Core does the conversion,
 with no LLM, so the same file always gives the same chunks.
 
-## Install
+## Load, index and cite
 
-```sh
-pip install "papyrus-engine[langchain] @ git+https://github.com/abhichat85/papyrus"
-```
+1. **Install**
 
-(`pip install "papyrus-engine[langchain]"` once it is published.)
+   ```sh
+   pip install "papyrus-engine[langchain] @ git+https://github.com/abhichat85/papyrus"
+   ```
 
-## Load a file
+   (`pip install "papyrus-engine[langchain]"` once it is published.)
 
-```python
-from papyrus.integrations.langchain import PapyrusLoader
+2. **Load a file**
 
-docs = PapyrusLoader("report.pdf").load()
+   ```python
+   from papyrus.integrations.langchain import PapyrusLoader
 
-for doc in docs[:3]:
-    print(doc.metadata["heading_path"], doc.metadata["page"])
-    print(doc.page_content[:80])
-```
+   docs = PapyrusLoader("report.pdf").load()
 
-Each `Document` is one chunk. Its metadata has `source`, `format`, `sha256`,
-`chunk_index`, `heading_path` (the headings joined with ` > `) and `page`.
-`PapyrusLoader` takes `chunk_size` (default 1200 characters) and `mode`:
-`"chunks"` (default) or `"document"` for one `Document` holding the whole
-file.
+   for doc in docs[:3]:
+       print(doc.metadata["heading_path"], doc.metadata["page"])
+       print(doc.page_content[:80])
+   ```
 
-## Index and cite
+   Each `Document` is one chunk. Its metadata has `source`, `format`, `sha256`,
+   `chunk_index`, `heading_path` (the headings joined with ` > `) and `page`.
+   `PapyrusLoader` takes `chunk_size` (default 1200 characters) and `mode`:
+   `"chunks"` (default) or `"document"` for one `Document` holding the whole
+   file.
 
-Any LangChain vector store works. This one is in memory; swap in your own
-embeddings.
+3. **Index and cite**
 
-```python
-from langchain_core.embeddings import DeterministicFakeEmbedding
-from langchain_core.vectorstores import InMemoryVectorStore
+   Any LangChain vector store works. This one is in memory; swap in your own
+   embeddings.
 
-from papyrus.integrations.langchain import PapyrusLoader
+   ```python
+   from langchain_core.embeddings import DeterministicFakeEmbedding
+   from langchain_core.vectorstores import InMemoryVectorStore
 
-store = InMemoryVectorStore(DeterministicFakeEmbedding(size=256))
-store.add_documents(PapyrusLoader("report.pdf").load())
+   from papyrus.integrations.langchain import PapyrusLoader
 
-for hit in store.similarity_search("revenue growth", k=3):
-    print(hit.metadata["heading_path"], "p.", hit.metadata["page"])
-```
+   store = InMemoryVectorStore(DeterministicFakeEmbedding(size=256))
+   store.add_documents(PapyrusLoader("report.pdf").load())
 
-`DeterministicFakeEmbedding` is for trying the code without an API key; use a
-real embedding model in production. The citation, heading and page, comes
-from Papyrus, so an answer can point at where it found its facts.
+   for hit in store.similarity_search("revenue growth", k=3):
+       print(hit.metadata["heading_path"], "p.", hit.metadata["page"])
+   ```
+
+   `DeterministicFakeEmbedding` is for trying the code without an API key; use a
+   real embedding model in production. The citation, heading and page, comes
+   from Papyrus, so an answer can point at where it found its facts.
 
 ## Many files
 
@@ -68,3 +70,9 @@ An unsupported file raises `PapyrusError`; catch it per file if you want to
 skip and carry on. Scanned pages need local OCR, which the loader does not
 run: convert them with `papyrus convert --ocr` first. See
 [Formats](../formats.md).
+
+## Read next
+
+- [Integrations](../integrations.md) — the metadata every chunk carries.
+- [RAG with LlamaIndex](rag-llamaindex.md) — the same, for LlamaIndex.
+- [Output package](../output.md) — the chunks file, if you would rather index it yourself.

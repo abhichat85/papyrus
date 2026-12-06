@@ -1,6 +1,9 @@
 # HTTP API
 
-Papyrus Core ships an HTTP server. Start it (it needs the `[api]` extra):
+Papyrus Core ships an HTTP server: post a file, get Markdown, chunks or the
+Document IR back, from any language.
+
+Start it (it needs the `[api]` extra):
 
 ```sh
 papyrus serve --port 8787
@@ -121,4 +124,11 @@ Locally the ceilings are 50 MB and 2,000 pages; `PAPYRUS_MAX_FILE_BYTES` and
 `PAPYRUS_MAX_PDF_PAGES` change them. Set `PAPYRUS_API_KEY` and every `POST`
 to `/v1/*` must send it as `x-papyrus-key`; set
 `PAPYRUS_RATE_LIMIT_PER_MINUTE` to cap requests per visitor. Uploads are
-never stored: the server converts them in memory.
+never stored: the server converts them in memory. Every setting is in
+[Configuration](configuration.md).
+
+## Read next
+
+- [Errors](errors.md) — every error code, with its status.
+- [Output package](output.md) — what the bundle ZIP holds.
+- [Docker](docker.md) — run the same server in a container.

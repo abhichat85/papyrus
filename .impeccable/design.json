@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-05T00:00:00+00:00",
+  "generatedAt": "2026-12-05T23:03:03+00:00",
   "title": "Design System: Papyrus",
   "extensions": {
     "colorMeta": {
@@ -331,7 +331,7 @@
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Stage, job and FAQ headings; drop-zone prompt at 1.3rem / 760."
+        "purpose": "FAQ headings, product tile and plan names, menu column heads; drop-zone prompt at 1.3rem / 760."
       },
       "lede": {
         "displayName": "Lede",
@@ -347,7 +347,7 @@
       },
       "mono": {
         "displayName": "Mono",
-        "purpose": "Code, Markdown output, hex, file facts, floor tags and stage keys only. Ligatures off."
+        "purpose": "Code, Markdown output, hex, file facts, floor tags, rail labels, surface shortcuts and byte counts only. Ligatures off."
       },
       "frame-title": {
         "displayName": "Frame Title",
@@ -423,7 +423,7 @@
       {
         "name": "cast",
         "value": "rgba(8, 24, 16, 0.55) fill, blur(14px), translate(16px, 6px)",
-        "purpose": "Cast shadow under the 3D card model on the mat (pipeline objects use rgba(27,28,30,0.2), blur 9px)."
+        "purpose": "Cast shadow under the 3D card model and exploded model on the mat."
       }
     ],
     "motion": [
@@ -513,10 +513,6 @@
         "value": "max-width: 980px"
       },
       {
-        "name": "pipeline-list",
-        "value": "max-width: 1060px (object scales to 0.72, key stays 0.72rem)"
-      },
-      {
         "name": "short-screen",
         "value": "min-width: 981px and max-height: 860px"
       },
@@ -603,7 +599,7 @@
       "name": "Navigation",
       "kind": "nav",
       "refersTo": "nav",
-      "description": "One sticky bar on every page: wordmark, Products disclosure menu, Pricing, and a Convert a file action that stays on phones.",
+      "description": "One sticky bar on every page: wordmark, Products disclosure menu, Pricing, a plain account link to /dashboard (always renders \"Sign in\"; hidden below 560px) and a Convert a file action that stays on phones.",
       "html": "<nav class=\"ds-nav\"><a class=\"ds-wordmark\" href=\"#\">Papyrus</a><div class=\"ds-links\"><details class=\"ds-menu\"><summary>Products <svg width=\"10\" height=\"10\" viewBox=\"0 0 10 10\" aria-hidden=\"true\"><path d=\"M1 3l4 4 4-4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg></summary></details><a href=\"#\">Pricing</a></div><a class=\"ds-nav-btn\" href=\"#\">Convert a file</a></nav>",
       "css": ".ds-nav{display:flex;align-items:center;gap:1.5rem;height:64px;padding:0 1rem;background:rgba(245,244,240,0.94);border-bottom:1.5px solid var(--ink);} .ds-wordmark{font-family:var(--sans);font-weight:820;font-stretch:125%;font-size:1.2rem;letter-spacing:-0.02em;text-decoration:none;color:var(--ink);} .ds-links{display:flex;align-items:center;gap:1.25rem;flex:1;font-family:var(--sans);font-weight:500;font-size:0.9rem;} .ds-links a,.ds-menu summary{color:var(--ink-soft);text-decoration:none;cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:0.4rem;} .ds-menu summary::-webkit-details-marker{display:none;} .ds-links a:hover,.ds-menu summary:hover{color:var(--ink);} .ds-links a:hover{text-decoration:underline;} .ds-nav-btn{font-family:var(--sans);font-weight:650;font-stretch:106%;font-size:0.8rem;padding:0.36rem 0.65rem;border:1.5px solid var(--mat-deep);border-radius:3px;background:var(--mat);color:var(--mat-ink);text-decoration:none;box-shadow:2px 3px 6px -2px rgba(27,28,30,0.3),6px 10px 18px -10px rgba(27,28,30,0.34);transition:transform 140ms cubic-bezier(0.2,0.9,0.3,1);} .ds-nav-btn:hover{transform:translate(-1px,-1px);} .ds-nav-btn:active{transform:translate(1px,1px);box-shadow:inset 1px 1px 2px rgba(0,0,0,0.22);} .ds-nav a:focus-visible,.ds-menu summary:focus-visible{outline:2px solid var(--mat);outline-offset:3px;}"
     },
@@ -652,8 +648,16 @@
       "kind": "nav",
       "refersTo": "site-footer",
       "description": "One footer on a sunk band: the brand, then five link columns (Products, Developers, Resources, Legal, Tools); from 961 to 1180px the brand takes its own row above the columns; headings in Archivo, not mono.",
-      "html": "<footer class=\"ds-foot\"><div class=\"ds-fg\"><div><b class=\"ds-fw\">Papyrus</b><p>Any file in, agent-ready Markdown out.</p></div><div><h2>Products</h2><ul><li><a href=\"#\">Core</a></li><li><a href=\"#\">Cloud</a></li><li><a href=\"#\">Dev</a></li></ul></div><div><h2>Developers</h2><ul><li><a href=\"#\">Docs</a></li></ul></div><div><h2>Resources</h2><ul><li><a href=\"#\">Benchmark</a></li></ul></div><div><h2>Tools</h2><ul><li><a href=\"#\">PDF to Markdown</a></li></ul></div></div></footer>",
-      "css": ".ds-foot{padding:2.5rem 1.5rem 2rem;border-top:1.5px solid var(--ink);background:var(--board-sunk);box-shadow:inset 0 3px 6px -3px rgba(27,28,30,0.16);font-family:var(--sans);font-size:0.9rem;color:var(--ink-soft);} .ds-fg{display:grid;grid-template-columns:1.3fr repeat(4,1fr);gap:2rem;} .ds-fw{font-weight:820;font-stretch:125%;font-size:1.2rem;color:var(--ink);} .ds-fg p{margin:0.5rem 0 0;} .ds-foot h2{margin:0 0 0.7rem;font-size:0.95rem;font-weight:700;font-stretch:110%;color:var(--ink);} .ds-foot ul{list-style:none;margin:0;padding:0;display:grid;gap:0.45rem;} .ds-foot a{color:var(--ink-soft);text-decoration:none;} .ds-foot a:hover{color:var(--ink);text-decoration:underline;} .ds-foot a:focus-visible{outline:2px solid var(--mat);outline-offset:3px;}"
+      "html": "<footer class=\"ds-foot\"><div class=\"ds-fg\"><div><b class=\"ds-fw\">Papyrus</b><p>Any file in, agent-ready Markdown out.</p></div><div><h2>Products</h2><ul><li><a href=\"#\">Core</a></li><li><a href=\"#\">Cloud</a></li><li><a href=\"#\">Dev</a></li></ul></div><div><h2>Developers</h2><ul><li><a href=\"#\">Docs</a></li></ul></div><div><h2>Resources</h2><ul><li><a href=\"#\">Benchmark</a></li></ul></div><div><h2>Legal</h2><ul><li><a href=\"#\">Terms</a></li></ul></div><div><h2>Tools</h2><ul><li><a href=\"#\">PDF to Markdown</a></li></ul></div></div></footer>",
+      "css": ".ds-foot{padding:2.5rem 1.5rem 2rem;border-top:1.5px solid var(--ink);background:var(--board-sunk);box-shadow:inset 0 3px 6px -3px rgba(27,28,30,0.16);font-family:var(--sans);font-size:0.9rem;color:var(--ink-soft);} .ds-fg{display:grid;grid-template-columns:1.3fr repeat(5,1fr);gap:2rem;} .ds-fw{font-weight:820;font-stretch:125%;font-size:1.2rem;color:var(--ink);} .ds-fg p{margin:0.5rem 0 0;} .ds-foot h2{margin:0 0 0.7rem;font-size:0.95rem;font-weight:700;font-stretch:110%;color:var(--ink);} .ds-foot ul{list-style:none;margin:0;padding:0;display:grid;gap:0.45rem;} .ds-foot a{color:var(--ink-soft);text-decoration:none;} .ds-foot a:hover{color:var(--ink);text-decoration:underline;} .ds-foot a:focus-visible{outline:2px solid var(--mat);outline-offset:3px;}"
+    },
+    {
+      "name": "Usage Meter",
+      "kind": "custom",
+      "refersTo": "well",
+      "description": "Dashboard usage: a flat 0.9rem meter cut into the board as a well, filled with ink-soft, never mat green (it reports a quantity, not an action).",
+      "html": "<div class=\"ds-meter\" role=\"meter\" aria-valuenow=\"42\" aria-valuemin=\"0\" aria-valuemax=\"100\"><span style=\"width:42%\"></span></div>",
+      "css": ".ds-meter{height:0.9rem;max-width:40rem;background:var(--board-sunk);border:1px solid var(--rule);border-radius:3px;box-shadow:var(--well);overflow:hidden;} .ds-meter span{display:block;height:100%;min-width:2px;background:var(--ink-soft);}"
     }
   ],
   "narrative": {
@@ -735,7 +739,8 @@
       "Do colour recovered structure (headings, tables) in basswood ink wherever Papyrus output is shown.",
       "Do step motion in whole increments with at most one overshoot, and render the settled state under reduced motion.",
       "Do keep labels in sentence case, weight 600–700, and widen them with the wdth axis rather than letter-spacing.",
-      "Do keep the one nav (with the Products menu and \"Convert a file\") and the one footer (brand plus five link columns) on every page."
+      "Do keep the one nav (with the Products menu and \"Convert a file\") and the one five-column footer on every page.",
+      "Do lead every important label with an icon: rail plates, card and plan titles, question and comparison headings, table row heads, ways in, and buttons. Icons come from Lucide only, at stroke 2 and 1.1em, in the text's own colour (soft ink on question and row heads), sitting on the label's first line. A trailing arrow marks a tile's link. The nav links and every Products-menu head and link carry the same marks; below 960px the nav bar drops its link marks for room. Display headings (h1, h2) and footer links carry no icon."
     ],
     "donts": [
       "Don't use mat green on anything that isn't an action, active state, focus, or file-drop surface; the answer line of a page hero is the only exception.",
@@ -746,7 +751,8 @@
       "Don't shrink a plate annotation along with its object; scale the object, keep the key legible.",
       "Don't centre or colour shadows, or add glows.",
       "Don't use stepped zero-blur offset shadows; they are retired.",
-      "Don't set footer or menu headings in mono."
+      "Don't set footer or menu headings in mono.",
+      "Don't draw icons with Unicode glyphs or emoji, mix icon sets, or tint an icon mat green unless the label it leads is an action."
     ]
   }
 }

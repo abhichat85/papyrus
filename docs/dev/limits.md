@@ -1,9 +1,10 @@
 # Papyrus Dev limits
 
 Papyrus Dev's beta has one plan, Free. This page lists its limits, how pages
-are counted, and what each limit answers when you reach it. Paid plans with
-more pages are coming; to ask for more now, use the **Need more?** form on the
-dashboard.
+are counted, and what each limit answers when you reach it.
+
+Paid plans with more pages are coming; to ask for more now, use the **Need
+more?** form on the dashboard.
 
 ## The Free plan
 
@@ -104,3 +105,9 @@ Every refusal uses the [error shape](../errors.md) and bills 0 pages.
 The engine's own codes (`unsupported_format`, `parse_error`,
 `limit_exceeded`) mean the same as in Papyrus Core: see
 [Errors](../errors.md).
+
+## Read next
+
+- [Papyrus Dev keys](keys.md) — creating, sending and revoking keys.
+- [Papyrus Dev API reference](api-reference.md) — every endpoint, field and response.
+- [Errors](../errors.md) — every error code, with its status.

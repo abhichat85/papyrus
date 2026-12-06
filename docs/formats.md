@@ -43,3 +43,9 @@ warning. The [MCP tools](mcp.md) take `ocr=true` (same requirements).
 `.doc`, `.xls` and `.ppt` are recognised and refused, with an error that says
 to save the file as `.docx`, `.xlsx` or `.pptx` first. Audio and video are not
 in 1.0.
+
+## Read next
+
+- [Troubleshooting](troubleshooting.md) — scanned pages, legacy Office files and other refusals.
+- [Installation](installation.md) — add OCR for scanned pages and images.
+- [Architecture](ARCHITECTURE.md) — how a file goes from bytes to Markdown.

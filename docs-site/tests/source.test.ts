@@ -61,30 +61,49 @@ describe("source", () => {
     for (const page of source.getPages()) expect(page.slugs[0]).not.toBe("superpowers");
   });
 
-  it("lists the output package under Papyrus Core and integrations under Guides", () => {
-    const tree = source.getPageTree();
-    const sections: Record<string, string[]> = {};
+  /** Section name → the URLs of its sidebar links, in order. */
+  function sections(): Record<string, string[]> {
+    const out: Record<string, string[]> = {};
     let current = "";
-    for (const node of tree.children) {
+    for (const node of source.getPageTree().children) {
       if (node.type === "separator") current = String(node.name);
-      else if (node.type === "page") (sections[current] ??= []).push(node.url);
+      else if (node.type === "page") (out[current] ??= []).push(node.url);
+      else (out[current] ??= []).push(`folder:${String(node.name)}`);
     }
-    expect(sections["Papyrus Core"]).toContain("/output");
-    expect(sections["Guides"]).toContain("/integrations");
-    expect(sections["Papyrus Dev"]).toContain("/dev");
+    return out;
+  }
+
+  it("orders Get started as the IA says, with the new pages", () => {
+    expect(sections()["Get started"]).toEqual(["/in-plain-english", "/quickstart", "/installation", "/interfaces"]);
   });
 
-  it("lists the Papyrus Dev keys, limits and API reference under Papyrus Dev", () => {
+  it("puts the guides, Docker, Cloud and Dev under Use Papyrus", () => {
+    expect(sections()["Use Papyrus"]).toEqual([
+      "/guides/mcp-claude-code",
+      "/guides/rag-langchain",
+      "/guides/rag-llamaindex",
+      "/integrations",
+      "/guides/ci",
+      "/docker",
+      "/cloud",
+      "/dev",
+    ]);
+  });
+
+  it("lists the Papyrus Dev API reference, keys and limits under Papyrus Dev API", () => {
     // docs/dev.md and the docs/dev/ folder share a name; meta.json names the
     // page as "dev.md" so it is not taken for the folder.
-    const tree = source.getPageTree();
-    let current = "";
-    const dev: string[] = [];
-    for (const node of tree.children) {
-      if (node.type === "separator") current = String(node.name);
-      else if (current === "Papyrus Dev") dev.push(node.type === "page" ? node.url : `folder:${String(node.name)}`);
-    }
-    expect(dev).toEqual(["/dev", "/dev/keys", "/dev/limits", "/dev/api-reference"]);
+    expect(sections()["Papyrus Dev API"]).toEqual(["/dev/api-reference", "/dev/keys", "/dev/limits"]);
+  });
+
+  it("puts configuration, errors, troubleshooting and the two links under More", () => {
+    expect(sections()["More"]).toEqual([
+      "/configuration",
+      "/errors",
+      "/troubleshooting",
+      "/ir.schema.json",
+      "https://github.com/abhichat85/papyrus/blob/main/CHANGELOG.md",
+    ]);
   });
 
   it("puts every page in the sidebar exactly once, in the spec's sections", () => {
@@ -101,14 +120,7 @@ describe("source", () => {
     walk(tree.children);
     const pages = source.getPages().map((p) => p.url);
     for (const url of pages) expect(urls.filter((u) => u === url)).toHaveLength(1);
-    expect(separators).toEqual([
-      "Get started",
-      "Papyrus Core",
-      "Papyrus Dev",
-      "Papyrus Cloud",
-      "Guides",
-      "Reference",
-    ]);
+    expect(separators).toEqual(["Get started", "Use Papyrus", "How it works", "Interfaces", "Papyrus Dev API", "More"]);
   });
 });
 

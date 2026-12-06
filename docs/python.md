@@ -76,6 +76,12 @@ A legacy `.doc`, `.xls` or `.ppt` raises an error that says to save it as
 `chunk_overlap`, `ocr`, `include_hidden_sheets` and `spreadsheet_values`
 (`displayed` or `stored`). Resource limits (file size, pages, archive
 expansion) live in `Limits` and can be set with `PAPYRUS_MAX_*` environment
-variables.
+variables; [Configuration](configuration.md) lists them.
 
 For LangChain and LlamaIndex, see [Integrations](integrations.md).
+
+## Read next
+
+- [The Papyrus Document IR](IR.md) — the structure behind `result.document`.
+- [Integrations](integrations.md) — the LangChain loader and the LlamaIndex reader.
+- [Errors](errors.md) — every error code, and what it means.
