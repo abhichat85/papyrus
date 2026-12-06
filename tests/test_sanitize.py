@@ -229,6 +229,7 @@ def test_sanitize_removes_active_html(source, expected):
         "Use the `<script>` tag, or `<img onerror=…>`.",
         "a < b, 3 <= 4, x << 2",
         "<https://example.com> and <me@example.com>",
+        "Mail <me@mail.example.com> or see <https://example.com/a?b=c>.",
         "![diagram](data:image/png;base64,iVBORw0KGgo=)",
         "<!-- papyrus:page 2 -->",
         "| a | b |\n|---|---|\n| 1<br>2 | `x` |",

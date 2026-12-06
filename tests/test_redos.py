@@ -17,9 +17,10 @@ import time
 
 import pytest
 
+from papyrus.parsers import data as data_parser
 from papyrus.parsers import pdf as pdf_parser
 from papyrus.parsers import text as text_parser
-from papyrus.utils import tables
+from papyrus.utils import sanitize, tables
 
 N = 20_000
 BOUND = 0.25  # seconds; the linear patterns take ~1 ms on these inputs
@@ -39,6 +40,17 @@ RISKY = [
     ("pdf._PAGE_NUMBER spaces", pdf_parser._PAGE_NUMBER.match, "1" + " " * N + "x"),
     ("pdf._PAGE_NUMBER slash", pdf_parser._PAGE_NUMBER.match, "1 /" + " " * N + "x"),
     ("pdf._PAGE_NUMBER page", pdf_parser._PAGE_NUMBER.match, "page" + " " * N + "x"),
+    ("data._STRING", lambda s: data_parser._STRING.sub("", s), '"' + "\\a" * (N // 2)),
+    ("data._STRING quotes", lambda s: data_parser._STRING.sub("", s), '"\\"' * (N // 3)),
+    ("sanitize._CM_OPEN attrs", sanitize._CM_OPEN.match, "<a" + " b" * (N // 2) + " ="),
+    ("sanitize._CM_OPEN value", sanitize._CM_OPEN.match, '<a b="' + "x" * N),
+    ("sanitize._BROWSER_TAG", sanitize._BROWSER_TAG.match, "<a" + " b=c" * (N // 4)),
+    ("sanitize._BROWSER_TAG quote", sanitize._BROWSER_TAG.match, "<a b='>' " * (N // 9)),
+    ("sanitize._AUTOLINK", sanitize._AUTOLINK.match, "<http:" + "a" * N),
+    ("sanitize._EMAIL_AUTOLINK", sanitize._EMAIL_AUTOLINK.match, "<a@" + "b-" * (N // 2)),
+    ("sanitize._EMAIL_AUTOLINK dots", sanitize._EMAIL_AUTOLINK.match, "<a@" + "b." * (N // 2)),
+    ("sanitize._CONTAINER", sanitize._CONTAINER.match, "> - " * (N // 4) + "x"),
+    ("sanitize._FENCE_OPEN", sanitize._FENCE_OPEN.match, "`" * N + "`x`"),
 ]
 
 

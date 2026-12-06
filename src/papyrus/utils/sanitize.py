@@ -333,10 +333,10 @@ _CM_ATTR_ONE = re.compile(
     rf"(?:{_CM_WS}*+={_CM_WS}*+([^ \t\r\n\"'=<>`]++|'[^']*+'|\"[^\"]*+\"))?+"
 )
 _AUTOLINK = re.compile(r"<([A-Za-z][A-Za-z0-9+.-]{1,31}+):[^\x00-\x20<>]*+>")
-_EMAIL_AUTOLINK = re.compile(
-    r"<[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]++@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}+[A-Za-z0-9])?+"
-    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}+[A-Za-z0-9])?+)*+>"
-)
+# Each domain label is an atomic group: backtracking stays inside one label
+# (at most 63 characters), so a failing match is linear.
+_LABEL = r"(?>[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)"
+_EMAIL_AUTOLINK = re.compile(rf"<[A-Za-z0-9.!#$%&'*+/=?^_`{{|}}~-]++@{_LABEL}(?:\.{_LABEL})*+>")
 
 # What a browser reads as a tag (HTML Living Standard, tokenization §13.2.5).
 # Quotes open a value only after `=`; `/` separates attributes like space.
