@@ -30,6 +30,10 @@ The server fetches only public http(s) addresses on ports 80 and 443,
 re-checks every redirect, and caps size and time. It caches each link's
 conversion for 24 hours. Uploaded files never pass through that cache.
 
+With `?format=md`, a failure answers with a status that says why: `404` when
+nothing is at the link or the site does not exist, `429` with `Retry-After`
+when you should wait, and `4xx`/`5xx` with a one-line reason otherwise.
+
 ## Limits
 
 The hosted demo caps uploads at **4 MB** and converts the first **40 pages**

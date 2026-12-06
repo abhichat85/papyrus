@@ -2,6 +2,7 @@ import path from "node:path";
 import type { NextConfig } from "next";
 import { createMDX } from "fumadocs-mdx/next";
 import { CAPTURE_PATH, posthogHost } from "./lib/analytics";
+import { SECURITY_HEADERS } from "./lib/security-headers";
 
 // The content is ../docs, outside this app, so Turbopack's root (and file
 // tracing) is the repo root. On Vercel, keep "Include files outside the
@@ -18,6 +19,7 @@ const config: NextConfig = {
   },
   reactStrictMode: true,
   devIndicators: false,
+  poweredByHeader: false,
   turbopack: {
     root: repoRoot,
     // The compiled pages live in ../docs, where there is no node_modules;
@@ -30,6 +32,10 @@ const config: NextConfig = {
     },
   },
   outputFileTracingRoot: repoRoot,
+  // nosniff, Referrer-Policy: strict-origin and no framing (lib/security-headers.ts).
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
   // Analytics goes to PostHog through this site's own domain: the capture
   // endpoint only (lib/analytics.ts).
   async rewrites() {

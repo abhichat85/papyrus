@@ -4,14 +4,16 @@ import { getNav } from "@/lib/docs-nav";
 import { HOME, locate } from "@/lib/nav";
 import { SECTION_BLURBS, TRACE } from "@/lib/home-trace";
 import { WEB_URL } from "@/lib/site";
+import { SITE_NAME, openGraphFor } from "@/lib/og";
 import { Icon } from "@/components/icons";
 import { Outline } from "@/components/outline";
 import { DocsFooter, PrevNext } from "@/components/page-parts";
 
 export const metadata: Metadata = {
-  title: { absolute: "Papyrus docs" },
+  title: { absolute: SITE_NAME },
   description: HOME.description,
   alternates: { canonical: "/" },
+  openGraph: openGraphFor({ title: SITE_NAME, description: HOME.description, url: "/" }),
 };
 
 function slug(name: string) {

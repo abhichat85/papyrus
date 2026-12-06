@@ -1,51 +1,46 @@
-import { gzipSync, gunzipSync } from "node:zlib";
 import { NextRequest, NextResponse } from "next/server";
-import { MAX_TOKEN_LENGTH, type SharePayload } from "@/lib/share";
+import { parseSharePayload } from "@/lib/share";
+import { MAX_SIGNED_TOKEN_LENGTH, encodeToken, shareSecret } from "@/lib/server/share-token";
 
 /**
- * Turn a comparison into a share token, and back.
+ * Turn a comparison into a signed share token (lib/server/share-token.ts).
  *
- * The token *is* the data — gzipped JSON in base64url. We keep no database
- * or file copy, so a link keeps working forever without one. (The excerpt
- * is in the URL, so request logs can record it; see docs/privacy-evidence.md.)
+ * The token *is* the data — gzipped JSON in base64url, plus its signature.
+ * We keep no database or file copy, so a link keeps working forever without
+ * one. (The excerpt is in the URL, so request logs can record it; see
+ * docs/privacy-evidence.md.)
  */
 
 export const runtime = "nodejs";
 
-export function encodeToken(payload: SharePayload): string {
-  return gzipSync(Buffer.from(JSON.stringify(payload), "utf8")).toString("base64url");
-}
-
-export function decodeToken(token: string): SharePayload | null {
-  try {
-    if (token.length > MAX_TOKEN_LENGTH * 2) return null;
-    const json = gunzipSync(Buffer.from(token, "base64url")).toString("utf8");
-    const parsed = JSON.parse(json);
-    if (!parsed || typeof parsed.n !== "string" || !Array.isArray(parsed.a)) return null;
-    return parsed as SharePayload;
-  } catch {
-    return null;
-  }
-}
-
 export async function POST(request: NextRequest) {
-  let payload: SharePayload;
+  const secret = shareSecret();
+  if (!secret) {
+    // Production without SHARE_SECRET or AUTH_SECRET: an unsigned link could be forged, so none is made.
+    return NextResponse.json(
+      { error: "Share links are not set up on this server.", code: "share_unavailable" },
+      { status: 503 },
+    );
+  }
+
+  let body: unknown;
   try {
-    payload = (await request.json()) as SharePayload;
+    body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Send the card payload as JSON." }, { status: 400 });
+    return NextResponse.json({ error: "Send the card payload as JSON.", code: "bad_request" }, { status: 400 });
   }
 
-  if (!payload?.n || !Array.isArray(payload.a)) {
-    return NextResponse.json({ error: "That payload is missing its document." }, { status: 400 });
+  const payload = parseSharePayload(body);
+  if (!payload) {
+    return NextResponse.json({ error: "That payload is not a complete share card.", code: "bad_request" }, { status: 400 });
   }
 
-  const token = encodeToken(payload);
-  if (token.length > MAX_TOKEN_LENGTH) {
+  const token = encodeToken(payload, secret);
+  if (token.length > MAX_SIGNED_TOKEN_LENGTH) {
     // Shouldn't happen — buildPayload caps the excerpts — but a link that
     // some clients silently truncate is worse than a clear refusal.
     return NextResponse.json(
-      { error: "That excerpt is too large to fit in a link." },
+      { error: "That excerpt is too large to fit in a link.", code: "too_large" },
       { status: 413 },
     );
   }

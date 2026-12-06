@@ -46,6 +46,20 @@ export function targetSize(
   return { width: clamp(width ?? original.width), height: clamp(height ?? original.height) };
 }
 
+/**
+ * The resize tool's output size. Until the visitor types a width (`null`
+ * means untouched) or a height, it is the image's own size: a small image is
+ * never upscaled by a default. 0 in either field means "follow the other".
+ */
+export function resizeSize(
+  original: { width: number; height: number },
+  width: number | null,
+  height: number,
+  keepRatio: boolean,
+): { width: number; height: number } {
+  return targetSize(original, { width: width ?? undefined, height: height || undefined }, keepRatio);
+}
+
 export function renamed(name: string, format: ImageFormat, suffix = ""): string {
   const stem = name.replace(/\.[^.]+$/, "") || "image";
   return `${stem}${suffix}.${EXTENSION[format]}`;

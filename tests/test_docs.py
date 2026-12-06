@@ -179,6 +179,8 @@ SITE_SOURCES = [
     if path.suffix in {".ts", ".tsx", ".md", ".json"}
     and "__golden__" not in path.parts
     and "superpowers" not in path.relative_to(ROOT).parts
+    # Unit tests are not public copy; they may name hosts to test the refusal of them.
+    and ".test." not in path.name
 ] + [ROOT / "README.md"]
 
 

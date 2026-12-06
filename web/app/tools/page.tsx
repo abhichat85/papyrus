@@ -11,6 +11,12 @@ export const metadata: Metadata = {
   description:
     "Count tokens, clean PDF text, split documents for a context window, convert CSV, JSON and Markdown. Free, no sign-up, and everything but the file converter runs in your browser.",
   alternates: { canonical: "/tools" },
+  openGraph: {
+    title: `${TOOLS.length} free tools for text, data and documents — Papyrus`,
+    description: "Count tokens, clean PDF text, split documents for a context window, convert CSV, JSON and Markdown. Free, no sign-up.",
+    type: "website",
+    url: "/tools",
+  },
 };
 
 export default function ToolsIndex() {

@@ -40,13 +40,27 @@ export function markdownFile(result: ConvertResult): PackageFile {
   return { name: `${stemOf(result.filename)}.md`, data: strToU8(result.markdown) };
 }
 
-/** One `{stem}.md` per result. Clashing names become `{stem} (2).md`, `(3)`, and so on. */
+/**
+ * The name a result gets inside "Download all": the source's own extension
+ * kept before `.md` (`report.pdf.md`, `report.docx.md`), so files that share
+ * a stem stay apart. The stem follows `stemOf`'s rules; the extension keeps
+ * only what is safe in a name.
+ */
+export function zipEntryName(filename: string): string {
+  const base = (filename.split(/[\\/]/).pop() ?? "").replace(/[\u0000-\u001f\u007f]/g, "");
+  const dot = base.lastIndexOf(".");
+  const extension = dot > 0 ? base.slice(dot).replace(/[. ]+$/, "") : "";
+  return `${stemOf(filename)}${extension.length > 1 ? extension : ""}.md`;
+}
+
+/** One `{stem}.{ext}.md` per result. A name still taken becomes `{stem}.{ext} (2).md`, `(3)`, and so on. */
 export function zipAll(results: ConvertResult[]): Uint8Array {
   const taken = new Set<string>();
   const files: Record<string, Uint8Array> = {};
   for (const result of results) {
-    const stem = stemOf(result.filename);
-    let name = `${stem}.md`;
+    const first = zipEntryName(result.filename);
+    const stem = first.slice(0, -".md".length);
+    let name = first;
     // Compared case-insensitively: Windows and macOS would merge names that differ only by case.
     for (let n = 2; taken.has(name.toLowerCase()); n += 1) name = `${stem} (${n}).md`;
     taken.add(name.toLowerCase());

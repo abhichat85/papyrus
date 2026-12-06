@@ -13,8 +13,13 @@
  *   name cannot pass the check and then resolve somewhere else to connect
  *   (DNS rebinding);
  * - at most three redirects, each checked again;
- * - a size cap enforced while streaming, a time limit for the whole fetch,
- *   no cookies or credentials, and an honest User-Agent;
+ * - never the site's own hosts (its domain, the docs, the engine), so a
+ *   link cannot make the site fetch itself, and a request carrying this
+ *   fetcher's User-Agent is refused by the link routes for the same reason;
+ * - the status, type and declared size are judged from the headers, before
+ *   any of the body is read; the size cap is enforced again while streaming;
+ * - a deadline for the whole fetch, across every redirect, besides the idle
+ *   timeout; no cookies or credentials, and an honest User-Agent;
  * - only document types Papyrus converts.
  */
 
@@ -34,7 +39,12 @@ export class LinkError extends Error {
       | "timeout"
       | "unsupported"
       | "upstream"
+      | "not_found"
+      | "rate_limited"
+      | "starting"
       | "too_many_redirects",
+    /** Seconds to wait, for rate_limited and starting. */
+    readonly retryAfter?: number,
   ) {
     super(message);
   }
@@ -123,22 +133,57 @@ export function isPublicAddress(ip: string): boolean {
 const OWN_PARAMS = new Set(["format"]);
 
 /**
+ * Last labels that are file extensions and never a top-level domain. A path
+ * like `/wp-login.php` or `/next.config.ts` is a scanner looking for a file,
+ * not a link, so it 404s instead of costing a DNS lookup and a fetch.
+ */
+const NOT_TLDS = new Set(
+  (
+    "php phtml asp aspx jsp cgi action inc yml yaml sql bak backup old orig tmp swp env ini conf config cfg " +
+    "dist log toml ts tsx js jsx mjs cjs json xml txt htm html css scss map ico png jpg jpeg gif svg webp " +
+    "webmanifest gz tgz tar rar xz db sqlite pem crt cer git svn dll exe bat cmd jar war"
+  ).split(" "),
+);
+
+/**
+ * Real top-level domains that are also common file extensions (README.md,
+ * backup.zip, install.sh). As a whole path of two labels, `/README.md`,
+ * they read as a file; with a path after them, or more labels, they stay
+ * links (`/bun.sh/docs`, `/example.com.py/a.pdf`). An explicit `https://`
+ * always works.
+ */
+const FILE_LIKE_TLDS = new Set(["md", "zip", "mov", "sh", "py", "pl", "rs", "do"]);
+
+function bareHostLooksReal(host: string, segments: number): boolean {
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?$/i.test(host)) return false;
+  const labels = host.replace(/:\d+$/, "").toLowerCase().split(".");
+  const tld = labels[labels.length - 1];
+  if (NOT_TLDS.has(tld)) return false;
+  if (FILE_LIKE_TLDS.has(tld) && labels.length === 2 && segments === 1) return false;
+  return true;
+}
+
+/**
  * `/https:/arxiv.org/pdf/1706.03762` (Next collapses the double slash),
- * `/https://…` and a bare `/arxiv.org/…` all mean the same link. Returns
- * null for paths that are not links at all, so they can 404 normally.
+ * `/https://…` and a bare `/arxiv.org/…` all mean the same link. A bare
+ * host must look like one: dotted, with a top-level domain that is not a
+ * file extension. Returns null for paths that are not links at all, so they
+ * can 404 normally.
  */
 export function linkFromPath(segments: string[], search: Record<string, string | string[] | undefined>): URL | null {
-  const parts = segments.map((s) => decodeURIComponent(s)).filter((s) => s !== "");
+  let parts: string[];
+  try {
+    parts = segments.map((s) => decodeURIComponent(s)).filter((s) => s !== "");
+  } catch {
+    return null; // a malformed %-escape is not a link
+  }
   if (!parts.length) return null;
   let text: string;
   if (/^https?:$/i.test(parts[0])) {
     if (parts.length < 2) return null;
     text = `${parts[0].toLowerCase()}//${parts.slice(1).join("/")}`;
   } else {
-    // A bare host must look like one: a dot, a letter-only TLD, and not a
-    // file the site itself serves (favicon.ico, robots.txt…).
-    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?$/i.test(parts[0])) return null;
-    if (parts.length === 1 && /\.(ico|png|svg|txt|xml|js|css|map|json|webmanifest)$/i.test(parts[0])) return null;
+    if (!bareHostLooksReal(parts[0], parts.length)) return null;
     text = `https://${parts.join("/")}`;
   }
   let url: URL;
@@ -152,6 +197,35 @@ export function linkFromPath(segments: string[], search: Record<string, string |
     for (const v of Array.isArray(value) ? value : [value]) url.searchParams.append(key, v);
   }
   return url;
+}
+
+// ── the site's own hosts ─────────────────────────────────────────────
+
+/** The project's deployments on shared hosting domains (Vercel and Cloud Run names start with papyrus-). */
+const OWN_PLATFORM_HOST = /^papyrus-[a-z0-9-]*\.(?:vercel\.app|(?:[a-z0-9-]+\.)*run\.app)$/i;
+
+function hostOf(value: string | undefined): string | null {
+  if (!value?.trim()) return null;
+  try {
+    return new URL(value.trim()).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Hosts the link fetcher never fetches: the site itself, the docs site and
+ * the engine (from SITE_URL, NEXT_PUBLIC_DOCS_URL and PAPYRUS_API_URL), plus
+ * the default deployments. A subdomain of any of them is refused too.
+ */
+export function ownHosts(env: Record<string, string | undefined> = process.env): string[] {
+  const hosts = [env.SITE_URL, env.NEXT_PUBLIC_DOCS_URL, env.PAPYRUS_API_URL].map(hostOf);
+  return [...new Set([...hosts, "papyrus-web.vercel.app", "papyrus-docs.vercel.app"].filter((h): h is string => Boolean(h)))];
+}
+
+export function isOwnHost(host: string, hosts: string[]): boolean {
+  const name = host.toLowerCase().replace(/\.$/, "");
+  return OWN_PLATFORM_HOST.test(name) || hosts.some((own) => name === own || name.endsWith(`.${own}`));
 }
 
 // ── document types ───────────────────────────────────────────────────
@@ -194,8 +268,11 @@ export function documentKind(contentType: string, pathname: string): string | nu
 
 export type FetchOptions = {
   maxBytes: number;
+  /** The whole fetch, every redirect included, must finish within this. */
   timeoutMs?: number;
   maxRedirects?: number;
+  /** Hosts never fetched; defaults to ownHosts() from the environment. */
+  ownHosts?: string[];
   /**
    * Tests only: treat loopback (127.0.0.1, on any port) as public so a
    * local server can stand in for the internet. Every other non-public
@@ -206,7 +283,13 @@ export type FetchOptions = {
 
 export type Fetched = { url: URL; bytes: Uint8Array; contentType: string; filename: string; kind: string };
 
-const USER_AGENT = "PapyrusLinkFetcher/0.1 (+https://github.com/abhichat85/papyrus; converts public documents to Markdown)";
+/** Sent on every fetch; a link route that sees it refuses, so the site never fetches itself through an alias. */
+export const USER_AGENT = "PapyrusLinkFetcher/0.1 (+https://github.com/abhichat85/papyrus; converts public documents to Markdown)";
+
+/** True when a request comes from this fetcher (a nested link-trick fetch). */
+export function isOwnFetcher(userAgent: string | null | undefined): boolean {
+  return (userAgent ?? "").startsWith("PapyrusLinkFetcher/");
+}
 
 const isLoopback = (ip: string) => ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
 
@@ -233,7 +316,7 @@ function guardedLookup(allowLoopback: boolean) {
   };
 }
 
-function check(url: URL, allowLoopback: boolean) {
+function check(url: URL, allowLoopback: boolean, own: string[]) {
   if (url.protocol !== "https:" && url.protocol !== "http:") {
     throw new LinkError("Only http and https links can be converted.", "bad_link");
   }
@@ -250,103 +333,156 @@ function check(url: URL, allowLoopback: boolean) {
   if (/^(localhost|.*\.localhost|.*\.local|.*\.internal)$/i.test(host)) {
     throw new LinkError("That address is not on the public internet.", "blocked");
   }
+  if (isOwnHost(host, own)) {
+    throw new LinkError("Papyrus does not fetch its own pages. Link to the document itself.", "blocked");
+  }
 }
 
 function filenameFor(url: URL, disposition: string | undefined, kind: string): string {
   const fromHeader = disposition && /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1];
-  let name = decodeURIComponent(fromHeader || url.pathname.split("/").filter(Boolean).pop() || url.hostname);
+  let name: string;
+  try {
+    name = decodeURIComponent(fromHeader || url.pathname.split("/").filter(Boolean).pop() || url.hostname);
+  } catch {
+    name = url.hostname;
+  }
   name = name.replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "document";
   return new RegExp(`\\.${kind}$`, "i").test(name) ? name : `${name}.${kind}`;
 }
 
-function getOnce(
-  url: URL,
-  options: Required<Omit<FetchOptions, "allowLoopbackForTests">> & { allowLoopback: boolean; deadline: number },
-): Promise<{ status: number; headers: http.IncomingHttpHeaders; bytes?: Uint8Array }> {
+const DNS_MISS = new Set(["ENOTFOUND", "ENODATA", "ESERVFAIL", "ENONAME", "EAI_NONAME", "EAI_FAIL", "EAI_AGAIN", "EAI_NODATA"]);
+
+/** A failed connection, in words. A name that does not resolve is "could not be found", however the resolver says it. */
+function connectionError(error: NodeJS.ErrnoException & { errors?: NodeJS.ErrnoException[] }): LinkError {
+  const first = error.errors?.[0] ?? error;
+  if (first.code === "EBLOCKED" || error.code === "EBLOCKED") return new LinkError("That address is not on the public internet.", "blocked");
+  if (DNS_MISS.has(first.code ?? "") || first.syscall === "getaddrinfo" || first.syscall?.startsWith("query")) {
+    return new LinkError("That site could not be found.", "not_found");
+  }
+  return new LinkError("The link could not be reached.", "upstream");
+}
+
+const timedOut = () => new LinkError("The link took too long to answer.", "timeout");
+const tooLarge = (maxBytes: number) => new LinkError(`The file is larger than ${Math.round(maxBytes / 1048576)} MB.`, "too_large");
+
+type Settings = { maxBytes: number; timeoutMs: number; maxRedirects: number; allowLoopback: boolean; own: string[]; deadline: number };
+
+/** One request, resolved as soon as the status and headers arrive; the body is left unread. */
+function open(url: URL, settings: Settings, signal: AbortSignal): Promise<http.IncomingMessage> {
   return new Promise((resolve, reject) => {
     const client = url.protocol === "https:" ? https : http;
-    const remaining = options.deadline - Date.now();
-    if (remaining <= 0) return reject(new LinkError("The link took too long to answer.", "timeout"));
+    const remaining = settings.deadline - Date.now();
+    if (remaining <= 0 || signal.aborted) return reject(timedOut());
     const request = client.request(
       url,
       {
         method: "GET",
         headers: { "user-agent": USER_AGENT, accept: "*/*", "accept-encoding": "identity" },
-        lookup: guardedLookup(options.allowLoopback) as never,
+        lookup: guardedLookup(settings.allowLoopback) as never,
+        // The idle limit; the overall deadline is the signal.
         timeout: remaining,
+        signal,
       },
-      (response) => {
-        const status = response.statusCode ?? 0;
-        if (status >= 300 && status < 400) {
-          response.resume();
-          return resolve({ status, headers: response.headers });
-        }
-        const declared = Number(response.headers["content-length"] ?? 0);
-        if (declared > options.maxBytes) {
-          response.destroy();
-          return reject(new LinkError(`The file is larger than ${Math.round(options.maxBytes / 1048576)} MB.`, "too_large"));
-        }
-        const chunks: Buffer[] = [];
-        let total = 0;
-        response.on("data", (chunk: Buffer) => {
-          total += chunk.length;
-          if (total > options.maxBytes) {
-            response.destroy();
-            reject(new LinkError(`The file is larger than ${Math.round(options.maxBytes / 1048576)} MB.`, "too_large"));
-            return;
-          }
-          chunks.push(chunk);
-        });
-        response.on("end", () => resolve({ status, headers: response.headers, bytes: new Uint8Array(Buffer.concat(chunks)) }));
-        response.on("error", () => reject(new LinkError("The link stopped answering part-way.", "upstream")));
-      },
+      resolve,
     );
-    request.on("timeout", () => request.destroy(new LinkError("The link took too long to answer.", "timeout")));
+    request.on("timeout", () => request.destroy(timedOut()));
     request.on("error", (error: NodeJS.ErrnoException) => {
       if (error instanceof LinkError) return reject(error);
-      if (error.code === "EBLOCKED") return reject(new LinkError("That address is not on the public internet.", "blocked"));
-      if (error.code === "ENOTFOUND" || error.code === "EAI_AGAIN") return reject(new LinkError("That site could not be found.", "upstream"));
-      reject(new LinkError("The link could not be reached.", "upstream"));
+      if (signal.aborted || error.name === "AbortError") return reject(timedOut());
+      reject(connectionError(error));
     });
     request.end();
   });
 }
 
+/** The body, up to maxBytes; stops the moment it is over the cap or the deadline passes. */
+function readBody(response: http.IncomingMessage, maxBytes: number, signal: AbortSignal): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    let settled = false;
+    const finish = (error: LinkError | null) => {
+      if (settled) return;
+      settled = true;
+      signal.removeEventListener("abort", onAbort);
+      if (error) {
+        response.destroy();
+        reject(error);
+      } else {
+        resolve(new Uint8Array(Buffer.concat(chunks)));
+      }
+    };
+    const onAbort = () => finish(timedOut());
+    if (signal.aborted) return onAbort();
+    signal.addEventListener("abort", onAbort);
+    response.on("data", (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > maxBytes) return finish(tooLarge(maxBytes));
+      chunks.push(chunk);
+    });
+    response.on("end", () => finish(null));
+    response.on("error", () => finish(signal.aborted ? timedOut() : new LinkError("The link stopped answering part-way.", "upstream")));
+    response.on("aborted", () => finish(new LinkError("The link stopped answering part-way.", "upstream")));
+  });
+}
+
 export async function fetchPublicDocument(start: URL, options: FetchOptions): Promise<Fetched> {
-  const settings = {
+  const timeoutMs = options.timeoutMs ?? LINK_TIMEOUT_SECONDS * 1000;
+  const settings: Settings = {
     maxBytes: options.maxBytes,
-    timeoutMs: options.timeoutMs ?? LINK_TIMEOUT_SECONDS * 1000,
+    timeoutMs,
     maxRedirects: options.maxRedirects ?? LINK_MAX_REDIRECTS,
     allowLoopback: Boolean(options.allowLoopbackForTests),
-    deadline: Date.now() + (options.timeoutMs ?? LINK_TIMEOUT_SECONDS * 1000),
+    own: options.ownHosts ?? ownHosts(),
+    deadline: Date.now() + timeoutMs,
   };
-  let url = start;
-  for (let hop = 0; ; hop += 1) {
-    check(url, settings.allowLoopback);
-    const { status, headers, bytes } = await getOnce(url, settings);
-    if (status >= 300 && status < 400) {
-      if (hop >= settings.maxRedirects) throw new LinkError("The link redirects too many times.", "too_many_redirects");
-      const location = headers.location;
-      if (!location) throw new LinkError("The link redirects nowhere.", "upstream");
-      url = new URL(location, url);
-      continue;
+  // One deadline for the whole fetch: every hop and the body share it.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    let url = start;
+    for (let hop = 0; ; hop += 1) {
+      check(url, settings.allowLoopback, settings.own);
+      const response = await open(url, settings, controller.signal);
+      const status = response.statusCode ?? 0;
+      const headers = response.headers;
+      if (status >= 300 && status < 400) {
+        response.destroy();
+        if (hop >= settings.maxRedirects) throw new LinkError("The link redirects too many times.", "too_many_redirects");
+        const location = headers.location;
+        if (!location) throw new LinkError("The link redirects nowhere.", "upstream");
+        url = new URL(location, url);
+        continue;
+      }
+      // Everything below is decided from the headers; a refused body is never read.
+      if (status < 200 || status >= 300) {
+        response.destroy();
+        if (status === 401) throw new LinkError("That link needs a sign-in, so it cannot be fetched.", "upstream");
+        if (status === 403) {
+          throw new LinkError("That site refused the request (403). It may need a sign-in or block automated downloads.", "upstream");
+        }
+        if (status === 404 || status === 410) throw new LinkError(`Nothing was found at that link (${status}).`, "not_found");
+        throw new LinkError(`The site answered with an error (${status}).`, "upstream");
+      }
+      const contentType = String(headers["content-type"] ?? "");
+      const disposition = headers["content-disposition"] as string | undefined;
+      const declaredName = disposition && /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1];
+      // Download links often name the file only in Content-Disposition.
+      const kind = documentKind(contentType, url.pathname) ?? (declaredName ? documentKind(contentType, `/${declaredName}`) : null);
+      if (!kind) {
+        response.destroy();
+        const shown = contentType.split(";")[0] || "an unknown type";
+        throw new LinkError(`That link is ${shown}, which Papyrus does not convert.`, "unsupported");
+      }
+      if (Number(headers["content-length"] ?? 0) > settings.maxBytes) {
+        response.destroy();
+        throw tooLarge(settings.maxBytes);
+      }
+      const bytes = await readBody(response, settings.maxBytes, controller.signal);
+      if (bytes.length === 0) throw new LinkError("The link returned an empty file.", "upstream");
+      return { url, bytes, contentType, kind, filename: filenameFor(url, disposition, kind) };
     }
-    if (status === 401) throw new LinkError("That link needs a sign-in, so it cannot be fetched.", "upstream");
-    if (status === 403) {
-      throw new LinkError("That site refused the request (403). It may need a sign-in or block automated downloads.", "upstream");
-    }
-    if (status === 404) throw new LinkError("Nothing was found at that link (404).", "upstream");
-    if (status < 200 || status >= 300) throw new LinkError(`The site answered with an error (${status}).`, "upstream");
-    const contentType = String(headers["content-type"] ?? "");
-    const disposition = headers["content-disposition"] as string | undefined;
-    const declaredName = disposition && /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1];
-    // Download links often name the file only in Content-Disposition.
-    const kind = documentKind(contentType, url.pathname) ?? (declaredName ? documentKind(contentType, `/${declaredName}`) : null);
-    if (!kind) {
-      const shown = contentType.split(";")[0] || "an unknown type";
-      throw new LinkError(`That link is ${shown}, which Papyrus does not convert.`, "unsupported");
-    }
-    if (!bytes || bytes.length === 0) throw new LinkError("The link returned an empty file.", "upstream");
-    return { url, bytes, contentType, kind, filename: filenameFor(url, disposition, kind) };
+  } finally {
+    clearTimeout(timer);
   }
 }
