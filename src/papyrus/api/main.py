@@ -45,7 +45,7 @@ from papyrus.converter import ConversionResult, Converter
 from papyrus.detect import detect
 from papyrus.errors import PapyrusError, UnsupportedFormatError
 from papyrus.naming import bundle_stem
-from papyrus.pages import billable_pages, count_pages
+from papyrus.pages import billable_pages, count_pages, estimate_pages
 from papyrus.registry import default_registry
 from papyrus.utils.files import safe_name
 
@@ -373,17 +373,19 @@ async def inspect_endpoint(request: Request, file: Annotated[UploadFile, File()]
     """Identify a file and count its pages, without converting it.
 
     `pages` is null when the format has no pages or the file cannot be read;
-    inspecting never fails because of what is inside the upload.
+    inspecting never fails because of what is inside the upload. The
+    estimate stops each document where this request's page and slide limits
+    would stop a conversion, so it can be lower than `pages`.
     """
-    data = await _read(file, _limits_for(request))
+    limits = _limits_for(request)
+    data = await _read(file, limits)
     filename = safe_name(file.filename or "upload")
-    pages = count_pages(data, filename)
     detected = _detect_response(data, filename)
     _hosted_note(request, data, detected.format)
     return InspectResponse(
         **detected.model_dump(),
-        pages=pages,
-        billable_pages_estimate=pages,
+        pages=count_pages(data, filename),
+        billable_pages_estimate=estimate_pages(data, filename, limits),
     )
 
 

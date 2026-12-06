@@ -6,7 +6,8 @@ import io
 import zipfile
 
 from papyrus import Converter
-from papyrus.pages import billable_pages, count_pages
+from papyrus.config import ConvertOptions, Limits
+from papyrus.pages import billable_pages, count_pages, estimate_pages
 
 
 def _zip(members: dict[str, bytes]) -> bytes:
@@ -134,3 +135,82 @@ def test_archive_without_paged_members_reports_no_pages_or_slides_anywhere():
     assert summary["pages"] is None and summary["slides"] is None
     assert "pages:" not in result.markdown and "slides:" not in result.markdown
     assert count_pages(_zip({"a.txt": b"hello"}), "t.zip") is None
+
+
+def _pdf(pages: int) -> bytes:
+    import pymupdf
+
+    doc = pymupdf.open()
+    for n in range(pages):
+        doc.new_page().insert_text((72, 72), f"Page {n + 1}")
+    data = doc.tobytes()
+    doc.close()
+    return data
+
+
+def test_count_pages_counts_a_zipped_pdf_with_leading_junk_as_conversion_does():
+    # Named .pdf, junk before %PDF: detection goes by the name and PyMuPDF
+    # skips the junk, so the archive converts it. The count has to see it too.
+    junk = b"leading junk before the header\n" + _pdf(3)
+    archive = _zip({"junk.pdf": junk, "clean.pdf": _pdf(2)})
+    converted = Converter().convert_bytes(archive, "a.zip").document.metadata["pages"]
+    assert converted == 5
+    assert count_pages(archive, "a.zip") == converted
+
+
+def test_count_pages_agrees_with_conversion_on_a_top_level_pdf_with_leading_junk():
+    junk = b"leading junk before the header\n" + _pdf(3)
+    assert count_pages(junk, "a.pdf") == Converter().convert_bytes(junk, "a.pdf").document.metadata["pages"]
+    # Without a .pdf name it is not detected as a PDF, by either.
+    assert count_pages(junk, "upload") is None
+    assert Converter().convert_bytes(junk, "upload").document.metadata.get("pages") is None
+
+
+def test_billable_pages_counts_only_the_pages_a_limit_let_through():
+    # What a conversion bills is what it converted, not the file's total.
+    options = ConvertOptions(limits=Limits(max_pdf_pages=2))
+    pdf = _pdf(5)
+    assert count_pages(pdf, "p.pdf") == 5
+    result = Converter().convert_bytes(pdf, "p.pdf", options)
+    assert result.truncated is True
+    assert billable_pages(result) == 2
+    archive = Converter().convert_bytes(_zip({"a.pdf": pdf, "b.pdf": _pdf(1)}), "a.zip", options)
+    assert billable_pages(archive) == 2 + 1
+
+
+def test_billable_pages_counts_only_the_pages_read_before_the_time_budget(monkeypatch):
+    calls = iter([False, False, True])  # pages 2 and 3 read, then out of time
+    monkeypatch.setattr("papyrus.parsers.pdf.expired", lambda: next(calls, True))
+    options = ConvertOptions(limits=Limits(max_seconds=40))
+    result = Converter().convert_bytes(_pdf(6), "p.pdf", options)
+    assert result.stopped_early is True
+    assert billable_pages(result) == 3
+
+
+def test_estimate_pages_caps_each_document_at_the_page_and_slide_limits(fixtures):
+    limits = Limits(max_pdf_pages=2, max_slides=1)
+    options = ConvertOptions(limits=limits)
+    deck = (fixtures / "sample.pptx").read_bytes()
+    for data, name in (
+        (_pdf(5), "p.pdf"),
+        (deck, "d.pptx"),
+        (_zip({"a.pdf": _pdf(5), "b.pdf": _pdf(1), "d.pptx": deck}), "a.zip"),
+    ):
+        expected = billable_pages(Converter().convert_bytes(data, name, options))
+        assert estimate_pages(data, name, limits) == expected, name
+    assert estimate_pages(_pdf(5), "p.pdf", Limits()) == count_pages(_pdf(5), "p.pdf") == 5
+    assert estimate_pages(b"%PDF-1.7 garbage", "bad.pdf", limits) is None
+    assert estimate_pages(b"hello", "t.txt", limits) is None
+
+
+def test_count_pages_counts_a_member_over_the_file_limit_as_conversion_does():
+    # The archive parser converts a member however large it is (the archive
+    # limits bound the expansion), so the count includes it too.
+    limits = Limits(max_file_bytes=1000)
+    member = _pdf(3)
+    assert len(member) > limits.max_file_bytes
+    archive = _zip({"big.pdf": member})
+    assert len(archive) <= limits.max_file_bytes
+    result = Converter().convert_bytes(archive, "a.zip", ConvertOptions(limits=limits))
+    assert billable_pages(result) == 3
+    assert estimate_pages(archive, "a.zip", limits) == 3

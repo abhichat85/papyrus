@@ -371,6 +371,20 @@ def test_inspect_counts_pages_of_a_pdf(client, fixtures):
     assert body["billable_pages_estimate"] == 12
 
 
+def test_inspect_estimate_matches_what_a_conversion_would_count(client, fixtures, monkeypatch):
+    # A page limit stops the conversion; the estimate must stop there too,
+    # while `pages` stays the file's own count.
+    from papyrus.api import main
+
+    monkeypatch.setattr(main._limits, "max_pdf_pages", 5)
+    body = client.post("/v1/inspect", files=_hard(fixtures, "financial-12p.pdf")).json()
+    assert body["pages"] == 12
+    converted = client.post("/v1/convert", files=_hard(fixtures, "financial-12p.pdf"))
+    assert converted.status_code == 200, converted.text
+    assert converted.headers["x-papyrus-pages"] == "5"
+    assert body["billable_pages_estimate"] == 5
+
+
 def test_inspect_has_no_page_count_for_unpaged_formats(client, fixtures):
     body = client.post("/v1/inspect", files=_upload(fixtures, "sample.docx")).json()
     assert body["pages"] is None

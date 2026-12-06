@@ -88,7 +88,9 @@ Every `convert` and `chunk` response carries `X-Papyrus-Pages`, the number of
 pages that conversion counts. Papyrus counts pages for a PDF, slides for a
 deck, one page per 500 words (at least one) for everything else, and the sum
 of the members for a ZIP. `POST /v1/inspect` gives the cheap version before
-you convert, without parsing the content.
+you convert, without parsing the content: `pages` is the file's own count,
+and `billable_pages_estimate` stops each document at the page or slide limit,
+as a conversion would.
 
 ```bash
 curl -s -D - -o /dev/null -F file=@report.pdf http://localhost:8787/v1/convert
