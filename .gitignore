@@ -11,6 +11,9 @@ build/
 *.egg-info/
 .env
 .env.local
+.env.*
+!.env.example
+.env.*.local
 .papyrus-tmp/
 node_modules/
 .next/
