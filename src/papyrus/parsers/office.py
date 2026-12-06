@@ -685,7 +685,7 @@ class XlsxParser(BaseParser):
                     doc.warn(f"Skipped chart sheet '{name}' — it has no cells to convert.")
                     continue
                 try:
-                    rows, truncated = _sheet_rows_resilient(
+                    rows, truncated = _sheet_rows(
                         sheet, limits, budget, options.spreadsheet_values == "stored"
                     )
                 except Exception as exc:
@@ -837,33 +837,6 @@ def _sheet_rows(sheet: Any, limits: Any, budget: int, stored: bool = False) -> t
         budget -= len(values)
         rows.append(values)
     return rows, truncated
-
-
-_HUGE_INT_DIGITS = 100_000
-
-
-def _sheet_rows_resilient(
-    sheet: Any, limits: Any, budget: int, stored: bool = False
-) -> tuple[list[list[str]], bool]:
-    """Read a sheet; one enormous integer cell must not cost the whole sheet.
-
-    openpyxl parses integers with int(), which Python refuses past 4300 digits.
-    On that refusal, read the sheet again with the limit raised (bounded, and
-    restored afterwards); _cell then renders the value in scientific notation.
-    """
-    try:
-        return _sheet_rows(sheet, limits, budget, stored)
-    except ValueError as exc:
-        if "digits" not in str(exc):
-            raise
-    import sys
-
-    previous = sys.get_int_max_str_digits()
-    sys.set_int_max_str_digits(max(previous, _HUGE_INT_DIGITS))
-    try:
-        return _sheet_rows(sheet, limits, budget, stored)
-    finally:
-        sys.set_int_max_str_digits(previous)
 
 
 def _cell(cell: Any, stored: bool = False) -> str:

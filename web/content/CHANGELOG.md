@@ -111,8 +111,9 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- An Excel cell holding an enormous integer (over 4,300 digits) converts with its value instead
-  of dropping its whole sheet.
+- An Excel cell holding a very large integer under a percent or other number format shows in
+  scientific notation instead of failing its sheet. (A cell of over 4,300 digits is still refused
+  by Python's integer limit, which stays in place, and drops only its own sheet with a warning.)
 - A negative value that rounds to zero keeps its sign in Excel numbers, as Excel shows it
   (-0.4 under `0` is `-0`).
 - An Excel cell holding NaN converts as an empty cell instead of the text `nan`.

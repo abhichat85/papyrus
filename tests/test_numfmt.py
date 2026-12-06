@@ -156,16 +156,58 @@ def _xlsx_with_patched_values(values: list[bytes], formats: list[str]) -> bytes:
     return patched.getvalue()
 
 
-@pytest.mark.parametrize("fmt", ["General", "0.00", "0%", "0.00%", '"$"#,##0'])
-def test_xlsx_5000_digit_integer_cell_does_not_drop_the_sheet(convert_bytes, fmt):
-    huge = b"1" + b"0" * 4999
-    data = _xlsx_with_patched_values([huge, b"7"], [fmt, "General"])
-    result = convert_bytes(data, "huge.xlsx", ConvertOptions())
-    assert "row1" in result.markdown  # the rest of the sheet converts
-    assert "| 7 |" in result.markdown
-    assert "Could not read sheet" not in result.markdown
-    if fmt == "General":
-        assert "1" + "0" * 4999 in result.markdown  # the raw value, not a lost sheet
+def test_xlsx_5000_digit_integer_cell_drops_only_its_sheet(convert_bytes):
+    # Python's 4300-digit int limit is a security control; it is never raised.
+    # A crafted cell may cost its own sheet (with a warning) but not the others.
+    import sys
+    import zipfile
+
+    wb = Workbook()
+    first = wb.active
+    first.append(["label", "value"])
+    first.append(["row0", 1000])
+    second = wb.create_sheet("Other")
+    second.append(["name", "qty"])
+    second.append(["kept", 7])
+    source = io.BytesIO()
+    wb.save(source)
+    patched = io.BytesIO()
+    with zipfile.ZipFile(source) as zin, zipfile.ZipFile(patched, "w") as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "xl/worksheets/sheet1.xml":
+                data = data.replace(b"<v>1000</v>", b"<v>" + b"1" + b"0" * 4999 + b"</v>")
+            zout.writestr(item, data)
+    before = sys.get_int_max_str_digits()
+    result = convert_bytes(patched.getvalue(), "huge.xlsx", ConvertOptions())
+    assert sys.get_int_max_str_digits() == before
+    assert "Could not read sheet" in result.markdown
+    assert "kept" in result.markdown
+
+
+@pytest.mark.parametrize("fmt", ["General", "0%", "0.00%", '"$"#,##0'])
+def test_cell_with_a_400_digit_integer_never_raises(fmt):
+    from types import SimpleNamespace
+
+    from papyrus.parsers.office import _cell
+
+    huge = 10**399
+    shown = _cell(SimpleNamespace(value=huge, number_format=fmt))
+    assert shown
+    if "%" in fmt:  # too large for a float: scientific notation, not an error
+        assert shown.endswith("%") and "e+401" in shown
+    assert _cell(SimpleNamespace(value=huge, number_format=fmt), stored=True)
+
+
+def test_cell_with_an_integer_past_the_digit_limit_renders_scientific():
+    from types import SimpleNamespace
+
+    from papyrus.parsers.office import _cell
+
+    huge = 10**5000
+    assert _cell(SimpleNamespace(value=huge, number_format="General")) == "1.000000e+5000"
+    assert _cell(SimpleNamespace(value=huge, number_format="General"), stored=True) == "1.000000e+5000"
+    assert _cell(SimpleNamespace(value=huge, number_format="0%")) == "1.000000e+5002%"
 
 
 def test_xlsx_negative_fraction_rounding_to_zero_shows_minus_zero():
