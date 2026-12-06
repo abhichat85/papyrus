@@ -151,3 +151,109 @@ def test_audio_is_refused_with_the_unsupported_message(tmp_path):
     assert result.exit_code == 1
     assert "Audio and video are not supported" in " ".join(result.output.split())
     assert "ID3" not in result.output
+
+
+# ── names and hints are printed as written, never as Rich markup ─────
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+def test_bracketed_file_names_survive_the_progress_line(tmp_path):
+    doc = tmp_path / "report[draft].txt"
+    doc.write_text("Hello.")
+    result = runner.invoke(app, ["convert", str(doc), "-o", str(tmp_path / "out")])
+    assert result.exit_code == 0
+    assert "report[draft].txt" in _flat(result.stderr)
+
+
+def test_bracketed_file_names_survive_an_error(tmp_path):
+    doc = tmp_path / "song[live].mp3"
+    doc.write_bytes(b"ID3\x04\x00\x00\x00\x00\x00\x00" + bytes(64))
+    result = runner.invoke(app, ["convert", str(doc)])
+    assert result.exit_code == 1
+    assert "song[live].mp3" in _flat(result.stderr)
+
+
+def test_bracketed_names_survive_inspect_and_not_found(tmp_path):
+    doc = tmp_path / "notes[v2].txt"
+    doc.write_text("Hello.")
+    wide = {"COLUMNS": "400"}
+    assert "notes[v2].txt" in _flat(runner.invoke(app, ["inspect", str(doc)], env=wide).stdout)
+    missing = runner.invoke(app, ["inspect", str(tmp_path / "gone[1].txt")])
+    assert missing.exit_code == 1 and "gone[1].txt" in _flat(missing.stderr)
+    skipped = runner.invoke(app, ["convert", str(tmp_path / "gone[2].txt")])
+    assert "gone[2].txt" in _flat(skipped.stderr)
+
+
+def test_serve_without_the_api_extra_names_the_extra(monkeypatch):
+    import sys
+
+    monkeypatch.setitem(sys.modules, "uvicorn", None)  # import uvicorn -> ImportError
+    result = runner.invoke(app, ["serve"])
+    assert result.exit_code == 1
+    assert "'papyrus-engine[api]'" in result.stderr
+
+
+# ── --chunk and --ir write files, so they need -o ────────────────────
+
+
+def test_chunk_and_ir_without_out_are_a_usage_error(fixtures):
+    for flag in ("--chunk", "--ir"):
+        result = runner.invoke(app, ["convert", str(fixtures / "sample.md"), flag])
+        assert result.exit_code == 2, flag
+        assert "-o" in result.stderr and flag in result.stderr
+        assert result.stdout == ""
+
+
+# ── -o report.md writes that file ────────────────────────────────────
+
+
+def test_out_ending_in_md_writes_that_file(tmp_path, fixtures):
+    target = tmp_path / "notes" / "report.md"
+    result = runner.invoke(app, ["convert", str(fixtures / "sample.docx"), "-o", str(target), "--chunk"])
+    assert result.exit_code == 0, result.output
+    assert target.is_file() and "Quarterly" in target.read_text()
+    assert (tmp_path / "notes" / "report.chunks.jsonl").is_file()
+
+
+def test_out_ending_in_md_takes_one_file_only(tmp_path, fixtures):
+    target = tmp_path / "all.md"
+    result = runner.invoke(
+        app, ["convert", str(fixtures / "sample.md"), str(fixtures / "sample.txt"), "-o", str(target)]
+    )
+    assert result.exit_code == 2
+    assert "directory" in _flat(result.stderr)
+    assert not target.exists()
+
+
+# ── help reads as help ───────────────────────────────────────────────
+
+
+def test_help_shows_no_internal_type_names():
+    for command in ("convert", "inspect", "serve"):
+        text = runner.invoke(app, [command, "--help"], env={"COLUMNS": "200"}).stdout
+        usage = next(line for line in text.splitlines() if "Usage:" in line)
+        assert "{paths}" not in usage and "{path}" not in usage, command
+        # Typer's own --help row says <bool> from 0.28 on, which pyproject excludes.
+        options = [line for line in text.splitlines() if " --" in line and "--help" not in line]
+        assert options, command
+        for line in options:
+            assert "<bool>" not in line and "<str>" not in line and "<int>" not in line, (command, line)
+
+
+def test_typer_is_pinned_below_the_release_that_prints_bool_in_help():
+    from pathlib import Path
+
+    pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text()
+    assert '"typer>=0.15.0,<0.28"' in pyproject
+
+
+def test_every_serve_option_has_help():
+    from typer.main import get_command
+
+    serve = get_command(app).commands["serve"]
+    for param in serve.params:
+        if param.name != "help":
+            assert getattr(param, "help", None), param.name

@@ -43,12 +43,12 @@ papyrus convert [OPTIONS] PATHS...
 | Argument or option | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `paths` | list of path | required | Files or directories to convert. |
-| `--out`, `-o` | path |  | Write a bundle here instead of stdout. |
+| `--out`, `-o` | path |  | Write here instead of stdout: a directory (created if needed), or a file name ending in .md when converting one file. |
 | `--recursive`, `-r` | flag | off | Descend into directories. |
-| `--chunk` | flag | off | Also emit heading-aware chunks.jsonl. |
+| `--chunk` | flag | off | Also write heading-aware chunks.jsonl (needs -o). |
 | `--chunk-size` | int | `1200` | Target characters per chunk. |
 | `--chunk-overlap` | int | `120` | Characters carried between chunks. |
-| `--ir` | flag | off | Also write the Document IR as JSON. |
+| `--ir` | flag | off | Also write the Document IR as JSON (needs -o). |
 | `--frontmatter`, `--no-frontmatter` | flag | on | YAML provenance header. |
 | `--images` | str | `reference` | extract \| reference \| placeholder \| omit |
 | `--page-anchors`, `--no-page-anchors` | flag | on | Emit `<!-- papyrus:page N -->`. |
@@ -93,9 +93,9 @@ papyrus serve [OPTIONS]
 
 | Argument or option | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `--host` | str | `127.0.0.1` |  |
-| `--port` | int | `8787` |  |
-| `--reload` | flag | off |  |
+| `--host` | str | `127.0.0.1` | Interface to listen on; 0.0.0.0 to accept connections from other machines. |
+| `--port` | int | `8787` | Port to listen on. |
+| `--reload` | flag | off | Restart when the source changes (development). |
 
 ## papyrus version
 

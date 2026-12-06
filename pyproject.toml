@@ -32,7 +32,9 @@ dependencies = [
     "chardet>=5.2.0",
     "pyyaml>=6.0",
     # ── CLI ────────────────────────────────────────────────────
-    "typer>=0.15.0",
+    # Below 0.28: from 0.28 Typer's help prints type names (<bool>, <str>)
+    # beside every option, including its own --help.
+    "typer>=0.15.0,<0.28",
     "rich>=13.9.0",
     # ── MCP server ─────────────────────────────────────────────
     # Core, not an extra: `uvx --from papyrus-engine papyrus-mcp` has to
