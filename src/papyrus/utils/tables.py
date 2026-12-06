@@ -66,6 +66,21 @@ def split_header(rows: list[list[str]], hint: bool | None = None) -> tuple[list[
     return first, body
 
 
+def is_text_header(rows: list[list[str]]) -> bool:
+    """Row 0 reads as column names: every cell non-empty, none a number, no two alike.
+
+    `csv.Sniffer().has_header` decides by comparing each column's type in
+    row 0 with the rows below, so it misses a header when every column is
+    text (`name,city` over names and cities). This catches that case.
+    """
+    if len(rows) < 2:
+        return False
+    cells = [c.strip() for c in rows[0]]
+    if not all(cells) or any(_numeric(c) for c in cells):
+        return False
+    return len({c.casefold() for c in cells}) == len(cells)
+
+
 def alignments(header: list[str] | None, rows: list[list[str]]) -> list[str]:
     """Right-align numeric columns; left-align everything else."""
     width = len(header) if header else (max((len(r) for r in rows), default=0))

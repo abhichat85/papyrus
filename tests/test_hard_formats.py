@@ -259,6 +259,29 @@ def test_latin1_bytes_decode_without_replacement_characters(convert):
     assert "�" not in markdown
 
 
+def test_an_all_text_header_row_is_promoted(convert):
+    """csv.Sniffer misses a header when every column is text (it compares
+    types); a first row of distinct, non-empty text cells is a header."""
+    assert tables(convert(HARD / "latin1.csv").document)[0].header == ["name", "city"]
+
+
+@pytest.mark.parametrize(
+    ("name", "data", "header"),
+    [
+        ("short.csv", b"a,b\nhello world,another thing\nmore text,yet more\n", ["a", "b"]),
+        ("people.tsv", "name\tcity\nRené\tZürich\nAnna\tOslo\n".encode(), ["name", "city"]),
+        ("sniffed.csv", b"id,score\n1,10\n2,20\n3,30\n", ["id", "score"]),
+        # A numeric first row is data, not a header.
+        ("numbers.csv", b"1,2,3\n4,5,6\n7,8,9\n", None),
+        ("figures.csv", b"Revenue,100,200\nEBITDA,9,21\nCapex,4,5\n", None),
+        # A first row with an empty cell is left to the sniffer.
+        ("blank.csv", b"name,,city\nAnn,x,Oslo\nBo,y,Rome\n", None),
+    ],
+)
+def test_csv_header_detection_both_ways(convert_bytes, name, data, header):
+    assert tables(convert_bytes(data, name).document)[0].header == header
+
+
 def test_a_single_column_csv_is_still_a_table(convert):
     doc = convert(HARD / "single-column.csv").document
     assert any(isinstance(b.content, Table) for b in doc.blocks)

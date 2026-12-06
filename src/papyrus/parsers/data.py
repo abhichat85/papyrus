@@ -13,7 +13,7 @@ from papyrus.detect import Detection
 from papyrus.errors import ParseError
 from papyrus.ir import Block, Document, ListItem, code, heading, list_block, paragraph, table
 from papyrus.parsers.base import BaseParser
-from papyrus.utils.tables import split_header, trim
+from papyrus.utils.tables import is_text_header, split_header, trim
 from papyrus.utils.text import decode
 
 
@@ -55,7 +55,7 @@ class CSVParser(BaseParser):
         if truncated:
             doc.warn(f"Truncated at {limit} rows (PAPYRUS_MAX_CSV_ROWS).")
 
-        header, body = split_header(rows, _has_header(text, delimiter))
+        header, body = split_header(rows, True if is_text_header(rows) else _has_header(text, delimiter))
         doc.metadata["rows"] = len(body)
         doc.metadata["columns"] = len(header) if header else (len(body[0]) if body else 0)
         doc.add(table(body, header=header))
@@ -275,7 +275,7 @@ def _columns(value: list[dict]) -> list[str]:
 
 
 def _has_header(text: str, delimiter: str) -> bool | None:
-    """`csv.Sniffer` compares row 0's types against the rows below it."""
+    """`csv.Sniffer` compares row 0's types against the rows below it (see `is_text_header`)."""
     sample = "\n".join(text.splitlines()[:30])
     try:
         return csv.Sniffer().has_header(sample)
