@@ -1,0 +1,4 @@
+<!-- Papyrus mark: the wordmark's P (Archivo 820, wdth 125, outlined) in ink on a
+     raised-board plate with an ink cut edge. Canonical copy: web/app/icon.svg;
+     docs-site/app/icon.svg is an identical copy. Keep the two in step. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#fbfaf7"/><rect x="1" y="1" width="30" height="30" fill="none" stroke="#1b1c1e" stroke-width="2"/><path fill="#1b1c1e" d="M6 24V6H20.01Q21.78 6 23.11 6.78Q24.45 7.57 25.2 8.96Q25.94 10.34 25.94 12.16Q25.94 13.99 25.18 15.4Q24.43 16.8 23.08 17.58Q21.73 18.35 19.97 18.35H11.56V24ZM11.56 14.3H18.42Q19.57 14.3 20.15 13.75Q20.74 13.2 20.74 12.18Q20.74 11.49 20.47 11.02Q20.2 10.55 19.69 10.3Q19.18 10.06 18.42 10.06H11.56Z"/></svg>
