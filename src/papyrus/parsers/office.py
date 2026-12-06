@@ -10,6 +10,7 @@ between the two paragraphs it belonged to is a silent correctness bug.
 from __future__ import annotations
 
 import io
+import math
 import re
 from contextlib import suppress
 from typing import Any
@@ -684,7 +685,7 @@ class XlsxParser(BaseParser):
                     doc.warn(f"Skipped chart sheet '{name}' — it has no cells to convert.")
                     continue
                 try:
-                    rows, truncated = _sheet_rows(
+                    rows, truncated = _sheet_rows_resilient(
                         sheet, limits, budget, options.spreadsheet_values == "stored"
                     )
                 except Exception as exc:
@@ -838,6 +839,33 @@ def _sheet_rows(sheet: Any, limits: Any, budget: int, stored: bool = False) -> t
     return rows, truncated
 
 
+_HUGE_INT_DIGITS = 100_000
+
+
+def _sheet_rows_resilient(
+    sheet: Any, limits: Any, budget: int, stored: bool = False
+) -> tuple[list[list[str]], bool]:
+    """Read a sheet; one enormous integer cell must not cost the whole sheet.
+
+    openpyxl parses integers with int(), which Python refuses past 4300 digits.
+    On that refusal, read the sheet again with the limit raised (bounded, and
+    restored afterwards); _cell then renders the value in scientific notation.
+    """
+    try:
+        return _sheet_rows(sheet, limits, budget, stored)
+    except ValueError as exc:
+        if "digits" not in str(exc):
+            raise
+    import sys
+
+    previous = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(max(previous, _HUGE_INT_DIGITS))
+    try:
+        return _sheet_rows(sheet, limits, budget, stored)
+    finally:
+        sys.set_int_max_str_digits(previous)
+
+
 def _cell(cell: Any, stored: bool = False) -> str:
     """Render a cell the way the spreadsheet displays it.
 
@@ -851,25 +879,36 @@ def _cell(cell: Any, stored: bool = False) -> str:
         return ""
     if isinstance(value, bool):
         return "TRUE" if value else "FALSE"
+    if isinstance(value, float) and math.isnan(value):
+        return ""  # an invalid number shows as nothing, like an empty cell
 
     fmt = (getattr(cell, "number_format", "") or "").lower()
     if stored and isinstance(value, int | float):
-        return _number(value)
+        try:
+            return _number(value)
+        except ValueError:  # past Python's int-to-str digit limit
+            return _scientific(value)
     if isinstance(value, int | float) and not isinstance(value, bool):
         if "%" in fmt:
-            scaled = value * 100
             decimals = _format_decimals(fmt)
-            return f"{scaled:.{decimals}f}%".replace(".00%", "%") if decimals else f"{scaled:g}%"
+            try:
+                scaled = value * 100
+                return f"{scaled:.{decimals}f}%".replace(".00%", "%") if decimals else f"{scaled:g}%"
+            except OverflowError:  # an integer too large for a float
+                return f"{_scientific(value * 100)}%"
         shown = format_number(value, getattr(cell, "number_format", "") or "")
         if shown is not None:
             return shown
         symbol = _currency_symbol(fmt)
         magnitude = abs(value)
-        number = (
-            str(int(magnitude))
-            if isinstance(magnitude, int) or float(magnitude).is_integer()
-            else f"{magnitude:g}"
-        )
+        try:
+            number = (
+                str(int(magnitude))
+                if isinstance(magnitude, int) or float(magnitude).is_integer()
+                else f"{magnitude:g}"
+            )
+        except ValueError:  # past Python's int-to-str digit limit
+            number = _scientific(magnitude)
         sign = "-" if value < 0 else ""
         # The minus belongs outside the symbol: -$22,000, never $-22,000.
         return f"{sign}{symbol}{number}" if symbol else f"{sign}{number}"
@@ -880,6 +919,16 @@ def _cell(cell: Any, stored: bool = False) -> str:
         # the sheet is not displaying.
         return text[:10] if text.endswith("T00:00:00") and "h" not in fmt else text
     return clean(str(value))
+
+
+def _scientific(value: int | float) -> str:
+    """A number too large to print in full, as 1.000000e+5000. Never raises."""
+    from decimal import Decimal
+
+    try:
+        return format(Decimal(value), ".6e")
+    except Exception:
+        return "\u221e"
 
 
 def _format_decimals(fmt: str) -> int:

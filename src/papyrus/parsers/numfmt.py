@@ -114,6 +114,4 @@ def format_number(value: float, fmt: str) -> str | None:
     minimum = integer.count("0")
     if len(whole.replace(",", "")) < minimum:
         whole = whole.replace(",", "").zfill(minimum)
-    if negative and not any(c in "123456789" for c in text):
-        negative = False
     return f"{'-' if negative else ''}{prefix}{whole}{dot}{frac}{suffix}"

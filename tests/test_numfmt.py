@@ -23,7 +23,7 @@ from papyrus.parsers.numfmt import format_number
         (0.5, "0", "1"),
         (1.005, "0.00", "1.01"),
         (2.675, "0.00", "2.68"),
-        (-0.001, "0.00", "0.00"),
+        (-0.001, "0.00", "-0.00"),
         (1234.5, "[$\u20ac-x]#,##0.00", "\u20ac1,234.50"),
         (2500, '#,##0 "kr"', "2,500 kr"),
         (1500, "#,##0;(#,##0)", "1,500"),
@@ -130,3 +130,58 @@ def test_xlsx_cell_of_a_400_digit_integer_converts(convert_bytes):
                 data = data.replace(b"<v>12345</v>", b"<v>" + b"1" + b"0" * 399 + b"</v>")
             zout.writestr(item, data)
     assert "1" + "0" * 399 in convert_bytes(patched.getvalue(), "h.xlsx", ConvertOptions()).markdown
+
+
+def _xlsx_with_patched_values(values: list[bytes], formats: list[str]) -> bytes:
+    """A two-column-wide sheet whose numeric cells are rewritten after saving,
+    for values openpyxl will not write (a crafted file can contain them)."""
+    import zipfile
+
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["label", "value"])
+    for index, fmt in enumerate(formats):
+        ws.append([f"row{index}", 1000 + index])
+        ws.cell(ws.max_row, 2).number_format = fmt
+    source = io.BytesIO()
+    wb.save(source)
+    patched = io.BytesIO()
+    with zipfile.ZipFile(source) as zin, zipfile.ZipFile(patched, "w") as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "xl/worksheets/sheet1.xml":
+                for index, value in enumerate(values):
+                    data = data.replace(f"<v>{1000 + index}</v>".encode(), b"<v>" + value + b"</v>")
+            zout.writestr(item, data)
+    return patched.getvalue()
+
+
+@pytest.mark.parametrize("fmt", ["General", "0.00", "0%", "0.00%", '"$"#,##0'])
+def test_xlsx_5000_digit_integer_cell_does_not_drop_the_sheet(convert_bytes, fmt):
+    huge = b"1" + b"0" * 4999
+    data = _xlsx_with_patched_values([huge, b"7"], [fmt, "General"])
+    result = convert_bytes(data, "huge.xlsx", ConvertOptions())
+    assert "row1" in result.markdown  # the rest of the sheet converts
+    assert "| 7 |" in result.markdown
+    assert "Could not read sheet" not in result.markdown
+    if fmt == "General":
+        assert "1" + "0" * 4999 in result.markdown  # the raw value, not a lost sheet
+
+
+def test_xlsx_negative_fraction_rounding_to_zero_shows_minus_zero():
+    # Excel displays -0.4 under "0" as "-0", and -0.001 under "0.00" as "-0.00".
+    assert format_number(-0.4, "0") == "-0"
+    assert format_number(-0.001, "0.00") == "-0.00"
+    assert format_number(0.4, "0") == "0"
+    assert format_number(-0.5, "0") == "-1"
+    assert format_number(-0.4, "#,##0;(#,##0)") == "(0)"
+
+
+def test_xlsx_nan_cell_renders_empty():
+    from types import SimpleNamespace
+
+    from papyrus.parsers.office import _cell
+
+    for fmt in ("General", "0.00", "0%", '"$"#,##0'):
+        assert _cell(SimpleNamespace(value=float("nan"), number_format=fmt)) == ""
+        assert _cell(SimpleNamespace(value=float("nan"), number_format=fmt), stored=True) == ""
