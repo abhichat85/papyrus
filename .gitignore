@@ -27,3 +27,6 @@ web/public/samples/
 
 # Plan-execution scratch (superpowers ledgers and briefs)
 .superpowers/
+
+# Planning docs stay local (founder decision D8)
+docs/superpowers/
