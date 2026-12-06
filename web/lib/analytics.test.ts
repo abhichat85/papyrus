@@ -1,10 +1,19 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
-import { EVENTS, EVENT_NAMES, analyticsEvent, analyticsUrl, durationBand, formatFromName, sizeBucket, trackServer } from "./analytics";
-
-const serverTrack = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("@vercel/analytics/server", () => ({ track: serverTrack }));
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  CAPTURE_PATH,
+  DEFAULT_POSTHOG_HOST,
+  EVENTS,
+  EVENT_NAMES,
+  analyticsUrl,
+  captureBody,
+  durationBand,
+  formatFromName,
+  posthogHost,
+  sizeBucket,
+  trackServer,
+} from "./analytics";
 import { PRIVACY_SECTIONS } from "./privacy";
 
 describe("EVENTS", () => {
@@ -79,23 +88,150 @@ describe("analyticsUrl", () => {
   });
 });
 
-describe("analyticsEvent", () => {
-  it("keeps the event type and reduces the address", () => {
-    expect(analyticsEvent({ type: "event", url: "https://papyrus.test/https:/x.com/file.pdf?a=1" })).toEqual({
-      type: "event",
-      url: "https://papyrus.test/[link]",
+/** A fresh copy of the module, as on a new page load, with a fake window and fetch. */
+async function pageLoad(href = "https://papyrus.test/convert/pdf?file=secret.pdf#top") {
+  vi.resetModules();
+  const fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => new Response("{}"));
+  vi.stubGlobal("fetch", fetch);
+  vi.stubGlobal("window", { location: { href } });
+  const analytics = await import("./analytics");
+  const sent = () =>
+    fetch.mock.calls.map(([url, init]) => ({ url, init: init!, body: JSON.parse(init!.body as string) }));
+  return { analytics, fetch, sent, go: (next: string) => vi.stubGlobal("window", { location: { href: next } }) };
+}
+
+describe("track() and trackPageview() in the browser", () => {
+  beforeEach(() => vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test"));
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("sends nothing at all without a key", async () => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "");
+    const { analytics, fetch } = await pageLoad();
+    analytics.trackPageview();
+    analytics.track("tool_used", { slug: "merge-pdf" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("sends a $pageview to the same-origin path with the reduced address and nothing else", async () => {
+    const { analytics, sent } = await pageLoad("https://papyrus.test/https:/arxiv.org/pdf/2401.00001?x=1#y");
+    analytics.trackPageview();
+    const [{ url, init, body }] = sent();
+    expect(url).toBe(CAPTURE_PATH);
+    expect(init).toMatchObject({ method: "POST", credentials: "omit", keepalive: true });
+    expect(body).toEqual({
+      api_key: "phc_test",
+      event: "$pageview",
+      distinct_id: body.distinct_id,
+      properties: {
+        $current_url: "https://papyrus.test/[link]",
+        $pathname: "/[link]",
+        $process_person_profile: false,
+        $geoip_disable: true,
+      },
     });
-    expect(analyticsEvent({ type: "pageview", url: "::" })).toBeNull();
+    expect(JSON.stringify(body)).not.toMatch(/arxiv|secret|referrer|\$ip|title/);
+  });
+
+  it("sends a custom event with exactly its declared properties plus the reduced path", async () => {
+    const { analytics, sent } = await pageLoad();
+    analytics.track("conversion_failed", { format: "pdf", size: "<100KB", code: "file_too_large", entry: "format" });
+    expect(sent()[0].body.properties).toEqual({
+      format: "pdf",
+      size: "<100KB",
+      code: "file_too_large",
+      entry: "format",
+      $current_url: "https://papyrus.test/convert/pdf",
+      $pathname: "/convert/pdf",
+      $process_person_profile: false,
+      $geoip_disable: true,
+    });
+  });
+
+  it("keeps one in-memory id within a page load, across client-side navigation, and a new one on the next load", async () => {
+    const first = await pageLoad("https://papyrus.test/");
+    first.analytics.trackPageview();
+    first.go("https://papyrus.test/s/H4sIAAAA");
+    first.analytics.trackPageview();
+    const [a, b] = first.sent().map((call) => call.body);
+    expect(a.distinct_id).toMatch(/^[0-9a-f]{32}$/);
+    expect(b.distinct_id).toBe(a.distinct_id);
+    expect(b.properties.$pathname).toBe("/s/[token]");
+
+    const second = await pageLoad("https://papyrus.test/");
+    second.analytics.trackPageview();
+    expect(second.sent()[0].body.distinct_id).not.toBe(a.distinct_id);
+  });
+
+  it("never throws when fetch rejects or throws", async () => {
+    const { analytics, fetch } = await pageLoad();
+    fetch.mockRejectedValueOnce(new Error("network down"));
+    expect(() => analytics.trackPageview()).not.toThrow();
+    fetch.mockImplementationOnce(() => {
+      throw new Error("blocked");
+    });
+    expect(() => analytics.track("share_created", { format: "pdf" })).not.toThrow();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  it("sends nothing for an address it cannot parse", async () => {
+    const { analytics, fetch } = await pageLoad("::");
+    analytics.trackPageview();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("writes no cookie and no storage", () => {
+    const source = readFileSync(new URL("./analytics.ts", import.meta.url), "utf8");
+    expect(source).not.toMatch(/document\.cookie|(?:localStorage|sessionStorage|indexedDB)\./);
   });
 });
 
-describe("the site's <Analytics />", () => {
-  it("is given analyticsEvent as beforeSend", () => {
+describe("captureBody", () => {
+  it("has no page properties for a server event", () => {
+    expect(captureBody("k", "api_key_created", "id", { plan: "free" })).toEqual({
+      api_key: "k",
+      event: "api_key_created",
+      distinct_id: "id",
+      properties: { plan: "free", $process_person_profile: false, $geoip_disable: true },
+    });
+  });
+});
+
+describe("posthogHost", () => {
+  it("defaults to PostHog Cloud US and accepts only an https origin", () => {
+    expect(DEFAULT_POSTHOG_HOST).toBe("https://us.i.posthog.com");
+    expect(posthogHost(undefined)).toBe(DEFAULT_POSTHOG_HOST);
+    expect(posthogHost("")).toBe(DEFAULT_POSTHOG_HOST);
+    expect(posthogHost("https://eu.i.posthog.com/")).toBe("https://eu.i.posthog.com");
+    expect(posthogHost("http://eu.i.posthog.com")).toBe(DEFAULT_POSTHOG_HOST);
+    expect(posthogHost("not a url")).toBe(DEFAULT_POSTHOG_HOST);
+  });
+});
+
+describe("the site's page views", () => {
+  it("come from <SiteAnalytics />, with no third-party script", () => {
     const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");
     const wrapper = readFileSync(new URL("../components/SiteAnalytics.tsx", import.meta.url), "utf8");
     expect(layout).toContain("<SiteAnalytics />");
-    expect(layout).not.toMatch(/<Analytics\b/);
-    expect(wrapper).toContain("<Analytics beforeSend={analyticsEvent} />");
+    expect(layout).not.toMatch(/<Analytics\b|<script\b/);
+    expect(wrapper).toContain("trackPageview()");
+    expect(wrapper).toContain("usePathname()");
+  });
+
+  it("no longer use @vercel/analytics or posthog-js", () => {
+    const pkg = readFileSync(new URL("../package.json", import.meta.url), "utf8");
+    expect(pkg).not.toContain("@vercel/analytics");
+    expect(pkg).not.toContain("posthog");
+  });
+});
+
+describe("the /ingest rewrite", () => {
+  it("proxies only the capture path, to PostHog's capture endpoint", async () => {
+    const config = (await import("../next.config")).default;
+    const rules = (await config.rewrites!()) as { afterFiles: { source: string; destination: string }[] };
+    expect(rules.afterFiles).toEqual([{ source: "/ingest/i/v0/e", destination: "https://us.i.posthog.com/i/v0/e/" }]);
   });
 });
 
@@ -172,14 +308,56 @@ describe("track() call sites", () => {
 });
 
 describe("trackServer", () => {
-  it("sends the event with @vercel/analytics/server", async () => {
-    serverTrack.mockClear();
-    await trackServer("api_key_created", { plan: "free" });
-    expect(serverTrack).toHaveBeenCalledWith("api_key_created", { plan: "free" });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
-  it("never throws, even when Vercel's track does", async () => {
-    serverTrack.mockRejectedValueOnce(new Error("network down"));
+  function stubFetch() {
+    const fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  }
+
+  it("sends nothing without a key", async () => {
+    vi.stubEnv("POSTHOG_KEY", "");
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "");
+    const fetch = stubFetch();
+    await trackServer("api_key_created", { plan: "free" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("posts the event straight to PostHog, anonymous, with a fresh id per event and no page", async () => {
+    vi.stubEnv("POSTHOG_KEY", "");
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_public");
+    const fetch = stubFetch();
+    await trackServer("api_key_created", { plan: "free" });
+    await trackServer("api_key_created", { plan: "free" });
+    const [[url, init], [, second]] = fetch.mock.calls as [string, RequestInit][];
+    expect(url).toBe("https://us.i.posthog.com/i/v0/e/");
+    const body = JSON.parse(init.body as string);
+    expect(body).toEqual({
+      api_key: "phc_public",
+      event: "api_key_created",
+      distinct_id: body.distinct_id,
+      properties: { plan: "free", $process_person_profile: false, $geoip_disable: true },
+    });
+    expect(JSON.parse(second.body as string).distinct_id).not.toBe(body.distinct_id);
+  });
+
+  it("prefers POSTHOG_KEY and POSTHOG_HOST on the server", async () => {
+    vi.stubEnv("POSTHOG_KEY", "phc_server");
+    vi.stubEnv("POSTHOG_HOST", "https://eu.i.posthog.com");
+    const fetch = stubFetch();
+    await trackServer("api_key_created", { plan: "free" });
+    const [[url, init]] = fetch.mock.calls as [string, RequestInit][];
+    expect(url).toBe("https://eu.i.posthog.com/i/v0/e/");
+    expect(JSON.parse(init.body as string).api_key).toBe("phc_server");
+  });
+
+  it("never throws, even when the request fails", async () => {
+    vi.stubEnv("POSTHOG_KEY", "phc_server");
+    stubFetch().mockRejectedValueOnce(new Error("network down"));
     await expect(trackServer("api_key_created", { plan: "free" })).resolves.toBeUndefined();
   });
 
