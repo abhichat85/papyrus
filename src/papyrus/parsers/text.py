@@ -10,8 +10,11 @@ from papyrus.ir import Block, Document, ListItem, code, heading, list_block, par
 from papyrus.parsers.base import BaseParser
 from papyrus.utils.text import clean, decode, looks_like_heading
 
-_BULLET = re.compile(r"^\s*[-*•·‣▪◦]\s+(.*)$")
-_ORDERED = re.compile(r"^\s*(\d+)[.)]\s+(.*)$")
+# `(\S.*|)` rather than `(.*)`: the item text cannot start with whitespace,
+# so `\s+` and the capture never compete for the same characters and a
+# failing match backtracks linearly.
+_BULLET = re.compile(r"^\s*[-*•·‣▪◦]\s+(\S.*|)$")
+_ORDERED = re.compile(r"^\s*(\d+)[.)]\s+(\S.*|)$")
 _SETEXT = re.compile(r"^\s*(=|-){3,}\s*$")
 
 
