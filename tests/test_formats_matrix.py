@@ -96,5 +96,5 @@ def test_not_supported_families_are_refused_not_dumped():
     for e in support_matrix():
         if e["status"] == "not_supported":
             for ext in e["extensions"]:
-                with pytest.raises(UnsupportedFormatError, match="not supported in Papyrus 1.0"):
+                with pytest.raises(UnsupportedFormatError, match=r"not supported in Papyrus 1\.0"):
                     Converter().convert_bytes(b"\x00\x01 media payload", f"file{ext}")

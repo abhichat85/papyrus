@@ -177,7 +177,9 @@ def convert(
     # `-o report.md` names the Markdown file itself; anything else is a directory.
     out_file = output is not None and output.suffix.lower() == ".md" and not output.is_dir()
     if out_file and len(targets) > 1:
-        _usage_error(f"{output} names one Markdown file, but there are {len(targets)} inputs: pass a directory.")
+        _usage_error(
+            f"{output} names one Markdown file, but there are {len(targets)} inputs: pass a directory."
+        )
 
     converter = Converter(options=options)
     results: list[tuple[Path, ConversionResult]] = []
@@ -299,7 +301,9 @@ def serve(
     try:
         import uvicorn
     except ImportError as exc:
-        console.print("Install the API extra: uv pip install 'papyrus-engine[api]'", style="red", markup=False)
+        console.print(
+            "Install the API extra: uv pip install 'papyrus-engine[api]'", style="red", markup=False
+        )
         raise typer.Exit(1) from exc
     # The API logs one line per request itself; uvicorn's access log would repeat it.
     uvicorn.run("papyrus.api.main:app", host=host, port=port, reload=reload, access_log=False)

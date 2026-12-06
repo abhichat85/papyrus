@@ -109,7 +109,8 @@ def test_readme_links_are_absolute_for_pypi():
     assert not relative, relative
     for url in targets:
         if url.startswith("https://github.com/abhichat85/papyrus/"):
-            path = re.sub(r"^https://github\.com/abhichat85/papyrus/(?:blob|tree)/main/", "", url).split("#")[0]
+            prefix = r"^https://github\.com/abhichat85/papyrus/(?:blob|tree)/main/"
+            path = re.sub(prefix, "", url).split("#")[0]
             assert (ROOT / path).exists(), url
 
 

@@ -71,7 +71,12 @@ AV_MAGIC = [
     ("memo.bin", b"\x00\x00\x00\x20ftypM4A \x00\x00\x00\x00" + bytes(64), "audio", "audio/mp4"),
     ("movie.bin", b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00" + bytes(64), "video", "video/mp4"),
     ("movie.bin", b"\x00\x00\x00\x14ftypqt  \x00\x00\x00\x00" + bytes(64), "video", "video/quicktime"),
-    ("movie.bin", b"\x1a\x45\xdf\xa3\x9f\x42\x86\x81\x01\x42\x82\x88matroska" + bytes(64), "video", "video/x-matroska"),
+    (
+        "movie.bin",
+        b"\x1a\x45\xdf\xa3\x9f\x42\x86\x81\x01\x42\x82\x88matroska" + bytes(64),
+        "video",
+        "video/x-matroska",
+    ),
     ("movie.bin", b"\x1a\x45\xdf\xa3\x9f\x42\x86\x81\x01\x42\x82\x84webm" + bytes(64), "video", "video/webm"),
     ("movie.bin", b"RIFF\x24\x00\x00\x00AVI LIST" + bytes(64), "video", "video/x-msvideo"),
 ]

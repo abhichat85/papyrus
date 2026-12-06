@@ -118,7 +118,9 @@ def test_wrong_method_has_its_own_code(client):
 @pytest.mark.parametrize("path", ["/v1/convert", "/v1/chunk"])
 @pytest.mark.parametrize("size", ["0", "-5"])
 def test_chunk_size_must_be_positive(client, path, size):
-    body = _shape(client.post(path, files=_txt(), data={"chunk_size": size, "chunk": "true"}), 400, "bad_request")
+    body = _shape(
+        client.post(path, files=_txt(), data={"chunk_size": size, "chunk": "true"}), 400, "bad_request"
+    )
     assert "chunk_size" in body["detail"]
 
 

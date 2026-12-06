@@ -442,7 +442,9 @@ def build_server(converter: Converter | None = None) -> Any:
         for family in listing(registered)["families"]:
             line = f"- {family['family']} [{family['status_label']}]: {', '.join(family['extensions'])}"
             lines.append(f"{line}. {family['notes']}" if family["notes"] else line)
-        lines.extend(f"- {label} [Supported, plugin]: {fmt}" for fmt, label in plugin_formats(registered).items())
+        lines.extend(
+            f"- {label} [Supported, plugin]: {fmt}" for fmt, label in plugin_formats(registered).items()
+        )
         lines.append("")
         lines.append(f"Maximum file size: {human_bytes(Limits().max_file_bytes)}")
         return "\n".join(lines)

@@ -96,7 +96,7 @@ def test_binary_with_no_parser_is_refused_not_dumped(convert_bytes):
     ],
 )
 def test_audio_and_video_are_refused_as_unsupported(convert_bytes, name, data):
-    with pytest.raises(UnsupportedFormatError, match="Audio and video are not supported in Papyrus 1.0"):
+    with pytest.raises(UnsupportedFormatError, match=r"Audio and video are not supported in Papyrus 1\.0"):
         convert_bytes(data, name)
 
 

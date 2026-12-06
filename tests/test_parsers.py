@@ -364,7 +364,11 @@ def test_plain_text_keeps_its_line_breaks(convert, fixtures):
 
 
 def test_a_log_keeps_one_line_per_line(convert_bytes):
-    log = "2026-01-01 10:00:00 INFO start\n2026-01-01 10:00:01 WARN slow  disk\n\n2026-01-01 10:00:02 INFO done\n"
+    log = (
+        "2026-01-01 10:00:00 INFO start\n"
+        "2026-01-01 10:00:01 WARN slow  disk\n\n"
+        "2026-01-01 10:00:02 INFO done\n"
+    )
     result = convert_bytes(log.encode(), "app.log")
     blocks = result.document.blocks
     assert [b.type for b in blocks] == ["code"]

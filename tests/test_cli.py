@@ -269,7 +269,13 @@ def test_serve_logs_each_request_once(monkeypatch):
     result = runner.invoke(app, ["serve", "--port", "9999"])
     assert result.exit_code == 0, result.output
     assert calls == [
-        {"app": "papyrus.api.main:app", "host": "127.0.0.1", "port": 9999, "reload": False, "access_log": False}
+        {
+            "app": "papyrus.api.main:app",
+            "host": "127.0.0.1",
+            "port": 9999,
+            "reload": False,
+            "access_log": False,
+        }
     ]
 
 

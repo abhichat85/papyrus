@@ -208,7 +208,12 @@ def _text(result) -> str:
 
 @pytest.mark.parametrize(
     ("tool", "extra"),
-    [("convert_document", {}), ("inspect_document", {}), ("convert_to_chunks", {}), ("convert_to_file", None)],
+    [
+        ("convert_document", {}),
+        ("inspect_document", {}),
+        ("convert_to_chunks", {}),
+        ("convert_to_file", None),
+    ],
 )
 def test_a_missing_file_is_a_tool_error_not_a_crash(session, tmp_path, tool, extra):
     arguments = {"output_dir": str(tmp_path)} if extra is None else extra
