@@ -34,6 +34,7 @@ import multiprocessing
 import os
 import platform
 import signal
+import subprocess
 import sys
 import time
 import traceback
@@ -278,6 +279,40 @@ def _worker(tool: str, conn, out: str) -> None:
             conn.send(("done", record, None))
 
 
+def descendants(pid: int) -> set[int]:
+    """Every live descendant of `pid`, whatever session or process group it is in.
+
+    A server the tool starts with `setsid` or `start_new_session=True` (Marker's
+    llama-server) is outside the worker's process group, so `killpg` misses it;
+    the parent links still reach it while the worker is alive.
+    """
+    try:
+        listing = subprocess.run(
+            ["ps", "-A", "-o", "pid=,ppid="], capture_output=True, text=True, timeout=10, check=False
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    children: dict[int, list[int]] = {}
+    for line in listing.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and all(part.isdigit() for part in parts):
+            children.setdefault(int(parts[1]), []).append(int(parts[0]))
+    found: set[int] = set()
+    pending = [pid]
+    while pending:
+        for child in children.get(pending.pop(), []):
+            if child not in found:
+                found.add(child)
+                pending.append(child)
+    return found
+
+
+def _kill_pids(pids: set[int]) -> None:
+    for pid in pids:
+        with contextlib.suppress(OSError):
+            os.kill(pid, signal.SIGKILL)
+
+
 class Worker:
     """A worker process and its end of the pipe."""
 
@@ -287,6 +322,12 @@ class Worker:
         self.process = context.Process(target=_worker, args=(tool, child, str(out)))
         self.process.start()
         child.close()
+        #: Descendants seen so far (any session), so they can still be killed after the worker dies.
+        self.family: set[int] = set()
+
+    def _note_family(self) -> None:
+        if self.process.is_alive():
+            self.family |= descendants(self.process.pid)
 
     def send(self, message) -> bool:
         try:
@@ -299,7 +340,9 @@ class Worker:
         """("ok", message), ("timeout", None) or ("died", exit code)."""
         if self.conn.poll(limit):
             try:
-                return "ok", self.conn.recv()
+                message = self.conn.recv()
+                self._note_family()
+                return "ok", message
             except (EOFError, OSError):
                 pass
         elif self.process.is_alive():
@@ -307,7 +350,12 @@ class Worker:
         self.process.join(10)
         return "died", self.process.exitcode
 
+    def _kill_family(self) -> None:
+        self._note_family()
+        _kill_pids(self.family)
+
     def kill(self) -> None:
+        self._kill_family()
         with contextlib.suppress(OSError):
             os.killpg(self.process.pid, signal.SIGKILL)
         with contextlib.suppress(Exception):
@@ -321,6 +369,7 @@ class Worker:
         if self.process.is_alive():
             self.kill()
         else:
+            _kill_pids(self.family)  # a server it started in its own session
             with contextlib.suppress(OSError):
                 os.killpg(self.process.pid, signal.SIGKILL)  # anything it left in its group
             self.conn.close()

@@ -1099,3 +1099,69 @@ def test_the_workflow_runs_papyrus_on_each_tools_machine_after_the_tool():
     # The reference lands inside the tool's artifact, where score.py looks for it.
     assert 'corpus "out/${{ matrix.tool }}/papyrus-reference"' in run["run"]
     assert steps[upload]["with"]["path"] == "out/${{ matrix.tool }}/"
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    # a zombie still answers signal 0; ps tells it apart
+    state = os.popen(f"ps -o stat= -p {pid}").read().strip()
+    return bool(state) and not state.startswith("Z")
+
+
+def _wait_gone(pid: int, seconds: float = 5) -> bool:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if not _alive(pid):
+            return True
+        time.sleep(0.05)
+    return not _alive(pid)
+
+
+def test_descendants_finds_a_child_in_another_session(convert_all):
+    import subprocess
+
+    child = subprocess.Popen(["sleep", "300"], start_new_session=True)
+    try:
+        assert child.pid in convert_all.descendants(os.getpid())
+    finally:
+        child.kill()
+        child.wait()
+
+
+@pytest.mark.parametrize("stuck", [True, False], ids=["killed-when-stuck", "stopped-cleanly"])
+def test_a_server_the_worker_started_in_its_own_session_does_not_outlive_it(
+    convert_all, monkeypatch, tmp_path, fast_limits, stuck
+):
+    pidfile = tmp_path / "server.pid"
+
+    def fake(path: Path) -> str:
+        import subprocess
+
+        if not pidfile.exists():
+            server = subprocess.Popen(["sleep", "300"], start_new_session=True)
+            pidfile.write_text(str(server.pid))
+        if stuck:
+            signal.signal(signal.SIGALRM, signal.SIG_IGN)  # stuck past the alarm, so the worker is killed
+            time.sleep(60)
+        return ""
+
+    monkeypatch.setattr(convert_all, "load", lambda t: fake)
+    (tmp_path / "out").mkdir()
+    worker, error, _ = convert_all.start("papyrus", tmp_path / "out")
+    assert worker is not None, error
+    try:
+        record, usable = convert_all.convert_in(worker, _corpus(tmp_path, {"a.pdf": 1}) / "a.pdf")
+        assert (record["status"] == "timeout") == stuck
+        if stuck:
+            assert not usable
+            worker.kill()  # what the run does before it restarts the worker
+        else:
+            worker.stop()
+        assert _wait_gone(int(pidfile.read_text())), "the setsid'd server outlived its worker"
+    finally:
+        if pidfile.exists():
+            with contextlib.suppress(OSError):
+                os.kill(int(pidfile.read_text()), signal.SIGKILL)
