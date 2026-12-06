@@ -40,7 +40,7 @@ function nameFromLink(url: URL): string {
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const url = linkFromPath((await params).link, await searchParams);
-  if (!url) return {};
+  if (!url) return { title: "Page not found — Papyrus", robots: { index: false } };
   const name = nameFromLink(url);
   // Never a conversion for metadata: a link preview stays cheap and generic.
   return {
