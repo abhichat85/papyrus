@@ -22,8 +22,9 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 _deadline: ContextVar[float | None] = ContextVar("papyrus_deadline", default=None)
-# Whether a loop stopped early inside the current conversion, and how many
-# budget() blocks are open (the flag belongs to the outermost one).
+# Whether a loop stopped early inside the current budget() block, and how
+# many blocks are open. Each block has its own flag; a nested block's stop
+# also marks the block around it.
 _stopped: ContextVar[bool] = ContextVar("papyrus_stopped", default=False)
 _open: ContextVar[int] = ContextVar("papyrus_budget_depth", default=0)
 
@@ -34,12 +35,15 @@ def budget(seconds: float) -> Iterator[None]:
 
     Nested calls keep the outer deadline, so a file converted from inside an
     archive spends the archive's budget rather than starting a fresh one.
-    The outermost block also starts and ends with `stopped()` False, so one
+    Every block starts with `stopped()` False, so a conversion reports only
+    its own early stop, never an earlier sibling's. A nested block that
+    stopped marks the block around it, so the outer conversion still
+    reports it; the outermost block ends with the flag False again, so one
     conversion's flag never leaks into the next.
     """
     outermost = _open.get() == 0
     open_token = _open.set(_open.get() + 1)
-    stopped_token = _stopped.set(False) if outermost else None
+    stopped_token = _stopped.set(False)
     deadline_token = (
         _deadline.set(time.monotonic() + seconds) if seconds > 0 and _deadline.get() is None else None
     )
@@ -48,8 +52,10 @@ def budget(seconds: float) -> Iterator[None]:
     finally:
         if deadline_token is not None:
             _deadline.reset(deadline_token)
-        if stopped_token is not None:
-            _stopped.reset(stopped_token)
+        inner_stopped = _stopped.get()
+        _stopped.reset(stopped_token)
+        if inner_stopped and not outermost:
+            _stopped.set(True)
         _open.reset(open_token)
 
 
