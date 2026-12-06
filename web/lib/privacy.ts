@@ -11,7 +11,7 @@ import { EVENTS, EVENT_NAMES, type EventName } from "./analytics";
 import type { IconName } from "../components/Ico";
 import { LINK_CACHE_HOURS } from "./server/convert-link";
 
-export const LAST_UPDATED = "5 December 2026";
+export const LAST_UPDATED = "6 December 2026";
 
 export type LegalSection = {
   id: string;
@@ -112,8 +112,10 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     icon: "status",
     title: `Page views, plus ${EVENT_NAMES.length} counted events.`,
     paragraphs: [
-      "The site uses Vercel Web Analytics for page views. Vercel documents it as cookieless, so the site shows no cookie banner. A page view records only the path of the site's own page, such as /convert/pdf, with any query string or fragment removed: the address of a public link you convert is reduced to the pattern /[link], and a share link to /s/[token]. The site also tells browsers to send other sites, and its own next page view, only its domain as the referrer.",
-      "On top of page views, the site sends the custom events below. Each records the same reduced page path and the properties listed, and nothing else: never a file name, never a web address you converted or its domain, never any of a file's content.",
+      "The site counts page views with PostHog, on PostHog Cloud in the US. It sets no cookie and stores nothing in your browser, so it shows no cookie banner. Each page load gets a random id that lives only in the page's memory and is gone when you leave or reload, so two visits cannot be linked; every event is sent as anonymous, so PostHog builds no profile of you. The events go to the site's own domain, which passes them on to PostHog; no PostHog script is loaded, and nothing is recorded automatically: no clicks, no recordings, no surveys.",
+      "A page view records only the path of the site's own page, such as /convert/pdf, with any query string or fragment removed: the address of a public link you convert is reduced to the pattern /[link], and a share link to /s/[token]. It carries no page title and no referrer. The site also tells browsers to send other sites, and its own next page view, only its domain as the referrer.",
+      "Like any server, PostHog sees the network address a request comes from. Each event asks PostHog not to look up a location from it, and the site's PostHog project is set to discard the address instead of storing it with the events.",
+      "On top of page views, the site sends the custom events below. Each event sent from a page records the same reduced page path and the properties listed, and nothing else: never a file name, never a web address you converted or its domain, never any of a file's content. api_key_created is sent by the server, with no page and a new random id each time.",
       "The events are about what was converted, how large it was and how it went, not who converted it. Durations and sizes are bands, never exact values.",
     ],
     items: EVENT_NAMES.map((name) => ({
