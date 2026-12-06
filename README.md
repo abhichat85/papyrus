@@ -349,8 +349,9 @@ See [`AGENTS.md`](AGENTS.md) for the rules and
 37 real public documents, scored against ground truth taken from the source
 files themselves, never from any tool's output. Run 2026-12-06 on GitHub
 Actions (`ubuntu-latest`, CPU only), every tool in its own job on a machine
-GitHub assigned; the CPUs differed, so speed comparisons are across different
-CPUs (Papyrus on an EPYC 7763, the others on the same or a newer CPU).
+GitHub assigned. The CPUs differed, so each tool's job also converted the corpus
+with Papyrus on the same machine: the "same machine" row compares speed on one
+CPU, and the absolute times come from each job's own machine.
 
 | | Papyrus 0.1.0 | MarkItDown 0.1.9 | Docling 2.156.0 | Marker 2.2.1 fast | Marker 2.2.1 balanced | MinerU 4.3.0 basic |
 |---|---:|---:|---:|---:|---:|---:|
@@ -358,9 +359,10 @@ CPUs (Papyrus on an EPYC 7763, the others on the same or a newer CPU).
 | text recall | **95%** | 91% | 94% | 92% | 96% | 94% |
 | heading recall | 94% | 62% | 91% | 80% | 70% | **99%** |
 | table cell recall | 87% | **94%** | 95% | 66% | 69% | — |
-| median seconds per document | **0.03** | 0.10 | 0.11 | 6.19 | 3.42 | 46.37 |
-| seconds for all 7 PDFs | 80.2 | **22.3** | 464 | 446 | — (0 of 7 converted) | 553 |
-| seconds per PDF page | 0.42 | **0.12** | 2.46 | 2.36 | — | 2.93 |
+| median seconds per document | **0.02** | 0.14 | 0.09 | 2.59 | 3.18 | 21.23 |
+| median time vs Papyrus, same machine (Papyrus = 1×) | 1× | 4.4× | 4.7× | 85× | 177× | 8.4× |
+| seconds for all 7 PDFs | 56.9 | **30.8** | 451 | 156 | — (0 of 7 converted) | 256 |
+| seconds per PDF page | 0.30 | **0.16** | 2.39 | 0.83 | — | 1.35 |
 | failures / timeouts | 0 / 0 | 1 / 0 | 3 / 0 | 7 / 0 | 2 / 18 | 0 / 0 |
 
 Papyrus has the fastest median time per document of every tool in the
@@ -368,7 +370,7 @@ benchmark, and the best text recall of the tools that converted every
 document (Marker balanced scores 96% on the 15 of 35 documents it finished within the
 time limit). MarkItDown is faster on PDFs
 (seconds for all 7 PDFs) but drops PDF structure: it finds 0% of PDF
-headings. Docling has the best table-cell recall and is about 6× slower than
+headings. Docling has the best table-cell recall and is about 8× slower than
 Papyrus on PDFs. Marker and MinerU are PDF-first and do best on the scanned
 PDF, where OCR is on by default; Papyrus's OCR is opt-in, so out of the box
 it reads nothing from a scan. Papyrus's gaps are Excel, HTML tables and scans

@@ -32,8 +32,8 @@ export function buildClaims(docsUrl: string | undefined): Claim[] {
       id: "speed",
       text: "Fastest median time per document of all tools tested",
       href: "/benchmark#results",
-      figure: "0.03 s",
-      detail: "Papyrus has the fastest median time per document of every tool in the benchmark: 0.03 s on a CPU runner, against MarkItDown 0.10 s, Docling 0.11 s, Marker 6.19 s and MinerU 46.37 s. Each tool ran in its own job on a GitHub-assigned machine: Papyrus on an AMD EPYC 7763, every other tool on the same or a newer CPU, so its lead is if anything understated.",
+      figure: "0.02 s",
+      detail: "Papyrus has the fastest median time per document of every tool in the benchmark: 0.02 s on a CPU runner, against MarkItDown 0.14 s, Docling 0.09 s, Marker 2.59 s and MinerU 21.23 s. GitHub gave each tool's job its own machine, so each job also ran Papyrus on that same machine: there, every other tool was slower than Papyrus per document.",
     },
     {
       id: "pdf-text",
@@ -47,7 +47,7 @@ export function buildClaims(docsUrl: string | undefined): Claim[] {
       text: "Finds every heading in the benchmark's PDFs",
       href: "/benchmark#results",
       figure: "100%",
-      detail: "of their headings found. MarkItDown found none; Docling found them all, about 6 times slower.",
+      detail: "of their headings found. MarkItDown found none; Docling found them all, about 8 times slower.",
     },
     // Structure.
     { id: "formats", text: "What each format keeps, and where it stops", href: "/formats" },

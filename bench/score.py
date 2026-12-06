@@ -10,6 +10,14 @@ page, every failure and timeout, versions, runner, method), the results as
 JSON, and optionally the per-document table as a separate file. A tool in
 --expect without a results.json still gets a column, marked "no results".
 
+GitHub gives every job its own machine, so the tools' absolute times come
+from different CPUs. Each tool's job therefore also runs Papyrus after the
+tool, on the same machine, into <tool folder>/papyrus-reference/papyrus/
+(a results.json and Markdown like any run). Where that reference exists,
+the report adds the tool's speed against Papyrus on the same machine: the
+ratio of the two median times over the documents both converted. A run
+without references (an older one) is scored exactly as before.
+
 Ground truth never comes from any tool under test:
 - Word: heading styles, table cells and body text, via python-docx.
 - PowerPoint: slide titles, table cells and every text frame, via python-pptx.
@@ -357,6 +365,10 @@ def pdf_pages(path: Path) -> int | None:
         return None
 
 
+SAME_MACHINE_ROW = "median time vs Papyrus, same machine (Papyrus = 1×)"
+#: Where a tool's job leaves the Papyrus run it made on the same machine, inside the tool's folder.
+REFERENCE = Path("papyrus-reference") / "papyrus"
+
 REQUIREMENTS = Path(__file__).with_name("requirements")
 DISTRIBUTIONS = {"marker-fast": "marker-pdf", "marker-balanced": "marker-pdf"}
 
@@ -418,6 +430,9 @@ def build(
                 "load_error_harness": bool(run.get("load_error_harness")),
             }
         info[tool]["label"] = _label(tool, info[tool])
+        reference = read_reference(folders[tool]) if tool in folders and tool != "papyrus" else None
+        if reference is not None:
+            info[tool]["reference"] = reference
 
     present = sorted(p for p in corpus.iterdir() if p.is_file())
     documents = []
@@ -442,6 +457,12 @@ def build(
         for tool in tools:
             row["tools"][tool] = _entry(tool, runs.get(tool), folders.get(tool), path, truth, fuzz)
         documents.append(row)
+
+    for tool in tools:
+        if "reference" in info[tool]:
+            info[tool]["reference"]["against_papyrus"] = against_papyrus(
+                tool, documents, info[tool]["reference"]
+            )
 
     data = {
         "generated": datetime.date.today().isoformat(),
@@ -492,6 +513,70 @@ def _entry(tool: str, run: dict | None, folder: Path | None, path: Path, truth: 
     return entry
 
 
+def read_reference(folder: Path) -> dict | None:
+    """The Papyrus run a tool's job made on the same machine, after the tool; None without one.
+
+    Only what the comparison needs is kept: each converted document's seconds, and the machine.
+    A missing or unreadable results.json is no reference (the step failed, or the run predates it).
+    """
+    path = folder / REFERENCE / "results.json"
+    try:
+        run = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(run, dict) or run.get("tool") != "papyrus" or not isinstance(run.get("files"), list):
+        return None
+    seconds = {
+        r["name"]: r["seconds"]
+        for r in run["files"]
+        if isinstance(r, dict) and r.get("ok") and isinstance(r.get("seconds"), (int, float)) and "name" in r
+    }
+    return {
+        "version": run.get("version"),
+        "commit": run.get("commit"),
+        "runner": run.get("runner"),
+        "complete": run.get("complete", True),
+        "load_error": run.get("load_error"),
+        "seconds": seconds,
+    }
+
+
+def against_papyrus(tool: str, documents: list[dict], reference: dict) -> dict:
+    """The tool's speed against its same-machine Papyrus reference, on matched documents only.
+
+    Matched: the real (not fuzzer) documents both the tool and the reference converted. The
+    headline is the ratio of median times (the tool's median over Papyrus's median), the
+    same-machine counterpart of the "median seconds per document" row; the median of the
+    per-document ratios is kept beside it.
+    """
+    pairs = []
+    for d in documents:
+        entry = d["tools"].get(tool) or {}
+        ref = reference["seconds"].get(d["name"])
+        if d["fuzz"] or not entry.get("ok") or entry.get("seconds") is None or ref is None:
+            continue
+        pairs.append((entry["seconds"], ref))
+    result = {
+        "documents": len(pairs),
+        "tool_median_s": None,
+        "papyrus_median_s": None,
+        "ratio_of_medians": None,
+        "median_of_ratios": None,
+    }
+    if not pairs:
+        return result
+    tool_median = statistics.median(t for t, _ in pairs)
+    ref_median = statistics.median(r for _, r in pairs)
+    ratios = [t / r for t, r in pairs if r > 0]
+    result.update(
+        tool_median_s=tool_median,
+        papyrus_median_s=ref_median,
+        ratio_of_medians=tool_median / ref_median if ref_median > 0 else None,
+        median_of_ratios=statistics.median(ratios) if ratios else None,
+    )
+    return result
+
+
 # ── the report ───────────────────────────────────────────────────────
 
 
@@ -530,6 +615,12 @@ def render(data: dict, details_link: str | None = None, json_link: str | None = 
     real = [d for d in docs if not d["fuzz"]]
     pdfs = [d for d in real if d["family"] == "pdf"]
     scanned = [d for d in real if d["family"] == "scanned"]
+    refs = _has_references(info)
+    timed = [
+        t
+        for t in tools
+        if t != "papyrus" and any(d["tools"][t]["ok"] and d["tools"][t]["seconds"] is not None for d in real)
+    ]
     lines: list[str] = []
 
     def table_row(label: str, cells: list[str]) -> None:
@@ -558,6 +649,12 @@ def render(data: dict, details_link: str | None = None, json_link: str | None = 
             " on the same runner type."
             if len(_cpu_models(info)) <= 1
             else "; GitHub assigned each job its own machine, and the CPUs differed (below)."
+        )
+        + (
+            " Each tool's job also ran Papyrus after the tool, on the same machine, so speed against "
+            "Papyrus is also measured without a difference in CPU (below)."
+            if refs
+            else ""
         ),
         "",
         _runner_line(info),
@@ -612,6 +709,8 @@ def render(data: dict, details_link: str | None = None, json_link: str | None = 
             ["—" if m is None else f"{m:.2f}" for m in medians], contenders(medians, real), higher=False
         ),
     )
+    if refs:
+        table_row(SAME_MACHINE_ROW, [_vs_papyrus_cell(t, info) for t in tools])
 
     totals, cells = [], []
     for t in tools:
@@ -706,10 +805,12 @@ def render(data: dict, details_link: str | None = None, json_link: str | None = 
                 ("text_recall", "heading_recall", "cell_recall"),
             )
 
+    if refs:
+        lines += ["", *_same_machine(tools, info)]
     lines += ["", *_speed(tools, info, pdfs + scanned)]
     lines += ["", *_failures(tools, info, real, data.get("missing", []))]
     lines += ["", *_versions(tools, info)]
-    lines += ["", *_method(data, scanned)]
+    lines += ["", *_method(data, scanned, timed)]
     if details_link:
         lines += [
             "",
@@ -769,8 +870,145 @@ def _cpu_models(info: dict) -> dict[str, list[str]]:
     return seen
 
 
-def _fairness_sentence(info: dict) -> str:
+def _has_references(info: dict) -> bool:
+    return any("reference" in i for i in info.values())
+
+
+def _join(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _times(ratio: float) -> str:
+    """A multiple of Papyrus's time: 60×, 8.0×, 0.83×."""
+    if ratio >= 9.95:
+        return f"{ratio:.0f}×"
+    if ratio >= 0.995:
+        return f"{ratio:.1f}×"
+    return f"{ratio:.2g}×"
+
+
+def _speed_phrase(ratio: float) -> str:
+    if ratio > 1 and _times(ratio) != "1.0×":
+        return f"{_times(ratio)} slower"
+    if ratio < 1 and _times(1 / ratio) != "1.0×":
+        return f"{_times(1 / ratio)} faster"
+    return "about the same speed"
+
+
+def _vs_papyrus(tool: str, info: dict) -> dict:
+    """A tool's same-machine comparison: the ratio, whether it is same-machine, and why not."""
+    i = info[tool]
+    reference = i.get("reference")
+    out = {"ratio": None, "same": False, "reason": None, "note": None, "cmp": None}
+    if reference is None:
+        return {**out, "reason": "no Papyrus reference in its results", "note": "no reference"}
+    cmp = reference.get("against_papyrus") or {}
+    out["cmp"] = cmp
+    if cmp.get("ratio_of_medians") is None:
+        if reference.get("load_error"):
+            reason = "its Papyrus reference failed to load"
+        elif not cmp.get("documents"):
+            reason = "no document converted by both"
+        else:
+            reason = "Papyrus's median time on its machine rounds to 0 s"
+        return {**out, "reason": reason}
+    out["ratio"] = cmp["ratio_of_medians"]
+    tool_cpu = (i.get("runner") or {}).get("cpu")
+    ref_cpu = (reference.get("runner") or {}).get("cpu")
+    if not tool_cpu or not ref_cpu:
+        return {**out, "reason": "the CPU was not recorded for both runs", "note": "CPU not recorded"}
+    if tool_cpu != ref_cpu:
+        reason = f"its Papyrus reference recorded a different CPU: {ref_cpu}, against {tool_cpu} for the tool"
+        return {**out, "reason": reason, "note": "different CPUs"}
+    return {**out, "same": True}
+
+
+def _vs_papyrus_cell(tool: str, info: dict) -> str:
+    """The summary row's cell: the tool's median time as a multiple of Papyrus's on its machine."""
+    if tool == "papyrus":
+        return "1×"
+    if info[tool]["status"] == "no results":
+        return "—"
+    v = _vs_papyrus(tool, info)
+    if v["ratio"] is None:
+        return f"— ({v['note']})" if v["note"] else "—"
+    return _times(v["ratio"]) + (f" ({v['note']})" if v["note"] else "")
+
+
+def _same_machine(tools: list[str], info: dict) -> list[str]:
+    lines = [
+        "## Speed against Papyrus on the same machine",
+        "",
+        "GitHub gives every job its own machine, so the absolute times in the other tables come from "
+        "whichever CPU each job got. To compare speed without that difference, each tool's job also "
+        "installed Papyrus in a separate virtual environment and converted the same corpus with it on "
+        "the same machine, after the tool had finished (so Papyrus never warmed a cache for the tool). "
+        "The headline figure is the **ratio of median times**: the tool's median seconds per document "
+        "divided by Papyrus's, both taken over only the documents that both converted on that machine. "
+        "Above 1× the tool is slower than Papyrus; below 1×, faster. The median of the per-document "
+        "ratios (the tool's time on a document divided by Papyrus's time on the same document) is shown "
+        "beside it. A ratio is called same-machine only when both runs recorded the same CPU.",
+        "",
+        "| tool | against Papyrus, same machine | documents both converted | median seconds, tool / "
+        "Papyrus | median of per-document ratios | CPU |",
+        "|---|---|---:|---:|---:|---|",
+    ]
+    papyrus_version = (info.get("papyrus") or {}).get("version")
+    for t in tools:
+        if t == "papyrus" or info[t]["status"] == "no results":
+            continue
+        i = info[t]
+        v = _vs_papyrus(t, info)
+        reference = i.get("reference")
+        tool_cpu = (i.get("runner") or {}).get("cpu")
+        if reference is None:
+            lines.append(
+                f"| {i['label']} | no same-machine reference | — | — | — | "
+                f"{_cell_text(tool_cpu or 'not recorded')} |"
+            )
+            continue
+        cmp = v["cmp"] or {}
+        ref_cpu = (reference.get("runner") or {}).get("cpu")
+        if v["same"]:
+            machine = f"{tool_cpu} (both runs)"
+        elif tool_cpu and ref_cpu and tool_cpu != ref_cpu:
+            machine = (
+                f"tool: {tool_cpu}; reference: {ref_cpu} (recorded a different CPU, so not same-machine)"
+            )
+        elif tool_cpu and ref_cpu:
+            machine = tool_cpu
+        else:
+            machine = "not recorded for both runs" + (
+                ", so not same-machine" if v["ratio"] is not None else ""
+            )
+        notes = []
+        if not reference.get("complete", True):
+            notes.append("the reference run did not finish")
+        if reference.get("version") and papyrus_version and reference["version"] != papyrus_version:
+            notes.append(f"reference Papyrus {reference['version']}")
+        machine += "".join(f"; {n}" for n in notes)
+        if v["ratio"] is None:
+            medians = "—"
+            if cmp.get("tool_median_s") is not None:
+                medians = f"{cmp['tool_median_s']:.2f} / {cmp['papyrus_median_s']:.2f}"
+            lines.append(
+                f"| {i['label']} | {v['reason']} | {cmp.get('documents', 0)} | {medians} | — | "
+                f"{_cell_text(machine)} |"
+            )
+            continue
+        per_doc = cmp.get("median_of_ratios")
+        lines.append(
+            f"| {i['label']} | {_speed_phrase(v['ratio'])} | {cmp['documents']} | "
+            f"{cmp['tool_median_s']:.2f} / {cmp['papyrus_median_s']:.2f} | "
+            f"{'—' if per_doc is None else _times(per_doc)} | {_cell_text(machine)} |"
+        )
+    return lines
+
+
+def _fairness_sentence(info: dict, timed: list[str] | None = None) -> str:
     cpus = _cpu_models(info)
+    if timed is not None and _has_references(info):
+        return _fairness_with_references(info, timed, cpus)
     if len(cpus) <= 1:
         return "every tool ran on the same runner type, so the ratios are fair."
     parts = "; ".join(f"{', '.join(labels)} on {cpu}" for cpu, labels in cpus.items())
@@ -780,6 +1018,52 @@ def _fairness_sentence(info: dict) -> str:
         "tools includes the difference between their CPUs; recall and the other scores do not depend "
         "on the CPU."
     )
+
+
+def _fairness_with_references(info: dict, timed: list[str], cpus: dict[str, list[str]]) -> str:
+    """The caveat when at least one tool's job ran a same-machine Papyrus reference."""
+    same = [t for t in timed if _vs_papyrus(t, info)["same"]]
+    lacking = [t for t in timed if t not in same]
+    sentences = []
+    if same:
+        who = "" if not lacking else f" for {_join([info[t]['label'] for t in same])}"
+        sentences.append(
+            f"the speed ratios against Papyrus are same-machine{who}: each tool's job also converted the "
+            'corpus with Papyrus on the same machine, after the tool ("Speed against Papyrus on the same '
+            'machine"), so those ratios include no difference in CPU.'
+        )
+    if len(cpus) <= 1:
+        sentences.append("Every job ran on the same runner type and CPU model.")
+    else:
+        parts = "; ".join(f"{', '.join(labels)} on {cpu}" for cpu, labels in cpus.items())
+        sentences.append(
+            "The absolute times in the other rows come from each job's own machine, and those CPUs "
+            f"differed ({parts}), so comparing absolute times across columns includes the difference "
+            "between CPUs."
+        )
+    if lacking:
+        reasons = _join([f"{info[t]['label']} ({_vs_papyrus(t, info)['reason']})" for t in lacking])
+        group = ["papyrus", *lacking] if info.get("papyrus", {}).get("runner") else lacking
+        models: dict[str, list[str]] = {}
+        for t in group:
+            if info[t].get("runner"):
+                models.setdefault(info[t]["runner"].get("cpu") or "unknown CPU", []).append(info[t]["label"])
+        whose = "its" if len(lacking) == 1 else "their"
+        if len(models) <= 1:
+            where = f" on separate machines with the same CPU model ({next(iter(models))})" if models else ""
+            sentences.append(
+                f"No same-machine ratio for {reasons}: {whose} speed against Papyrus is compared across "
+                f"jobs{where}."
+            )
+        else:
+            parts = "; ".join(f"{', '.join(labels)} on {cpu}" for cpu, labels in models.items())
+            sentences.append(
+                f"No same-machine ratio for {reasons}: {whose} speed against Papyrus is compared across "
+                f"jobs ({parts}), so a ratio includes the difference between their CPUs."
+            )
+    sentences.append("Recall and the other scores do not depend on the CPU.")
+    text = " ".join(sentences)
+    return text[0].lower() + text[1:]
 
 
 def _runner_line(info: dict) -> str:
@@ -803,6 +1087,12 @@ def _runner_line(info: dict) -> str:
         "Runners: GitHub assigns a machine to each job, and they differed this run — "
         + "; ".join(parts)
         + ". Compare times with that in mind."
+        + (
+            " Each tool's job also ran Papyrus on the same machine after the tool; the speed ratios "
+            "against Papyrus below come from that run."
+            if _has_references(info)
+            else ""
+        )
     )
 
 
@@ -921,7 +1211,7 @@ def _versions(tools: list[str], info: dict) -> list[str]:
     return lines
 
 
-def _method(data: dict, scanned: list[dict]) -> list[str]:
+def _method(data: dict, scanned: list[dict], timed: list[str] | None = None) -> list[str]:
     limit = next((i.get("time_limit_s") for i in data["tools"].values() if i.get("time_limit_s")), 300)
     lines = [
         "## Method",
@@ -964,7 +1254,7 @@ def _method(data: dict, scanned: list[dict]) -> list[str]:
         "",
         "The corpus is small, chosen for variety, not size. A GitHub runner is slower than a laptop, so "
         "absolute seconds are higher than a desktop's; "
-        + _fairness_sentence(data["tools"])
+        + _fairness_sentence(data["tools"], timed)
         + " Every tool ran on CPU; Docling, Marker and MinerU would all be much faster on "
         "a GPU, and Marker balanced is meant for one. Recall measures what survives, not reading order "
         "or Markdown quality beyond headings and tables. The observations in "
