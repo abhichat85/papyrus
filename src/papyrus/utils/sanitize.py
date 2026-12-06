@@ -237,6 +237,13 @@ def _target_end(text: str, pos: int) -> int:
     return n
 
 
+def _bracket(text: str, i: int) -> str:
+    """The text to emit for the ``]`` at ``i``: ``](#`` / ``]:#`` before a script URL."""
+    if text.startswith(("](", "]:"), i) and _target_is_unsafe(text, i + 2):
+        return text[i : i + 2] + "#"
+    return "]"
+
+
 def _link_block(text: str, i: int, blocked: int) -> int:
     """At a ``]``: extend ``blocked`` (code spans refused before it) over a link target."""
     if text.startswith("](", i) and i >= blocked:
@@ -262,8 +269,8 @@ def escape_text(text: str) -> str:
     backslashes is left alone. Script-URL link targets are pointed at ``#``.
     """
     text = str(text)
-    if "<" not in text:
-        return _neutralise_link_targets(text)
+    if "<" not in text and "]" not in text:
+        return text
     spans = _CodeSpans(text)
     out: list[str] = []
     pos = 0
@@ -286,8 +293,9 @@ def escape_text(text: str) -> str:
                 pos = i + 1
         elif char == "]":
             blocked = _link_block(text, i, blocked)
-            out.append("]")
-            pos = i + 1
+            piece = _bracket(text, i)
+            out.append(piece)
+            pos = i + len(piece) - (piece[-1] == "#")
         elif char == "`":
             length = _backtick_run(text, i)
             end = None if i < blocked else spans.closer(i, length)
@@ -303,7 +311,7 @@ def escape_text(text: str) -> str:
             else:
                 out.append("<")
             pos = i + 1
-    return _neutralise_link_targets("".join(out))
+    return "".join(out)
 
 
 # ── Markdown passthrough ─────────────────────────────────────────────
@@ -421,7 +429,9 @@ class _Region:
         pieces.append(self.text[last:attrs_end])
         pieces.append(tail)
         tag = "".join(pieces)
-        self.out.append(tag[0] + tag[1:].replace("<", "&lt;"))
+        # A renderer that does not take this as a tag reads its inside as
+        # Markdown, so a link target in an attribute value is checked too.
+        self.out.append(_neutralise_link_targets(tag[0] + tag[1:].replace("<", "&lt;")))
 
     # -- browser rules (HTML blocks) ----------------------------------------
 
@@ -503,8 +513,9 @@ class _Region:
                 continue
             if char == "]":
                 blocked = _link_block(text, i, blocked)
-                self.out.append("]")
-                pos = i + 1
+                piece = _bracket(text, i)
+                self.out.append(piece)
+                pos = i + len(piece) - (piece[-1] == "#")
                 continue
             if char == "`":
                 length = _backtick_run(text, i)
@@ -521,7 +532,7 @@ class _Region:
                 # A comment, declaration or processing instruction is raw
                 # HTML that a browser re-reads by its own rules (`--!>` ends
                 # a comment): the rest of the paragraph follows browser rules.
-                return "".join(self.out) + _Region(text[i:]).html()
+                return "".join(self.out) + _neutralise_link_targets(_Region(text[i:]).html())
             autolink = _AUTOLINK.match(text, i)
             if autolink:
                 if _unsafe_normalised(autolink.group(1).lower() + ":"):
@@ -668,7 +679,7 @@ def _sanitize_once(text: str) -> str:
         end = i + 1
         while end < n and lines[end].strip() and not _fence(lines[end]) and not _html_start(lines[end]):
             end += 1
-        out.append(_neutralise_link_targets(_Region("\n".join(lines[i:end])).prose()))
+        out.append(_Region("\n".join(lines[i:end])).prose())
         i = end
     return "\n".join(out)
 

@@ -103,6 +103,7 @@ def test_safe_urls(url):
         ("two \\\\<b> backslashes", "two \\\\\\<b> backslashes"),
         ("code `<b>` stays", "code `<b>` stays"),
         ("[a](javascript:alert(1))", "[a](#javascript:alert(1))"),
+        ("`[a](javascript:alert(1))`", "`[a](javascript:alert(1))`"),
         ("[a](https://x) then `<b>`", "[a](https://x) then `<b>`"),
         ('[a](u "`") <b> `', '[a](u "`") \\<b> `'),
         ("| `x | <b> ` |", "| `x | \\<b> ` |"),
@@ -234,6 +235,7 @@ def test_sanitize_removes_active_html(source, expected):
         "<!-- papyrus:page 2 -->",
         "| a | b |\n|---|---|\n| 1<br>2 | `x` |",
         "Escaped \\<script> stays escaped",
+        "Inline code `[x](javascript:alert(1))` is literal.",
     ],
 )
 def test_sanitize_keeps_ordinary_markdown(source):
@@ -264,6 +266,11 @@ def test_sanitize_keeps_ordinary_markdown(source):
         '<a href="jav&#x61;script:alert(1)">x</a>',
         "[x](JaVaScRiPt:alert(1))",
         "<svg><a><animate attributeName=href values=javascript:alert(1) /></a></svg>",
+        # After a comment the paragraph follows browser rules; links still checked.
+        "<!-- x --> [y](javascript:alert(1))",
+        "x <!-- y --> `[z](javascript:alert(1))`",
+        # A link target inside an attribute a renderer may not take as a tag.
+        '<a title="[x](javascript:alert(1))">t</a>',
     ],
 )
 def test_sanitize_defeats_known_bypasses(attack):
