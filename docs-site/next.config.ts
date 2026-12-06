@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 import { createMDX } from "fumadocs-mdx/next";
+import { CAPTURE_PATH, posthogHost } from "./lib/analytics";
 
 // The content is ../docs, outside this app, so Turbopack's root (and file
 // tracing) is the repo root. On Vercel, keep "Include files outside the
@@ -8,6 +9,13 @@ import { createMDX } from "fumadocs-mdx/next";
 const repoRoot = path.join(__dirname, "..");
 
 const config: NextConfig = {
+  // The PostHog project token is public by design (every browser sends it).
+  // Vercel suggests renaming a NEXT_PUBLIC_ variable; if it was saved as
+  // POSTHOG_PROJECT_TOKEN, expose that one value to the browser here.
+  env: {
+    NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN:
+      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN || process.env.POSTHOG_PROJECT_TOKEN || "",
+  },
   reactStrictMode: true,
   devIndicators: false,
   turbopack: {
@@ -22,8 +30,13 @@ const config: NextConfig = {
     },
   },
   outputFileTracingRoot: repoRoot,
+  // Analytics goes to PostHog through this site's own domain: the capture
+  // endpoint only (lib/analytics.ts).
   async rewrites() {
-    return [{ source: "/:path*.md", destination: "/llms.mdx/:path*.md" }];
+    return [
+      { source: "/:path*.md", destination: "/llms.mdx/:path*.md" },
+      { source: CAPTURE_PATH, destination: `${posthogHost(process.env.NEXT_PUBLIC_POSTHOG_HOST)}/i/v0/e/` },
+    ];
   },
 };
 

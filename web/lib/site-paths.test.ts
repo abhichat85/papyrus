@@ -10,7 +10,7 @@ describe("SITE_PATHS", () => {
       expect(owns(path)).toBe(true);
     },
   );
-  it.each(["core", "cloud", "dev", "pricing", "tools", "tools/merge-pdf", "api/convert", "s/abc", "signin", "dashboard", "api/auth/callback/github"])(
+  it.each(["core", "cloud", "dev", "pricing", "tools", "tools/merge-pdf", "api/convert", "ingest/i/v0/e", "s/abc", "signin", "dashboard", "api/auth/callback/github"])(
     "still leaves /%s alone",
     (path) => {
       expect(owns(path)).toBe(true);
