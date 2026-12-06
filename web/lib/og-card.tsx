@@ -1,9 +1,9 @@
 import { ImageResponse } from "next/og";
 
 /**
- * The format pages' link previews, in the root preview's lettering
- * (app/opengraph-image.tsx): a two-line claim, the extensions it covers,
- * and three plain facts.
+ * The format and tool pages' link previews, in the root preview's lettering
+ * (app/opengraph-image.tsx): a two-line claim, the extensions (or tools) it
+ * covers, and three plain facts.
  */
 export const OG_SIZE = { width: 1200, height: 630 };
 
@@ -14,7 +14,9 @@ const CINNABAR = "#be3a24";
 const LAPIS = "#1f3fa8";
 const RULE = "rgba(23,26,29,0.14)";
 
-export function ogCard({ first, second, chips }: { first: string; second: string; chips: string[] }) {
+const POINTS = ["Structure preserved", "No LLM in the path", "Uploads never stored"];
+
+export function ogCard({ first, second, chips, points = POINTS }: { first: string; second: string; chips: string[]; points?: string[] }) {
   return new ImageResponse(
     (
       <div
@@ -45,7 +47,7 @@ export function ogCard({ first, second, chips }: { first: string; second: string
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 30, fontSize: 22, color: INK }}>
-          {["Structure preserved", "No LLM in the path", "Uploads never stored"].map((point) => (
+          {points.map((point) => (
             <span key={point} style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <span style={{ width: 9, height: 9, background: CINNABAR }} />
               {point}
