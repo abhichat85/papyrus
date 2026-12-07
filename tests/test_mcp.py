@@ -183,6 +183,32 @@ def test_convert_to_file_handles_a_whole_folder(session, tmp_path):
     assert "Wrote" in receipt
 
 
+def test_convert_to_file_names_a_folders_outputs_as_the_cli_does(session, tmp_path):
+    from typer.testing import CliRunner
+
+    from papyrus.cli import app
+
+    tree = tmp_path / "tree"
+    (tree / "sub").mkdir(parents=True)
+    for name, text in {
+        "sample.csv": "a,b\n1,2\n",
+        "sample.txt": "top",
+        "sub/sample.txt": "nested",
+        "manifest.txt": "not the manifest",
+        "con.txt": "a device name",
+    }.items():
+        (tree / name).write_text(text)
+
+    session.call("convert_to_file", path=str(tree), output_dir=str(tmp_path / "mcp"), recursive=True)
+    cli = CliRunner().invoke(app, ["convert", str(tree), "-r", "-q", "-o", str(tmp_path / "cli")])
+    assert cli.exit_code == 0, cli.output
+
+    mcp_names = sorted(p.name for p in (tmp_path / "mcp").iterdir())
+    assert mcp_names == sorted(p.name for p in (tmp_path / "cli").iterdir())
+    assert "sub-sample.md" in mcp_names
+    assert {"manifest-document.md", "con_.md"} <= set(mcp_names)
+
+
 def test_chunks_carry_citations(session):
     import json
 

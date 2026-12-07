@@ -33,6 +33,15 @@ claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp
 
 In a JSON host config, use `"papyrus-engine[ocr]"` as the `--from` value. Without OCR, the default line above stays the shortest way in.
 
+## Output names
+
+`convert_to_file` names its outputs the way `papyrus convert <folder> -o`
+does, so the same tree gives the same files: each path under the folder is
+flattened into its stem (`sub/sample.txt` becomes `sub-sample.md`), and if
+two files would share a stem the extension and then a counter are added
+(`sample.csv` and `sample.txt` give `sample.md` and `sample-txt.md`).
+[Output package](output.md#stems) has the rest of the stem rules.
+
 ## Errors and slices
 
 A call that does nothing useful returns a tool error (`isError: true`), so
@@ -87,7 +96,7 @@ install first: `uvx` fetches it on the first call. There is also a skill that
 tells Claude Code when to use each tool; see
 [Claude Code guide](guides/mcp-claude-code.md).
 
-Tested on: pending
+Tested on: Claude Code 2.1.273 on macOS, 7 December 2026, with the line above: the server connected, and an agent called `list_supported_formats`, `inspect_document` and `convert_document` on a Word file.
 
 ## Claude Desktop
 
@@ -105,7 +114,7 @@ Config), then restart Claude Desktop:
 }
 ```
 
-Tested on: pending
+Tested on: not yet in Claude Desktop. The same server entry is verified in Claude Code and Cursor.
 
 ## Cursor
 
@@ -123,7 +132,7 @@ for every project:
 }
 ```
 
-Tested on: pending
+Tested on: Cursor agent CLI 2026.01.28 on macOS, 7 December 2026, with this `.cursor/mcp.json`: the server loaded after approval and listed its five tools. A signed-in agent run is still to do.
 
 ## VS Code
 
@@ -141,7 +150,7 @@ Add it to `.vscode/mcp.json`. VS Code uses `servers`, not `mcpServers`:
 }
 ```
 
-Tested on: pending
+Tested on: not yet in VS Code. The same server entry is verified in Claude Code and Cursor.
 
 ## Any other host
 

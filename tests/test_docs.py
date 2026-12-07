@@ -155,11 +155,12 @@ def test_install_lines_read_pip_install_papyrus_engine():
     assert "uvx --from papyrus-engine papyrus-mcp" in (DOCS / "mcp.md").read_text()
 
 
-def test_mcp_page_covers_each_host_with_a_pending_test_line():
+def test_mcp_page_says_how_each_host_was_tested():
     text = (DOCS / "mcp.md").read_text()
     for host in ("Claude Code", "Claude Desktop", "Cursor", "VS Code"):
         assert f"## {host}" in text
-    assert text.count("Tested on: pending") == 4
+    assert text.count("Tested on: ") == 4 and "Tested on: pending" not in text
+    assert "Tested on: Claude Code 2.1.273" in text
 
 
 def test_dev_page_has_no_base_url():
@@ -263,3 +264,33 @@ def test_cli_usage_lines_come_from_each_commands_own_arguments():
     assert "papyrus inspect [OPTIONS] PATH\n" in text
     assert "papyrus formats [OPTIONS]\n" in text
     assert "papyrus serve [OPTIONS]\n" in text
+
+
+def _typography_table() -> dict[str, str]:
+    """Code point → replacement, from the table in docs/output.md."""
+    text = (DOCS / "output.md").read_text()
+    section = text.split("## Typography", 1)[1].split("\n## ", 1)[0]
+    table: dict[str, str] = {}
+    for row in re.findall(r"^\|(.+)\|(.+)\|$", section, flags=re.M):
+        points = re.findall(r"U\+([0-9A-F]{4})", row[0])
+        becomes = re.findall(r"`([^`]+)`", row[1])
+        if points and becomes:
+            for point in points:
+                table[chr(int(point, 16))] = becomes[0]
+    return table
+
+
+def test_output_page_lists_every_typography_fold():
+    from papyrus.utils.text import _SMART
+
+    assert _typography_table() == _SMART
+
+
+def test_typography_is_folded_in_extracted_text_and_kept_in_markdown_passed_through(convert_bytes):
+    from papyrus import ConvertOptions
+
+    options = ConvertOptions(frontmatter=False)
+    source = "He said “hi” — it’s 3–4 days…"
+    folded = convert_bytes(source.encode(), "note.txt", options).markdown
+    assert 'He said "hi" -- it\'s 3-4 days...' in folded
+    assert source in convert_bytes(source.encode(), "note.md", options).markdown

@@ -207,6 +207,20 @@ follows [Semantic Versioning](https://semver.org/).
   it matches `X-Papyrus-Pages` for a document the limit cuts short; `pages` is still the file's own count.
 - A conversion run inside another (`convert_bytes` within an outer time budget) no longer reports
   `stopped_early` because an earlier one stopped; the outer conversion still does.
+- Word pictures sit where they appear in the document, with their alt text (a picture in a table
+  cell follows its table), instead of being collected at the end under an "Embedded images"
+  heading. A picture the body never points at still follows the body, with no heading.
+- `docs/output.md` documents typography folding: curly quotes become straight, an en dash `-`,
+  an em dash `--`, an ellipsis `...` and a no-break space a space, for stable tokens in search
+  and LLM input. The original characters are not kept. The behaviour is unchanged.
+- EPUB pictures are extracted as assets and linked where the chapter shows them. A picture that is
+  not kept (missing from the book, a spacer under `min_asset_bytes`, too large, or an SVG) no
+  longer leaves a link like `../images/map.png` to a file that was never written: it renders as
+  `` `[image: alt]` ``, as in placeholder mode, or as its alt text inside running text.
+- The MCP `convert_to_file` tool names a folder's outputs with the CLI's function
+  (`papyrus.naming.output_stem`), so the same tree gives the same names: `sub/sample.txt` is
+  `sub-sample.md` rather than a name from the file name alone, and `manifest` and Windows
+  device names are made safe.
 
 ### Removed
 

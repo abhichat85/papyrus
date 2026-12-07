@@ -60,7 +60,7 @@ from the command line, then point Claude at the Markdown:
 papyrus convert scan.pdf -o out/ --ocr
 ```
 
-Tested on: pending
+Tested on: Claude Code 2.1.273 on macOS, 7 December 2026: the server connected from step 1's line, and an agent called the Papyrus tools on a Word file.
 
 ## Read next
 

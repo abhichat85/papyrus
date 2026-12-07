@@ -151,6 +151,11 @@ class MarkdownRenderer:
             return ""
         alt = escape_text(str(block.content or "")).replace("]", "\\]")
         src = block.metadata.get("src", "")
+        if not src:
+            # The parser saw an image but did not keep it (missing, too small,
+            # too large): say so the way placeholder mode does, and link to
+            # nothing, since no file was written.
+            return f"`[image: {alt}]`" if alt else "`[image]`"
         if not is_safe_url(src):
             # A script URL never reaches the output, whatever built the IR.
             return f"`[image: {alt}]`" if mode == "placeholder" else alt

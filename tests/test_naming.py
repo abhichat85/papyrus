@@ -17,8 +17,7 @@ pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
 from papyrus.api.main import app
-from papyrus.cli import _stem
-from papyrus.naming import bundle_stem
+from papyrus.naming import bundle_stem, output_stem
 
 
 @pytest.fixture(scope="module")
@@ -51,8 +50,18 @@ def test_bundle_stem(filename, stem):
 
 
 def test_cli_stems_follow_the_same_rules():
-    assert _stem(Path("con.txt"), [], set()) == "con_"
-    assert _stem(Path("notes.md"), [], set()) == "notes"
+    assert output_stem(Path("con.txt"), [], set()) == "con_"
+    assert output_stem(Path("notes.md"), [], set()) == "notes"
+
+
+def test_output_stems_flatten_the_tree_and_never_collide(tmp_path):
+    (tmp_path / "sub").mkdir()
+    used: set[str] = set()
+    names = [
+        output_stem(tmp_path / rel, [tmp_path], used)
+        for rel in ("report.pdf", "report.docx", "sub/report.pdf", "sub-report.txt")
+    ]
+    assert names == ["report", "report-docx", "sub-report", "sub-report-txt"]
 
 
 def test_bundle_for_a_file_named_manifest_keeps_the_run_manifest(client, fixtures):
