@@ -34,7 +34,7 @@ dependencies = [
     # ── CLI ────────────────────────────────────────────────────
     # Below 0.28: from 0.28 Typer's help prints type names (<bool>, <str>)
     # beside every option, including its own --help.
-    "typer>=0.15.0,<0.28",
+    "typer>=0.15.0,<0.30",
     "rich>=13.9.0",
     # ── MCP server ─────────────────────────────────────────────
     # Core, not an extra: `uvx --from papyrus-engine papyrus-mcp` has to
