@@ -94,6 +94,97 @@ def test_docx_list_depth_comes_from_the_style_name(convert, fixtures):
     assert "  - Driven by two expansions" in convert(fixtures / "sample.docx").markdown
 
 
+def _noise_png(seed: int, side: int = 40) -> bytes:
+    """A PNG big enough to clear `min_asset_bytes`; distinct per seed so Word
+    stores each one as its own part."""
+    import io
+    import random
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    pixels = random.Random(seed).randbytes(side * side * 3)
+    Image.frombytes("RGB", (side, side), pixels).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+def _docx_with_images(orphan: bool = False) -> bytes:
+    """Text, a captioned picture, a table with a picture in a cell, text.
+
+    With `orphan`, a third picture is added and its drawing removed again, so
+    the image part stays in the package with nothing in the body pointing at it.
+    """
+    import io
+
+    import docx
+
+    def picture(run, seed: int, descr: str | None = None, title: str | None = None) -> None:
+        run.add_picture(io.BytesIO(_noise_png(seed)))
+        doc_pr = run._r.xpath(".//wp:docPr")[0]
+        if descr is not None:
+            doc_pr.set("descr", descr)
+        if title is not None:
+            doc_pr.set("title", title)
+
+    source = docx.Document()
+    source.add_paragraph("Before the chart.")
+    picture(source.add_paragraph().add_run(), 1, descr="Revenue by quarter")
+    source.add_paragraph("Between the chart and the table.")
+    grid = source.add_table(rows=2, cols=2)
+    grid.cell(0, 0).text, grid.cell(0, 1).text = "Region", "Logo"
+    grid.cell(1, 0).text = "North"
+    picture(grid.cell(1, 1).paragraphs[0].add_run(), 2, title="North logo")
+    source.add_paragraph("After the table.")
+    if orphan:
+        holder = source.add_paragraph()
+        picture(holder.add_run(), 3)
+        holder._p.getparent().remove(holder._p)
+    buffer = io.BytesIO()
+    source.save(buffer)
+    return buffer.getvalue()
+
+
+def test_docx_images_sit_where_they_occur_in_the_body(convert_bytes):
+    result = convert_bytes(_docx_with_images(), "pictures.docx")
+    blocks = result.document.blocks
+    summary = [(b.type, b.content if b.type in ("paragraph", "image") else None) for b in blocks]
+    assert summary == [
+        ("paragraph", "Before the chart."),
+        ("image", "Revenue by quarter"),
+        ("paragraph", "Between the chart and the table."),
+        ("table", None),
+        ("image", "North logo"),  # a picture in a cell follows its table
+        ("paragraph", "After the table."),
+    ]
+    assert "Embedded images" not in result.markdown
+    assert [a.filename for a in result.document.assets] == ["img-001-image1.png", "img-002-image2.png"]
+    first, second = (b for b in blocks if b.type == "image")
+    assert first.metadata == {"src": "assets/img-001-image1.png", "asset_id": "img-001"}
+    assert second.metadata["asset_id"] == "img-002"
+    md = result.markdown
+    assert md.index("Before the chart.") < md.index("![Revenue by quarter](assets/img-001-image1.png)")
+    assert md.index("![Revenue by quarter]") < md.index("Between the chart and the table.")
+
+
+def test_docx_image_the_body_never_points_at_is_appended_without_a_heading(convert_bytes):
+    result = convert_bytes(_docx_with_images(orphan=True), "pictures.docx")
+    blocks = result.document.blocks
+    assert [b.type for b in blocks][-2:] == ["paragraph", "image"]
+    assert blocks[-1].metadata["asset_id"] == "img-003"
+    assert not any(b.type == "heading" for b in blocks)
+
+
+def test_docx_images_follow_the_image_mode(convert_bytes):
+    from papyrus import ConvertOptions
+
+    data = _docx_with_images()
+    placeholder = convert_bytes(data, "p.docx", ConvertOptions(images="placeholder")).markdown
+    assert placeholder.index("Before the chart.") < placeholder.index("`[image: Revenue by quarter]`")
+    omitted = convert_bytes(data, "p.docx", ConvertOptions(images="omit"))
+    assert not omitted.document.assets
+    assert not any(b.type == "image" for b in omitted.document.blocks)
+
+
 # ── PowerPoint ───────────────────────────────────────────────────────
 
 

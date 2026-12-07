@@ -35,6 +35,15 @@ Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engi
 `"papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus"` as the
 `--from` value. Without OCR, the default line above stays the shortest way in.
 
+## Output names
+
+`convert_to_file` names its outputs the way `papyrus convert <folder> -o`
+does, so the same tree gives the same files: each path under the folder is
+flattened into its stem (`sub/sample.txt` becomes `sub-sample.md`), and if
+two files would share a stem the extension and then a counter are added
+(`sample.csv` and `sample.txt` give `sample.md` and `sample-txt.md`).
+[Output package](output.md#stems) has the rest of the stem rules.
+
 ## Errors and slices
 
 A call that does nothing useful returns a tool error (`isError: true`), so

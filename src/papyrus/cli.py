@@ -23,7 +23,7 @@ from papyrus.converter import ConversionResult, Converter
 from papyrus.detect import detect
 from papyrus.errors import PapyrusError
 from papyrus.formats import listing, plugin_formats
-from papyrus.naming import sanitize_stem
+from papyrus.naming import output_stem
 from papyrus.utils.files import human_bytes
 
 app = typer.Typer(
@@ -201,7 +201,7 @@ def convert(
             if out_file:
                 written = result.write(output.parent, stem=output.stem)
             else:
-                written = result.write(output, stem=_stem(path, paths, used))
+                written = result.write(output, stem=output_stem(path, paths, used))
             if ir:
                 result.write_ir(written["markdown"].with_suffix(".json"))
             if not quiet:
@@ -337,35 +337,6 @@ def _usage_error(message: str) -> None:
     """Exit 2, like any other usage error, with the reason on stderr."""
     console.print(message, style="red", markup=False, highlight=False)
     raise typer.Exit(2)
-
-
-def _stem(path: Path, roots: list[Path], used: set[str]) -> str:
-    """Flatten a source path into a unique output stem.
-
-    `a/b/c.pdf` becomes `a-b-c`. Because the extension is dropped, a
-    directory holding `report.pdf` and `report.docx` would collide and one
-    conversion would silently overwrite the other — so collisions fall back
-    to including the extension, then a counter.
-    """
-    base = path.stem
-    for root in roots:
-        if root.is_dir():
-            try:
-                base = "-".join(path.relative_to(root).with_suffix("").parts)
-                break
-            except ValueError:
-                continue
-
-    base = sanitize_stem(base)
-    candidate = base
-    if candidate in used:
-        candidate = f"{base}-{path.suffix.lstrip('.')}" if path.suffix else base
-    counter = 2
-    while candidate in used:
-        candidate = f"{base}-{counter}"
-        counter += 1
-    used.add(candidate)
-    return candidate
 
 
 def _summary(results: list[tuple[Path, ConversionResult]], failures: list[tuple[Path, str]]) -> None:

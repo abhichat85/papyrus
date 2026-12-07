@@ -166,7 +166,10 @@ text content; the Markdown renderer adds the `**Speaker notes:**` label.
 
 `content` is the alt text. `metadata.src` is where the image lives
 (a URL, or a path in the bundle's asset folder); `metadata.asset_id`
-points into `assets` when the binary was extracted. The example is
+points into `assets` when the binary was extracted. An empty `src`
+means the parser saw an image but did not keep it (an EPUB picture that
+is missing from the book, too small or too large): the renderer shows
+`` `[image: alt]` ``, as in placeholder mode, and links to nothing. The example is
 the first block of `tests/fixtures/hard/photo.png` converted as-is.
 
 ```json

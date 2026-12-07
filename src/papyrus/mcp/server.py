@@ -40,6 +40,7 @@ from papyrus.converter import Converter
 from papyrus.detect import detect
 from papyrus.errors import PapyrusError
 from papyrus.formats import listing, plugin_formats
+from papyrus.naming import output_stem
 from papyrus.utils.files import human_bytes
 
 #: Roughly 5k tokens — a large but not ruinous slice of an agent's window.
@@ -334,14 +335,7 @@ def build_server(converter: Converter | None = None) -> Any:
                 failed.append(f"{target.name}: {exc}")
                 continue
 
-            stem = target.stem
-            if stem in used:
-                stem = f"{target.stem}-{target.suffix.lstrip('.')}"
-            counter = 2
-            while stem in used:
-                stem = f"{target.stem}-{counter}"
-                counter += 1
-            used.add(stem)
+            stem = output_stem(target, [source], used)  # the CLI's names, for the same tree
 
             outputs = [destination / f"{stem}.md"]
             if result.chunks:

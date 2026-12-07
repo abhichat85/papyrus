@@ -18,7 +18,8 @@ import sys
 from pathlib import Path
 
 from papyrus import Converter, ConvertOptions, PapyrusError
-from papyrus.cli import _collect, _stem  # the CLI's own naming, so the two agree
+from papyrus.cli import _collect
+from papyrus.naming import output_stem  # the CLI's own naming, so the two agree
 
 
 def main(argv: list[str]) -> int:
@@ -36,7 +37,7 @@ def main(argv: list[str]) -> int:
             result = converter.convert(path, options)
             # Reserve the stem only after a successful convert, as the CLI does,
             # so a file that fails does not take a name from one that works.
-            stem = _stem(path, [in_dir], used)
+            stem = output_stem(path, [in_dir], used)
             result.write(out_dir, stem=stem)
         except PapyrusError as exc:
             failed += 1
