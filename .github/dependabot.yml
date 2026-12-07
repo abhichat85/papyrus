@@ -1,6 +1,8 @@
 # Note: web/package-lock.json is generated with npm 10 (CI runs `npm ci`).
 # Dependabot uses its own npm to update lockfiles; if an npm PR fails
 # `npm ci` in CI, regenerate the lockfile with npm@10 on the PR branch.
+# Groups carry minor and patch updates only; each major version bump comes
+# as its own PR, so one breaking upgrade cannot block the safe ones.
 version: 2
 updates:
   - package-ecosystem: pip
@@ -11,6 +13,7 @@ updates:
     groups:
       python-deps:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: npm
     directory: "/web"
     schedule:
@@ -19,6 +22,7 @@ updates:
     groups:
       web-deps:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: npm
     directory: "/docs-site"
     schedule:
@@ -27,6 +31,7 @@ updates:
     groups:
       docs-site-deps:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
@@ -35,3 +40,4 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
