@@ -90,7 +90,7 @@ install first: `uvx` fetches it on the first call. There is also a skill that
 tells Claude Code when to use each tool; see
 [Claude Code guide](guides/mcp-claude-code.md).
 
-Tested on: pending
+Tested on: Claude Code 2.1.273 on macOS, 7 December 2026, with the line above: the server connected, and an agent called `list_supported_formats`, `inspect_document` and `convert_document` on a Word file.
 
 ## Claude Desktop
 
@@ -108,7 +108,7 @@ Config), then restart Claude Desktop:
 }
 ```
 
-Tested on: pending
+Tested on: not yet in Claude Desktop. The same server entry is verified in Claude Code and Cursor.
 
 ## Cursor
 
@@ -126,7 +126,7 @@ for every project:
 }
 ```
 
-Tested on: pending
+Tested on: Cursor agent CLI 2026.01.28 on macOS, 7 December 2026, with this `.cursor/mcp.json`: the server loaded after approval and listed its five tools. A signed-in agent run is still to do.
 
 ## VS Code
 
@@ -144,7 +144,7 @@ Add it to `.vscode/mcp.json`. VS Code uses `servers`, not `mcpServers`:
 }
 ```
 
-Tested on: pending
+Tested on: not yet in VS Code. The same server entry is verified in Claude Code and Cursor.
 
 ## Any other host
 
