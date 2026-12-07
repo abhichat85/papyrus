@@ -344,7 +344,7 @@ See [`AGENTS.md`](https://github.com/abhichat85/papyrus/blob/main/AGENTS.md) for
 ## Benchmarks
 
 37 real public documents, scored against ground truth taken from the source
-files themselves, never from any tool's output. Run 2026-12-06 on GitHub
+files themselves, never from any tool's output. Run 2026-12-07 on GitHub
 Actions (`ubuntu-latest`, CPU only), every tool in its own job on a machine
 GitHub assigned. The CPUs differed, so each tool's job also converted the corpus
 with Papyrus on the same machine: the "same machine" row compares speed on one
@@ -352,23 +352,23 @@ CPU, and the absolute times come from each job's own machine.
 
 | | Papyrus 0.1.0 | MarkItDown 0.1.9 | Docling 2.156.0 | Marker 2.2.1 fast | Marker 2.2.1 balanced | MinerU 4.3.0 basic |
 |---|---:|---:|---:|---:|---:|---:|
-| converted (of 37 real documents) | 37 | 36 | 34 | 28 of 35 accepted | 15 of 35 accepted | 8 of 8 accepted |
-| text recall | **95%** | 91% | 94% | 92% | 96% | 94% |
-| heading recall | 94% | 62% | 91% | 80% | 70% | **99%** |
-| table cell recall | 87% | **94%** | 95% | 66% | 69% | — |
-| median seconds per document | **0.02** | 0.14 | 0.09 | 2.59 | 3.18 | 21.23 |
-| median time vs Papyrus, same machine (Papyrus = 1×) | 1× | 4.4× | 4.7× | 85× | 177× | 8.4× |
-| seconds for all 7 PDFs | 56.9 | **30.8** | 451 | 156 | — (0 of 7 converted) | 256 |
-| seconds per PDF page | 0.30 | **0.16** | 2.39 | 0.83 | — | 1.35 |
-| failures / timeouts | 0 / 0 | 1 / 0 | 3 / 0 | 7 / 0 | 2 / 18 | 0 / 0 |
+| converted (of 37 real documents) | 37 | 36 | 33 | 28 of 35 accepted | 20 of 35 accepted | 8 of 8 accepted |
+| text recall | **95%** | 91% | 94% | 92% | 97% | 94% |
+| heading recall | 94% | 62% | 91% | 80% | 67% | **99%** |
+| table cell recall | 87% | **94%** | 95% | 66% | 65% | — |
+| median seconds per document | **0.02** | 0.13 | 0.16 | 1.96 | 3.22 | 22.19 |
+| median time vs Papyrus, same machine (Papyrus = 1×) | 1× | 4.3× | 7.1× | 73× | 258× | 7.9× |
+| seconds for all 7 PDFs | 55.8 | **30.3** | — (6 of 7 converted) | 107 | — (1 of 7 converted) | 273 |
+| seconds per PDF page | 0.30 | **0.16** | 3.30 (6 of 7 PDFs) | 0.57 | 51.26 (1 of 7 PDFs) | 1.44 |
+| failures / timeouts | 0 / 0 | 1 / 0 | 3 / 1 | 7 / 0 | 4 / 11 | 0 / 0 |
 
 Papyrus has the fastest median time per document of every tool in the
 benchmark, and the best text recall of the tools that converted every
-document (Marker balanced scores 96% on the 15 of 35 documents it finished within the
-time limit). MarkItDown is faster on PDFs
+document (Marker balanced scores 97% on the 20 of 35 documents it converted
+within the time limit). MarkItDown is faster on PDFs
 (seconds for all 7 PDFs) but drops PDF structure: it finds 0% of PDF
-headings. Docling has the best table-cell recall and is about 8× slower than
-Papyrus on PDFs. Marker and MinerU are PDF-first and do best on the scanned
+headings. Docling has the best table-cell recall and is about 7× slower than
+Papyrus per document on the same machine. Marker and MinerU are PDF-first and do best on the scanned
 PDF, where OCR is on by default; Papyrus's OCR is opt-in, so out of the box
 it reads nothing from a scan. Papyrus's gaps are Excel, HTML tables and scans
 without opt-in OCR, which [`bench/ANALYSIS.md`](https://github.com/abhichat85/papyrus/blob/main/bench/ANALYSIS.md) explains,
