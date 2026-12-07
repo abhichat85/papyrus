@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { friendlyError } from "@/lib/engine-errors";
 import { engineForm, relayHeaders } from "@/lib/server/convert-proxy";
+import { sharePath } from "@/lib/server/share-link";
 
 /**
  * Proxy to the Papyrus engine.
@@ -134,15 +135,18 @@ export async function POST(request: NextRequest) {
     // this one conversion. An older one has not; fetch them the old way.
     // Both are enrichments — a failure in either must never cost the user
     // their Markdown.
-    if ("chunks" in payload && "recovered" in payload) {
-      return NextResponse.json(payload, { headers: relayed });
+    let result = payload;
+    if (!("chunks" in payload && "recovered" in payload)) {
+      const [chunks, comparison] = await Promise.all([
+        fetchChunks(file, String(incoming.get("chunk_size") ?? 1200), headers),
+        fetchComparison(file, headers),
+      ]);
+      result = { ...payload, chunks, ...comparison };
     }
-    const [chunks, comparison] = await Promise.all([
-      fetchChunks(file, String(incoming.get("chunk_size") ?? 1200), headers),
-      fetchComparison(file, headers),
-    ]);
 
-    return NextResponse.json({ ...payload, chunks, ...comparison }, { headers: relayed });
+    // The share link is signed here, from the engine's own answer, and
+    // nowhere else (lib/server/share-link.ts).
+    return NextResponse.json({ ...result, share: sharePath(result) }, { headers: relayed });
   } catch (error) {
     if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
       return NextResponse.json(

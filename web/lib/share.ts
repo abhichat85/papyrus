@@ -140,11 +140,10 @@ const isLines = (value: unknown, count: number): value is string[] =>
   Array.isArray(value) && value.length <= count && value.every((line) => isText(line, LINE_WIDTH));
 
 /**
- * The payload, checked field by field, or null. Used on the way in
- * (POST /api/share) and on the way out (/s/<token>), so a card with a
- * missing or wrong-typed field is refused rather than rendered. The
- * ceilings are buildPayload's own, so a hand-made card can hold no more
- * than one the site makes. Only the known fields are kept.
+ * The payload, checked field by field, or null. Used before signing
+ * (lib/server/share-link.ts) and on the way out (/s/<token>), so a card with
+ * a missing or wrong-typed field is never signed or rendered. The ceilings
+ * are buildPayload's own. Only the known fields are kept.
  */
 export function parseSharePayload(value: unknown): SharePayload | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;

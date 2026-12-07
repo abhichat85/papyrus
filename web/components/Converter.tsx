@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { hexdump, humanBytes, structureMarks, tokenize } from "@/lib/markdown";
 import { durationBand, formatFromName, sizeBucket, track } from "@/lib/analytics";
-import { buildPayload } from "@/lib/share";
 import BatchList from "@/components/BatchList";
 import Ico from "@/components/Ico";
 import {
@@ -108,7 +107,6 @@ export default function Converter({
   const [limitLabel, setLimitLabel] = useState("Uploads are never stored — files are converted and discarded.");
   const [shares, setShares] = useState<Record<string, string>>({});
   const [shareError, setShareError] = useState<{ id: string; text: string } | null>(null);
-  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -344,44 +342,23 @@ export default function Converter({
     if (!selected?.result) return;
     const id = selected.id;
     const result = selected.result;
-    setSharing(true);
     setShareError(null);
+    // The server signed this link when it converted the file (lib/server/share-link.ts);
+    // there is nothing to send, so a card can only ever show a real conversion.
+    if (!result.share) {
+      setShareError({ id, text: "Share links are not set up on this server." });
+      return;
+    }
+    const url = `${window.location.origin}${result.share}`;
+    setShares((prev) => ({ ...prev, [id]: url }));
+    track("share_created", { format: result.format });
+    // Copying is a convenience. A clipboard permission prompt that the
+    // viewer declines must not read as "the link could not be built" —
+    // the link is on screen either way.
     try {
-      const response = await fetch("/api/share", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(
-          buildPayload({
-            filename: result.filename,
-            format: result.format,
-            title: result.title,
-            headline: result.headline ?? "Structure preserved, provenance attached.",
-            baseline: result.baseline ?? "",
-            markdown: result.markdown,
-            recovered: result.recovered ?? {},
-          }),
-        ),
-      });
-      const body = await response.json();
-      if (!response.ok) {
-        setShareError({ id, text: body.error ?? "Could not build a share link." });
-        return;
-      }
-      const url = `${window.location.origin}${body.path}`;
-      setShares((prev) => ({ ...prev, [id]: url }));
-      track("share_created", { format: result.format });
-      // Copying is a convenience. A clipboard permission prompt that the
-      // viewer declines must not read as "the link could not be built" —
-      // the link is on screen either way.
-      try {
-        await navigator.clipboard?.writeText(url);
-      } catch {
-        // The URL is rendered below; the reader can copy it by hand.
-      }
+      await navigator.clipboard?.writeText(url);
     } catch {
-      setShareError({ id, text: "Could not build a share link." });
-    } finally {
-      setSharing(false);
+      // The URL is rendered below; the reader can copy it by hand.
     }
   }, [selected]);
 
@@ -498,9 +475,9 @@ export default function Converter({
                 <Ico name="package" />
                 Download package
               </button>
-              <button className="btn btn--small" onClick={() => void share()} disabled={sharing}>
+              <button className="btn btn--small" onClick={() => void share()}>
                 <Ico name="share" />
-                {sharing ? "Sharing…" : shareUrl ? "Link ready" : "Share"}
+                {shareUrl ? "Link ready" : "Share"}
               </button>
             </>
           )}

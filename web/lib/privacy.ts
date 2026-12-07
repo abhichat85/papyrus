@@ -103,7 +103,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     title: "A share link carries its excerpt inside the address.",
     paragraphs: [
       "A share link holds a short excerpt of a conversion: the file name (first 60 characters), the format, the title, a one-line headline, and a few lines before and after. It is compressed into the link itself. We keep no database record or file copy of it.",
-      "Because the link contains the excerpt, the excerpt appears in the hosting provider's (Vercel's) request logs when the link is created and again whenever it is opened, as any address does. The link does not expire, and we have no record to delete. Anyone who has the link can read the excerpt, so share it as you would share the text.",
+      "Because the link contains the excerpt, the excerpt appears in the hosting provider's (Vercel's) request logs whenever the link is opened, as any address does. The link does not expire, and we have no record to delete. Anyone who has the link can read the excerpt, so share it as you would share the text.",
     ],
   },
   {
