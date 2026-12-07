@@ -15,6 +15,9 @@ export const HOSTED_PDF_PAGES = 40;
 /** What the hosted engine runs with beyond file size and pages (deploy/cloudrun.sh). */
 export const HOSTED_SECONDS = 40;
 export const HOSTED_ARCHIVE_MEMBERS = 100;
+/** What one archive may inflate to, nested archives included. */
+export const HOSTED_ARCHIVE_BYTES = 32 * 1024 * 1024;
+export const HOSTED_ARCHIVE_LABEL = "32 MB";
 export const HOSTED_RATE_PER_MINUTE = 20;
 
 /** Papyrus Core's own defaults on your machine (src/papyrus/config.py); you can raise them. */

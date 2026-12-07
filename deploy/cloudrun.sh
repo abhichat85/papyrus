@@ -31,6 +31,12 @@
 #   PAPYRUS_MAX_FILE_BYTES=4194304
 #       Uploads arrive through the Vercel web route, which caps bodies at
 #       4.5 MB; matching it makes the error message name the real limit.
+#   PAPYRUS_MAX_ARCHIVE_BYTES=33554432
+#       32 MB: what one archive may inflate to, across every archive nested
+#       inside it, with each member also held to the 4 MB file limit.
+#       Converting text costs roughly 13 times its size in memory, so the
+#       400 MB default would let one 4 MB upload outgrow the instance's
+#       2 GiB; 32 MB keeps two conversions well inside it.
 #   PAPYRUS_API_KEY (from Secret Manager)
 #       Only the web proxy, which holds the same key, can convert. Health
 #       and format listing stay open.
@@ -85,7 +91,7 @@ gcloud run deploy "$SERVICE" \
   --cpu 2 --memory 2Gi \
   --concurrency 2 --min-instances 0 --max-instances 3 \
   --timeout 60 --execution-environment gen2 \
-  --set-env-vars "WEB_CONCURRENCY=2,PAPYRUS_MAX_FILE_BYTES=4194304,PAPYRUS_MAX_PDF_PAGES=40,PAPYRUS_MAX_SECONDS=40,PAPYRUS_MAX_ARCHIVE_MEMBERS=100,PAPYRUS_RATE_LIMIT_PER_MINUTE=20" \
+  --set-env-vars "WEB_CONCURRENCY=2,PAPYRUS_MAX_FILE_BYTES=4194304,PAPYRUS_MAX_PDF_PAGES=40,PAPYRUS_MAX_SECONDS=40,PAPYRUS_MAX_ARCHIVE_MEMBERS=100,PAPYRUS_MAX_ARCHIVE_BYTES=33554432,PAPYRUS_RATE_LIMIT_PER_MINUTE=20" \
   --set-secrets "PAPYRUS_API_KEY=${SECRET}:latest"
 
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"

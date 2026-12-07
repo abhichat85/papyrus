@@ -50,11 +50,13 @@ def test_hosted_limits_equal_what_cloud_run_is_configured_with():
     assert _ts_number("HOSTED_PDF_PAGES") == int(env["PAPYRUS_MAX_PDF_PAGES"])
     assert _ts_number("HOSTED_SECONDS") == int(env["PAPYRUS_MAX_SECONDS"])
     assert _ts_number("HOSTED_ARCHIVE_MEMBERS") == int(env["PAPYRUS_MAX_ARCHIVE_MEMBERS"])
+    assert _ts_number("HOSTED_ARCHIVE_BYTES") == int(env["PAPYRUS_MAX_ARCHIVE_BYTES"])
     assert _ts_number("HOSTED_RATE_PER_MINUTE") == int(env["PAPYRUS_RATE_LIMIT_PER_MINUTE"])
 
 
 def test_hosted_file_label_matches_the_byte_limit():
     assert _bytes_label(_ts_string("HOSTED_FILE_LABEL")) == _ts_number("HOSTED_FILE_BYTES")
+    assert _bytes_label(_ts_string("HOSTED_ARCHIVE_LABEL")) == _ts_number("HOSTED_ARCHIVE_BYTES")
 
 
 def test_core_labels_equal_the_config_defaults():
@@ -108,7 +110,8 @@ def test_security_page_hard_coded_rows_match_the_engine():
         assert expected == attrs[key], f"/security says {key} defaults to {text}"
         assert hosted.strip('"') == text or key in env, f"/security hosted column for {key}"
         if key in env:
-            assert hosted.startswith("String(HOSTED_"), f"{key} is set on Cloud Run but hard-coded"
+            hosted_constant = hosted.startswith(("String(HOSTED_", "HOSTED_"))
+            assert hosted_constant, f"{key} is set on Cloud Run but hard-coded"
         checked += 1
     assert checked == len(attrs)
 
@@ -119,6 +122,7 @@ def test_security_page_takes_hosted_figures_from_limits_ts():
         "HOSTED_PDF_PAGES",
         "HOSTED_SECONDS",
         "HOSTED_ARCHIVE_MEMBERS",
+        "HOSTED_ARCHIVE_LABEL",
         "HOSTED_RATE_PER_MINUTE",
         "CORE_FILE_LABEL",
         "CORE_PDF_PAGES_LABEL",
