@@ -98,6 +98,37 @@ Papyrus output as HTML, still sanitise it** with your renderer's safe mode
 or a sanitiser such as DOMPurify, bleach or nh3, as you would any Markdown
 that came from a file someone else wrote.
 
+## Typography
+
+Text Papyrus extracts is folded to plain ASCII punctuation, so the same
+words give the same tokens whichever editor typed them: a search for
+`it's` finds a Word document's `it’s`, and an LLM or embedding model sees
+one spelling instead of two. This is the default and there is no option to
+turn it off.
+
+| Character | Becomes |
+|---|---|
+| ‘ ’ curly single quotes (U+2018, U+2019) | `'` |
+| “ ” curly double quotes (U+201C, U+201D) | `"` |
+| – en dash (U+2013) | `-` |
+| — em dash (U+2014) | `--` |
+| … ellipsis (U+2026) | `...` |
+| no-break space (U+00A0) | ` ` (a plain space) |
+
+Before that, text is Unicode NFKC-normalised, which also turns ligatures
+(`ﬁ` into `fi`), full-width letters and superscript digits (`x²` into
+`x2`) into their plain forms.
+
+The original characters are not kept, in the Markdown, the IR or the
+chunks. The frontmatter's `sha256` identifies the source file if you need
+them.
+
+It applies to the text of PDF, Word, PowerPoint, Excel, HTML and EPUB
+prose, email, RTF, XML and plain-text files. It does not apply to
+Markdown passed through, notebook Markdown cells, code (source files, logs
+and `<pre>` blocks), CSV and TSV cells, or JSON values: those keep their
+characters exactly.
+
 ## Stems
 
 The stem is the file name without its last extension, made safe on every

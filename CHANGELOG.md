@@ -205,6 +205,9 @@ follows [Semantic Versioning](https://semver.org/).
 - Word pictures sit where they appear in the document, with their alt text (a picture in a table
   cell follows its table), instead of being collected at the end under an "Embedded images"
   heading. A picture the body never points at still follows the body, with no heading.
+- `docs/output.md` documents typography folding: curly quotes become straight, an en dash `-`,
+  an em dash `--`, an ellipsis `...` and a no-break space a space, for stable tokens in search
+  and LLM input. The original characters are not kept. The behaviour is unchanged.
 
 ### Removed
 
