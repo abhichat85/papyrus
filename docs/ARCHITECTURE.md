@@ -155,7 +155,7 @@ and every one is an environment variable:
 | Archive nesting | 3 | — |
 | JSON nesting rendered | 64 (verbatim past 512) | — |
 | Extracted assets | 500 | `PAPYRUS_MAX_ASSETS` |
-| Time per conversion | none | `PAPYRUS_MAX_SECONDS` (CLI: `--max-seconds`) — checked between PDF pages and archive members, which stop at the page or file they reached, with a warning |
+| Time per conversion | none | `PAPYRUS_MAX_SECONDS` (CLI: `--max-seconds`) — checked between PDF pages, archive members, Word paragraphs, slides, sheets and EPUB chapters, which stop where they reached, with a warning |
 
 Archive members with absolute paths, drive letters, NUL bytes or `..`
 segments (with `/` or `\` as the separator) are dropped before they are read. Uploaded filenames go through `safe_name()` before touching

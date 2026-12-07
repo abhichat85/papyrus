@@ -30,6 +30,12 @@ _IGNORE_NAMES = (".DS_Store", "Thumbs.db", ".gitignore")
 # in a context variable rather than through the parser signature.
 _DEPTH: ContextVar[int] = ContextVar("papyrus_archive_depth", default=0)
 
+# Bytes inflated so far by this archive and every archive inside it. The
+# up-front check sees only one archive's own total, so without a shared
+# tally each nested archive could inflate a full `max_archive_bytes` of
+# its own. The outermost archive opens the tally; nested ones add to it.
+_INFLATED: ContextVar[list[int] | None] = ContextVar("papyrus_archive_inflated", default=None)
+
 
 class ArchiveParser(BaseParser):
     formats = ("zip",)
@@ -50,6 +56,26 @@ class ArchiveParser(BaseParser):
         if depth >= limits.max_recursion_depth:
             raise LimitExceededError(f"Archive nesting deeper than {limits.max_recursion_depth}.")
 
+        inflated = _INFLATED.get()
+        token = None
+        if inflated is None:
+            inflated = [0]
+            token = _INFLATED.set(inflated)
+        try:
+            return self._parse_members(archive, doc, options, depth, inflated)
+        finally:
+            if token is not None:
+                _INFLATED.reset(token)
+
+    def _parse_members(
+        self,
+        archive: zipfile.ZipFile,
+        doc: Document,
+        options: ConvertOptions,
+        depth: int,
+        inflated: list[int],
+    ) -> Document:
+        limits = options.limits
         with archive:
             members = [m for m in archive.infolist() if _wanted(m)]
             total_uncompressed = sum(m.file_size for m in members)
@@ -99,6 +125,27 @@ class ArchiveParser(BaseParser):
                     mark_stopped()
                     break
                 name = member.filename
+                # A member is a file: it gets the same ceiling as an upload.
+                # Measured before this guard, a 3.4 MB archive (random
+                # padding keeps its overall ratio low) inflated one 190 MB
+                # text member and peaked at 2.5 GB of memory converting it.
+                if member.file_size > limits.max_file_bytes:
+                    doc.add(rule())
+                    doc.add(heading(name, 2, member=name))
+                    message = (
+                        f"expands to {human_bytes(member.file_size)}, over the "
+                        f"{human_bytes(limits.max_file_bytes)} per-file limit"
+                    )
+                    doc.add(paragraph(f"*Skipped: {message}.*"))
+                    doc.warn(f"'{name}': {message}.")
+                    continue
+                if inflated[0] + member.file_size > limits.max_archive_bytes:
+                    doc.warn(
+                        f"Converted the first {index} of {len(members)} files; together they reach the "
+                        f"{human_bytes(limits.max_archive_bytes)} expansion ceiling."
+                    )
+                    break
+                inflated[0] += member.file_size
                 try:
                     payload = archive.read(member)
                 except Exception as exc:

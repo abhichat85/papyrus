@@ -203,14 +203,15 @@ def test_estimate_pages_caps_each_document_at_the_page_and_slide_limits(fixtures
     assert estimate_pages(b"hello", "t.txt", limits) is None
 
 
-def test_count_pages_counts_a_member_over_the_file_limit_as_conversion_does():
-    # The archive parser converts a member however large it is (the archive
-    # limits bound the expansion), so the count includes it too.
-    limits = Limits(max_file_bytes=1000)
+def test_count_pages_skips_a_member_over_the_file_limit_as_conversion_does():
+    # A member is a file: the archive parser skips one past the per-file
+    # limit unconverted, so the count leaves it out too.
+    limits = Limits(max_file_bytes=1200)
     member = _pdf(3)
     assert len(member) > limits.max_file_bytes
-    archive = _zip({"big.pdf": member})
+    archive = _zip({"big.pdf": member, "small.pdf": _pdf(1)})
     assert len(archive) <= limits.max_file_bytes
     result = Converter().convert_bytes(archive, "a.zip", ConvertOptions(limits=limits))
-    assert billable_pages(result) == 3
-    assert estimate_pages(archive, "a.zip", limits) == 3
+    assert any("'big.pdf'" in w and "per-file limit" in w for w in result.warnings)
+    assert billable_pages(result) == 1
+    assert estimate_pages(archive, "a.zip", limits) == 1
