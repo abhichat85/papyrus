@@ -52,6 +52,7 @@ def test_script_sets_env_and_the_database_secret():
     # The app's guard against billing a request the platform already timed out.
     assert "PAPYRUS_REQUEST_TIMEOUT=600" in text and "--timeout 600" in text
     assert "WEB_CONCURRENCY=1" in text
+    assert "PAPYRUS_MAX_ARCHIVE_BYTES=83886080" in text
     assert "DATABASE_URL=papyrus-database-url:latest" in text
 
 

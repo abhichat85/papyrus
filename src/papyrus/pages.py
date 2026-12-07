@@ -127,6 +127,8 @@ def _zip_pages(data: bytes, depth: int, limits: Limits) -> list[tuple[str, int]]
 
         documents: list[tuple[str, int]] = []
         for member in members:
+            if member.file_size > limits.max_file_bytes:
+                continue  # the archive parser skips it unconverted, so it has no pages
             try:
                 with archive.open(member) as stream:
                     head = stream.read(16)

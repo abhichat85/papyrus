@@ -226,6 +226,22 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+- Small uploads that cost far more than their size:
+  - A ZIP member larger than the per-file limit is skipped with a note instead of inflated, and
+    archives nested inside an archive share one `PAPYRUS_MAX_ARCHIVE_BYTES` allowance. A 3.4 MB
+    archive used to inflate a 190 MB member and peak at 2.5 GB of memory.
+  - DOCX, PPTX, XLSX and EPUB files get the archive's zip-bomb checks before they are read: total
+    expansion, and (except XLSX) the compression ratio of any XML or XHTML part over 1 MB. A
+    135 KB `.docx` used to run for minutes.
+  - Word paragraph styles are resolved once per document, not by scanning the style sheet for
+    every paragraph: 20,000 paragraphs take 0.3 s instead of 20 s.
+  - `PAPYRUS_MAX_SECONDS` is also checked between Word paragraphs, slides, sheets and EPUB
+    chapters, not only PDF pages and archive members.
+  - The hosted demo engine allows 32 MB of archive expansion and Papyrus Dev 80 MB, instead of
+    the 400 MB default.
+- Share links are signed only for a conversion the site itself just ran. `POST /api/share`,
+  which signed any card a caller sent, is gone, so nobody can put their own text on a
+  Papyrus-branded share page.
 - The site now runs Next.js 16.4.6, outside the range of a critical advisory
   for Next.js 16.0.0–16.4.4 (remote code execution in `next/og`'s
   `ImageResponse`, GHSA-vcvr-r3jv-pc5j), and DOMPurify 3.5.0, which fixes

@@ -26,9 +26,9 @@ CLI, the Python library, the MCP server and the HTTP server all read these.
 | `PAPYRUS_MAX_CSV_ROWS` | `50000` | A CSV, TSV or JSON Lines file is cut at that row or record, with a warning. |
 | `PAPYRUS_MAX_ARCHIVE_MEMBERS` | `500` | A ZIP converts that many files and skips the rest, with a warning. |
 | `PAPYRUS_MAX_ARCHIVE_RATIO` | `200` | A ZIP that expands more than this many times its size is refused as a likely zip bomb (`limit_exceeded`). |
-| `PAPYRUS_MAX_ARCHIVE_BYTES` | `419430400` (400 MB) | A ZIP that expands past this is refused (`limit_exceeded`). |
+| `PAPYRUS_MAX_ARCHIVE_BYTES` | `419430400` (400 MB) | A ZIP that expands past this is refused (`limit_exceeded`); archives nested inside it share the same allowance, and conversion stops with a warning when they reach it. A DOCX, PPTX, XLSX or EPUB that expands past it is refused too. |
 | `PAPYRUS_MAX_ASSETS` | `500` | Image extraction stops at that many images. |
-| `PAPYRUS_MAX_SECONDS` | `0` (no limit) | The conversion stops where it got to, with a warning: a PDF at the page it reached, a ZIP at the file it reached. |
+| `PAPYRUS_MAX_SECONDS` | `0` (no limit) | The conversion stops where it got to, with a warning: a PDF at the page it reached, a ZIP at the file it reached, and a Word document, deck, workbook or EPUB at the paragraph, slide, sheet or chapter it reached. |
 
 ZIPs inside ZIPs are followed three levels deep, and JSON is rendered 64
 levels deep (deeper values are left out with a warning; a file nested more

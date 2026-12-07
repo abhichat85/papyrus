@@ -29,6 +29,11 @@
 #       The same 600 s, told to the app: a response that only arrives within
 #       10 s of it (the platform has sent the client its own 504) bills 0
 #       and is recorded as a 504.
+#   PAPYRUS_MAX_ARCHIVE_BYTES=83886080
+#       80 MB: what one archive may inflate to, nested archives included,
+#       with each member also held to the plan's file limit. The 400 MB
+#       default, at roughly 13 times its size in memory to convert, would
+#       outgrow the instance's 4 GiB; 80 MB stays near a quarter of it.
 #   --max-instances 10
 #       The spend cap, and the ceiling on conversions in flight. The app
 #       also allows at most 3 Free conversions at once across the service.
@@ -83,7 +88,7 @@ gcloud run deploy "$SERVICE" \
   --cpu 4 --memory 4Gi \
   --concurrency 1 --min-instances 0 --max-instances 10 \
   --timeout 600 --execution-environment gen2 \
-  --set-env-vars "PAPYRUS_HOSTED=1,PAPYRUS_MAX_SECONDS=540,PAPYRUS_REQUEST_TIMEOUT=600,WEB_CONCURRENCY=1" \
+  --set-env-vars "PAPYRUS_HOSTED=1,PAPYRUS_MAX_SECONDS=540,PAPYRUS_MAX_ARCHIVE_BYTES=83886080,PAPYRUS_REQUEST_TIMEOUT=600,WEB_CONCURRENCY=1" \
   --set-secrets "DATABASE_URL=papyrus-database-url:latest"
 
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"

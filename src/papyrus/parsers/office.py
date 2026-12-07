@@ -33,10 +33,12 @@ from papyrus.ir import (
 )
 from papyrus.parsers.base import BaseParser
 from papyrus.parsers.numfmt import format_number
+from papyrus.utils.deadline import expired, mark_stopped
 from papyrus.utils.files import safe_name
 from papyrus.utils.sanitize import is_safe_url
 from papyrus.utils.tables import alignments, split_header, trim  # noqa: F401
 from papyrus.utils.text import clean, slugify
+from papyrus.utils.zipguard import check_container_bytes
 
 W_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
@@ -61,6 +63,7 @@ class DocxParser(BaseParser):
         from docx.text.paragraph import Paragraph as DocxParagraph
 
         doc = self.new_document(data, filename, detection)
+        check_container_bytes(data, options.limits, "Word document")
         try:
             source = docx.Document(io.BytesIO(data))
         except Exception as exc:
@@ -73,6 +76,8 @@ class DocxParser(BaseParser):
         pending: list[ListItem] = []
         pending_ordered = False
         images = _DocxImages(source, doc, options) if options.images != "omit" else None
+        style_name = _DocxStyleNames(source)
+        page_breaks = 0
 
         def flush() -> None:
             nonlocal pending, pending_ordered
@@ -80,7 +85,17 @@ class DocxParser(BaseParser):
                 doc.add(list_block(pending, ordered=pending_ordered))
                 pending = []
 
-        for item in _iter_body(source):
+        body = _iter_body(source)
+        for index, item in enumerate(body):
+            # Always read at least one block, so a budget that is already
+            # spent still yields something to show.
+            if index and expired():
+                doc.warn(
+                    f"Converted the first {index} of {len(body)} paragraphs and tables; "
+                    f"the time limit of {options.limits.max_seconds} s was reached."
+                )
+                mark_stopped()
+                break
             if isinstance(item, DocxTable):
                 flush()
                 block = _docx_table(item)
@@ -96,11 +111,12 @@ class DocxParser(BaseParser):
                 continue
 
             text = _docx_paragraph_text(item)
-            style = (item.style.name if item.style else "") or ""
+            style = style_name(item)
 
             if _has_page_break(item):
                 flush()
-                doc.add(page_break(len([b for b in doc.blocks if b.type == "page_break"]) + 2))
+                page_breaks += 1
+                doc.add(page_break(page_breaks + 1))
 
             charts = _docx_charts(item)
             pictures = images.blocks_in(item._p) if images else []
@@ -111,7 +127,7 @@ class DocxParser(BaseParser):
                     doc.extend(pictures)
                 continue
 
-            level = _list_level(item)
+            level = _list_level(item, style)
             if level is not None:
                 ordered = bool(_LIST_NUMBER.search(style)) or _is_numbered(item)
                 if pending and ordered != pending_ordered:
@@ -151,6 +167,36 @@ class DocxParser(BaseParser):
         if not doc.blocks:
             doc.warn("Word document contained no readable content.")
         return doc
+
+
+class _DocxStyleNames:
+    """Paragraph style names, resolved once per document.
+
+    `Paragraph.style` in python-docx answers the same question, but for every
+    paragraph without an explicit style it scans the whole style sheet for
+    the default, and the parser read it four times per paragraph: about a
+    millisecond each, so a 135 KB file of a million empty paragraphs held a
+    worker for many minutes. This is the same lookup with the scan done
+    once: the first
+    style with the id wins, a style of the wrong type falls back to the
+    default, and the default is the last paragraph style marked default.
+    """
+
+    def __init__(self, source: Any) -> None:
+        from docx.enum.style import WD_STYLE_TYPE
+
+        self._by_id: dict[str, str | None] = {}
+        for style in source.styles:
+            if style.style_id and style.style_id not in self._by_id:
+                is_paragraph = style.type == WD_STYLE_TYPE.PARAGRAPH
+                self._by_id[style.style_id] = (style.name or "") if is_paragraph else None
+        default = source.styles.default(WD_STYLE_TYPE.PARAGRAPH)
+        self._default = (default.name if default is not None else "") or ""
+
+    def __call__(self, para: Any) -> str:
+        style_id = para._p.style
+        name = self._by_id.get(style_id) if style_id else None
+        return self._default if name is None else name
 
 
 def _iter_body(source: Any) -> list[Any]:
@@ -256,10 +302,9 @@ def _hyperlink_target(para: Any, node: Any) -> str:
         return ""
 
 
-def _list_level(para: Any) -> int | None:
+def _list_level(para: Any, style: str) -> int | None:
     """Indent level if this paragraph is a list item, else None."""
     props = para._p.find(f"{W_NS}pPr")
-    style = (para.style.name if para.style else "") or ""
     num_pr = props.find(f"{W_NS}numPr") if props is not None else None
     if num_pr is None and not (_LIST_BULLET.search(style) or _LIST_NUMBER.search(style)):
         return None
@@ -493,6 +538,7 @@ class PptxParser(BaseParser):
         from pptx.enum.shapes import MSO_SHAPE_TYPE
 
         doc = self.new_document(data, filename, detection)
+        check_container_bytes(data, options.limits, "Presentation")
         try:
             prs = Presentation(io.BytesIO(data))
         except Exception as exc:
@@ -511,6 +557,13 @@ class PptxParser(BaseParser):
         doc.metadata["slides"] = len(slides)
 
         for index, slide in enumerate(slides, 1):
+            if index > 1 and expired():
+                doc.warn(
+                    f"Converted the first {index - 1} of {len(slides)} slides; "
+                    f"the time limit of {options.limits.max_seconds} s was reached."
+                )
+                mark_stopped()
+                break
             title = _slide_title(slide)
             # No label: the heading below already names the slide.
             doc.add(page_break(index))
@@ -755,6 +808,9 @@ class XlsxParser(BaseParser):
         import openpyxl
 
         doc = self.new_document(data, filename, detection)
+        # Size only: the reader streams rows under the row and cell budgets,
+        # and a sheet of repeated values can honestly compress past 200:1.
+        check_container_bytes(data, options.limits, "Workbook", check_ratio=False)
         try:
             book = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True, keep_links=False)
         except Exception as exc:
@@ -768,7 +824,14 @@ class XlsxParser(BaseParser):
         comments = _xlsx_comments(data)
 
         try:
-            for name in sheet_names:
+            for position, name in enumerate(sheet_names):
+                if position and expired():
+                    doc.warn(
+                        f"Converted the first {position} of {len(sheet_names)} sheets; "
+                        f"the time limit of {limits.max_seconds} s was reached."
+                    )
+                    mark_stopped()
+                    break
                 sheet = book[name]
                 hidden = getattr(sheet, "sheet_state", "visible") != "visible"
                 if hidden and not options.include_hidden_sheets:

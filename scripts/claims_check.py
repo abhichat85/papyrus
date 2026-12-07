@@ -748,6 +748,17 @@ def collect_facts(root: Path, res: Results) -> Facts:
             f"src/papyrus/hosted/store.py CachedStore ttl = {m.group(1)}",
             ("revo", "remembers", "deleted key"),
         )
+    m = re.search(
+        r"^RATIO_FLOOR_BYTES\s*=\s*(\d+)\s*\*\s*(\d+)", read(root, "src/papyrus/utils/zipguard.py"), re.M
+    )
+    if m:
+        floor = int(m.group(1)) * int(m.group(2))
+        facts.add(
+            floor / (1024 * 1024),
+            "mb",
+            f"src/papyrus/utils/zipguard.py RATIO_FLOOR_BYTES = {floor}",
+            ("ratio",),
+        )
     m = re.search(r"^WORDS_PER_PAGE\s*=\s*(\d+)", read(root, "src/papyrus/pages.py"), re.M)
     if m:
         facts.add(int(m.group(1)), "words", f"src/papyrus/pages.py WORDS_PER_PAGE = {m.group(1)}")

@@ -33,6 +33,8 @@ export type ConvertResult = {
   baseline?: string;
   headline?: string;
   recovered?: Record<string, number>;
+  /** `/s/<token>`, signed by the server for this conversion; null when it cannot sign. */
+  share?: string | null;
 };
 
 export type ItemStatus = "waiting" | "converting" | "rate_limited" | "done" | "failed";

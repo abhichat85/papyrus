@@ -13,6 +13,7 @@ import {
   HOSTED_PDF_PAGES,
   HOSTED_RATE_PER_MINUTE,
   HOSTED_SECONDS,
+  HOSTED_ARCHIVE_LABEL,
 } from "@/lib/limits";
 import { GITHUB } from "@/lib/site";
 
@@ -30,7 +31,7 @@ const LIMITS: [string, string, string, string][] = [
   ["PAPYRUS_MAX_PDF_PAGES", "PDF pages", CORE_PDF_PAGES_LABEL, String(HOSTED_PDF_PAGES)],
   ["PAPYRUS_MAX_SECONDS", "Time for one conversion", "none", `${HOSTED_SECONDS} seconds`],
   ["PAPYRUS_MAX_ARCHIVE_MEMBERS", "Files in an archive", "500", String(HOSTED_ARCHIVE_MEMBERS)],
-  ["PAPYRUS_MAX_ARCHIVE_BYTES", "Archive size once unpacked", "400 MB", "400 MB"],
+  ["PAPYRUS_MAX_ARCHIVE_BYTES", "Archive size once unpacked", "400 MB", HOSTED_ARCHIVE_LABEL],
   ["PAPYRUS_MAX_ARCHIVE_RATIO", "Archive expansion ratio", "200 to 1", "200 to 1"],
   ["PAPYRUS_MAX_SLIDES", "Slides", "1,000", "1,000"],
   ["PAPYRUS_MAX_SHEET_ROWS", "Spreadsheet rows per sheet", "20,000", "20,000"],

@@ -24,8 +24,10 @@ from papyrus.errors import ParseError
 from papyrus.ir import Asset, Block, Document, heading, page_break
 from papyrus.parsers.base import BaseParser
 from papyrus.parsers.html import _walk
+from papyrus.utils.deadline import expired, mark_stopped
 from papyrus.utils.files import safe_name
 from papyrus.utils.text import clean, decode
+from papyrus.utils.zipguard import check_container
 
 
 class EpubParser(BaseParser):
@@ -43,6 +45,7 @@ class EpubParser(BaseParser):
             raise ParseError(f"Could not open EPUB: {exc}") from exc
 
         with archive:
+            check_container(archive, options.limits, "EPUB")
             opf_path = _find_opf(archive)
             if not opf_path:
                 raise ParseError("EPUB has no OPF package document.")
@@ -70,7 +73,17 @@ class EpubParser(BaseParser):
             names = set(archive.namelist())
             images = _EpubImages(archive, doc, options)
 
+            read = 0
             for index, href in enumerate(spine, 1):
+                # Always read at least one chapter, so a budget that is
+                # already spent still yields something to show.
+                if read and expired():
+                    doc.warn(
+                        f"Converted the first {read} of {len(spine)} chapters; "
+                        f"the time limit of {options.limits.max_seconds} s was reached."
+                    )
+                    mark_stopped()
+                    break
                 path = normpath(join(base, href.split("#")[0])) if base else href.split("#")[0]
                 if path not in names:
                     continue
@@ -79,6 +92,7 @@ class EpubParser(BaseParser):
                 except Exception:
                     doc.warn(f"Could not read chapter '{href}'.")
                     continue
+                read += 1
 
                 soup = BeautifulSoup(decode(raw), "lxml")
                 for tag in soup.find_all(["script", "style", "svg"]):

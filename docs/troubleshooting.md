@@ -199,7 +199,8 @@ Converted the first 120 of 400 pages; the time limit of 60 s was reached.
 ```
 
 `PAPYRUS_MAX_SECONDS` is set, and the conversion stopped where it got to. A ZIP
-says the same with files instead of pages. Raise the budget (`--max-seconds`
+says the same with files instead of pages, and Office files and EPUBs with
+paragraphs, slides, sheets or chapters. Raise the budget (`--max-seconds`
 on the command line, for one run), or set it to `0` for none. On Papyrus Dev the same situation is `504 timeout`, billed 0 pages:
 send the document in parts.
 
@@ -212,6 +213,15 @@ Compression ratio 1000:1 exceeds the 200:1 limit — refusing a likely zip bomb.
 The archive expands far past its size, as zip bombs do. If you trust it,
 raise `PAPYRUS_MAX_ARCHIVE_RATIO` (and `PAPYRUS_MAX_ARCHIVE_BYTES` if it
 expands past the 400 MB default). Over HTTP this is `422 limit_exceeded`.
+
+DOCX, PPTX, XLSX and EPUB files are ZIP archives too, and get the same
+check: the same message, naming the part (`word/document.xml`) whose ratio
+is too high. Only the markup they hold (XML, XHTML) is judged by its ratio,
+and only parts over 1 MB; images are not, so a mostly white scan is fine.
+
+A ZIP member larger than `PAPYRUS_MAX_FILE_BYTES` is skipped with
+`Skipped: expands to …, over the … per-file limit`, and the other files
+still convert.
 
 ## Running the HTTP server
 
