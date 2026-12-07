@@ -6,16 +6,15 @@ only when you ask for it.
 
 | Integration | Install | Guide |
 | --- | --- | --- |
-| LangChain loader (`PapyrusLoader`) | `pip install "papyrus-engine[langchain] @ git+https://github.com/abhichat85/papyrus"` | [RAG with LangChain](guides/rag-langchain.md) |
-| LlamaIndex reader (`PapyrusReader`) | `pip install "papyrus-engine[llamaindex] @ git+https://github.com/abhichat85/papyrus"` | [RAG with LlamaIndex](guides/rag-llamaindex.md) |
+| LangChain loader (`PapyrusLoader`) | `pip install "papyrus-engine[langchain]"` | [RAG with LangChain](guides/rag-langchain.md) |
+| LlamaIndex reader (`PapyrusReader`) | `pip install "papyrus-engine[llamaindex]"` | [RAG with LlamaIndex](guides/rag-llamaindex.md) |
 | MCP server (Claude Code, Claude Desktop, Cursor, VS Code) | `uvx`, see [MCP](mcp.md) | [Claude Code guide](guides/mcp-claude-code.md) |
 | Claude Code skill | copy a folder | [Claude Code guide](guides/mcp-claude-code.md) |
 | GitHub Actions and other CI | the CLI | [Papyrus in CI](guides/ci.md) |
 | Anything else | the [HTTP API](http-api.md) | |
 
-PyPI is not live yet, so the lines above install from source. Once
-`papyrus-engine` is published, they become `pip install "papyrus-engine[langchain]"`
-and `pip install "papyrus-engine[llamaindex]"`.
+To install from source instead, add ` @ git+https://github.com/abhichat85/papyrus`
+after the extra, inside the quotes.
 
 ## Metadata
 
@@ -41,8 +40,7 @@ silently.
 
 Ready-to-paste text for the LangChain and LlamaIndex integration lists. The
 maintainers of Papyrus open these themselves; nothing here is submitted
-automatically. Replace the install line with `pip install "papyrus-engine[langchain]"`
-(or `[llamaindex]`) once `papyrus-engine` is on PyPI.
+automatically.
 
 ### LangChain
 
@@ -57,7 +55,7 @@ page and sha256 checksum as flat metadata, so answers can cite where a fact
 came from.
 
 Install:
-  pip install "papyrus-engine[langchain] @ git+https://github.com/abhichat85/papyrus"
+  pip install "papyrus-engine[langchain]"
 
 Example:
   from papyrus.integrations.langchain import PapyrusLoader
@@ -84,7 +82,7 @@ page and sha256 checksum as flat metadata, and works as a file extractor for
 SimpleDirectoryReader.
 
 Install:
-  pip install "papyrus-engine[llamaindex] @ git+https://github.com/abhichat85/papyrus"
+  pip install "papyrus-engine[llamaindex]"
 
 Example:
   from papyrus.integrations.llamaindex import PapyrusReader

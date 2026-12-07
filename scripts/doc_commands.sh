@@ -5,7 +5,7 @@
 # docs/guides/*.md to appear here verbatim, and each ```python fence to appear
 # here or in scripts/doc_integration_snippets.sh (the LangChain and LlamaIndex
 # guides, which need those extras), so a page cannot show code CI never ran. Commands that
-# cannot run in CI (installing from git, `claude mcp add`, `docker compose up`,
+# cannot run in CI (installing from PyPI, `claude mcp add`, `docker compose up`,
 # calls to the live site) live in `sh` or `text` fences.
 #
 #   bash scripts/doc_commands.sh      # needs `papyrus` on PATH, with [api]

@@ -8,14 +8,13 @@ Papyrus Core runs on your machine; the file never leaves it.
 
 1. **Add the MCP server**
 
-   PyPI is not live yet, so use the GitHub source:
-
    ```sh
-   claude mcp add papyrus -- uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp
+   claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp
    ```
 
-   Once `papyrus-engine` is published, the line becomes
-   `claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp`. The five
+   To run the development version from source, use
+   `uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp` in place
+   of `uvx --from papyrus-engine papyrus-mcp`. The five
    tools are `inspect_document`, `convert_document`, `convert_to_file`,
    `convert_to_chunks` and `list_supported_formats`; see [MCP](../mcp.md).
 
@@ -24,10 +23,8 @@ Papyrus Core runs on your machine; the file never leaves it.
    and the line takes the OCR extra:
 
    ```sh
-   claude mcp add papyrus -- uvx --from "papyrus-engine[ocr] @ git+https://github.com/abhichat85/papyrus" papyrus-mcp
+   claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp
    ```
-
-   Once published, that line is `claude mcp add papyrus -- uvx --from "papyrus-engine[ocr]" papyrus-mcp`.
 
 2. **Add the skill (optional)**
 
