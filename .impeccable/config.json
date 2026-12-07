@@ -1,0 +1,37 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [
+      "web/public/samples/**"
+    ],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "web/public/samples/sample.html"
+        ],
+        "createdAt": "2026-12-05T23:01:08.087Z",
+        "reason": "Claude: sample input document for the converter demo, not site UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "web/public/samples/sample.html"
+        ],
+        "createdAt": "2026-12-05T23:01:08.140Z",
+        "reason": "Claude: sample input document for the converter demo, not site UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "tests/fixtures/sample.html"
+        ],
+        "createdAt": "2026-12-05T23:01:08.166Z",
+        "reason": "Claude: engine test fixture, not site UI"
+      }
+    ]
+  }
+}
