@@ -72,6 +72,7 @@ class DocxParser(BaseParser):
 
         pending: list[ListItem] = []
         pending_ordered = False
+        images = _DocxImages(source, doc, options) if options.images != "omit" else None
 
         def flush() -> None:
             nonlocal pending, pending_ordered
@@ -85,6 +86,10 @@ class DocxParser(BaseParser):
                 block = _docx_table(item)
                 if block:
                     doc.add(block)
+                # A table cell holds text in the IR, so a picture in a cell
+                # takes the nearest place a block can: right after its table.
+                if images:
+                    doc.extend(images.blocks_in(item._tbl))
                 continue
 
             if not isinstance(item, DocxParagraph):
@@ -98,11 +103,12 @@ class DocxParser(BaseParser):
                 doc.add(page_break(len([b for b in doc.blocks if b.type == "page_break"]) + 2))
 
             charts = _docx_charts(item)
+            pictures = images.blocks_in(item._p) if images else []
             if not text.strip():
-                if charts:
+                if charts or pictures:
                     flush()
-                    for chart in charts:
-                        doc.add(chart)
+                    doc.extend(charts)
+                    doc.extend(pictures)
                 continue
 
             level = _list_level(item)
@@ -112,29 +118,36 @@ class DocxParser(BaseParser):
                     flush()
                 pending_ordered = ordered
                 _append_nested(pending, ListItem(text), level)
+                if pictures:
+                    # The picture sits under this item, so the list ends here.
+                    flush()
+                    doc.extend(pictures)
                 continue
 
             flush()
             match = _HEADING_STYLE.match(style)
-            if match:
-                if style.lower().startswith("title"):
-                    doc.title = text
-                    continue
-                if style.lower().startswith("subtitle"):
-                    doc.add(paragraph(f"*{text}*"))
-                    continue
+            if match and style.lower().startswith("title"):
+                doc.title = text
+            elif match and style.lower().startswith("subtitle"):
+                doc.add(paragraph(f"*{text}*"))
+            elif match:
                 doc.add(heading(text, int(match.group(1) or 1)))
             elif style.lower().startswith(("quote", "intense quote")):
                 doc.add(quote(text))
             else:
                 doc.add(paragraph(text))
-            for chart in charts:
-                doc.add(chart)
+            doc.extend(charts)
+            doc.extend(pictures)
 
         flush()
 
-        if options.images != "omit":
-            _collect_docx_images(source, doc, options)
+        if images:
+            # Pictures the body never points at (a picture whose drawing was
+            # deleted, or one only an unread part refers to) cannot be placed
+            # in reading order, so they follow the body, with no heading of
+            # their own. Headers and footers have their own parts and are not
+            # read at all.
+            doc.extend(images.unplaced())
         if not doc.blocks:
             doc.warn("Word document contained no readable content.")
         return doc
@@ -363,27 +376,106 @@ def _docx_core_properties(source: Any) -> dict[str, Any]:
     return out
 
 
-def _collect_docx_images(source: Any, doc: Document, options: ConvertOptions) -> None:
-    limits = options.limits
-    for rel in source.part.rels.values():
+_WP_NS = "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}"
+_V_NS = "{urn:schemas-microsoft-com:vml}"
+_O_NS = "{urn:schemas-microsoft-com:office:office}"
+_MC_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
+_R_EMBED = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed"
+# A picture inside these is not one a reader sees: a tracked deletion, or the
+# legacy copy Word writes next to a modern drawing for older readers.
+_DOCX_HIDDEN_PICTURE = {f"{W_NS}del", f"{W_NS}moveFrom", _MC_FALLBACK}
+
+
+def _docx_pictures(element: Any) -> list[tuple[str, str]]:
+    """(relationship id, alt text) for each picture under `element`, in order.
+
+    Alt text is the drawing's description, else its title (Word's "Alt Text"
+    pane writes both to `wp:docPr`); a legacy VML picture carries `o:title`.
+    """
+    found: list[tuple[str, str]] = []
+    for node in element.iter(f"{_A_NS}blip", f"{_V_NS}imagedata"):
+        if any(a.tag in _DOCX_HIDDEN_PICTURE for a in node.iterancestors()):
+            continue
+        if node.tag == f"{_A_NS}blip":
+            rel_id = node.get(_R_EMBED)
+            alt = ""
+            drawing = next(node.iterancestors(f"{W_NS}drawing"), None)
+            doc_pr = drawing.find(f".//{_WP_NS}docPr") if drawing is not None else None
+            if doc_pr is not None:
+                alt = doc_pr.get("descr") or doc_pr.get("title") or ""
+        else:
+            rel_id = node.get(_R_ID)
+            alt = node.get(f"{_O_NS}title") or ""
+        if rel_id:
+            found.append((rel_id, clean(alt)))
+    return found
+
+
+class _DocxImages:
+    """The Word document's pictures, turned into assets as the body meets them.
+
+    Assets are numbered in reading order and named `img-NNN-<part name>`; a
+    picture used twice is one asset with two image blocks.
+    """
+
+    def __init__(self, source: Any, doc: Document, options: ConvertOptions) -> None:
+        self.rels = source.part.rels
+        self.doc = doc
+        self.options = options
+        self.seen: dict[str, Asset | None] = {}  # part name → asset, None if skipped
+        self.placed: set[str] = set()
+
+    def blocks_in(self, element: Any) -> list[Block]:
+        blocks: list[Block] = []
+        for rel_id, alt in _docx_pictures(element):
+            rel = self.rels.get(rel_id)
+            if rel is None:
+                continue
+            asset = self._asset(rel)
+            if asset is not None:
+                self.placed.add(asset.asset_id)
+                blocks.append(self._block(asset, alt))
+        return blocks
+
+    def unplaced(self) -> list[Block]:
+        blocks: list[Block] = []
+        for rel in self.rels.values():
+            asset = self._asset(rel)
+            if asset is not None and asset.asset_id not in self.placed:
+                self.placed.add(asset.asset_id)
+                blocks.append(self._block(asset, ""))
+        return blocks
+
+    def _block(self, asset: Asset, alt: str) -> Block:
+        return image(alt or asset.asset_id, f"{self.options.asset_dir}/{asset.filename}", asset.asset_id)
+
+    def _asset(self, rel: Any) -> Asset | None:
         if "image" not in rel.reltype or rel.is_external:
-            continue
-        if len(doc.assets) >= limits.max_assets:
-            doc.warn(f"Stopped after {limits.max_assets} images.")
-            break
+            return None
         try:
-            blob = rel.target_part.blob
+            part = rel.target_part
+            key = str(part.partname)
         except Exception:
-            continue
-        if len(blob) < limits.min_asset_bytes:
-            continue
-        name = safe_name(rel.target_part.partname.split("/")[-1], "image.png")
-        asset_id = f"img-{len(doc.assets) + 1:03d}"
-        doc.assets.append(Asset(asset_id, f"{asset_id}-{name}", rel.target_part.content_type, blob))
-    if doc.assets and options.images in ("extract", "reference"):
-        doc.add(heading("Embedded images", 2))
-        for asset in doc.assets:
-            doc.add(image(asset.asset_id, f"{options.asset_dir}/{asset.filename}", asset.asset_id))
+            return None
+        if key in self.seen:
+            return self.seen[key]
+        limits = self.options.limits
+        asset: Asset | None = None
+        if len(self.doc.assets) >= limits.max_assets:
+            if f"Stopped after {limits.max_assets} images." not in self.doc.warnings:
+                self.doc.warn(f"Stopped after {limits.max_assets} images.")
+        else:
+            try:
+                blob = part.blob
+            except Exception:
+                blob = b""
+            if len(blob) >= limits.min_asset_bytes:
+                name = safe_name(key.split("/")[-1], "image.png")
+                asset_id = f"img-{len(self.doc.assets) + 1:03d}"
+                asset = Asset(asset_id, f"{asset_id}-{name}", part.content_type, blob)
+                self.doc.assets.append(asset)
+        self.seen[key] = asset
+        return asset
 
 
 # ══════════════════════════════════════════════════════════════════════

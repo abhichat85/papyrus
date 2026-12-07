@@ -9,7 +9,7 @@ drift from the code; CI fails if it is stale.
 | --- | --- | --- | --- |
 | PDF (digital) | `.pdf` | Supported | Headings, tables, columns, page anchors. Running headers and footers are removed. |
 | PDF (scanned) | `.pdf` | Local only, with OCR | Hosted conversion shows a clear "run locally with OCR" warning. |
-| Word (DOCX) | `.docx`, `.docm` | Supported | Headings, lists, tables (merged cells), charts as tables, and tracked changes (as accepted). |
+| Word (DOCX) | `.docx`, `.docm` | Supported | Headings, lists, tables (merged cells), images where they appear, charts as tables, and tracked changes (as accepted). |
 | PowerPoint (PPTX) | `.pptx`, `.pptm` | Supported | Slides in reading order, tables and speaker notes. |
 | Spreadsheets (XLSX, CSV, TSV) | `.xlsx`, `.xlsm`, `.csv`, `.tsv`, `.tab` | Supported | Displayed or stored values, merged cells, comments. Hidden sheets are skipped unless asked for. |
 | HTML and web pages | `.html`, `.htm`, `.xhtml` | Supported | Through upload or the link trick. Navigation, page headers and footers, scripts and forms are dropped. |

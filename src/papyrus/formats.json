@@ -34,7 +34,7 @@
       "extensions": [".docx", ".docm"],
       "media_types": ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
       "limits": "50 MB per file.",
-      "notes": "Headings, lists, tables (merged cells), charts as tables, and tracked changes (as accepted).",
+      "notes": "Headings, lists, tables (merged cells), images where they appear, charts as tables, and tracked changes (as accepted).",
       "fixtures": ["sample.docx", "hard/merged-cells.docx", "hard/deep-lists.docx", "hard/unicode.docx"]
     },
     {

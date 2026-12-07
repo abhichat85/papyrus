@@ -202,6 +202,9 @@ follows [Semantic Versioning](https://semver.org/).
   it matches `X-Papyrus-Pages` for a document the limit cuts short; `pages` is still the file's own count.
 - A conversion run inside another (`convert_bytes` within an outer time budget) no longer reports
   `stopped_early` because an earlier one stopped; the outer conversion still does.
+- Word pictures sit where they appear in the document, with their alt text (a picture in a table
+  cell follows its table), instead of being collected at the end under an "Embedded images"
+  heading. A picture the body never points at still follows the body, with no heading.
 
 ### Removed
 
