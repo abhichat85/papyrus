@@ -82,7 +82,10 @@ describe("benchmark claims match bench/RESULTS.md", () => {
     const [papyrus, markitdown, docling] = row("PDF heading recall");
     expect(claim("pdf-headings").figure).toBe(papyrus);
     expect(markitdown).toBe("0%");
-    expect(docling).toBe("100%");
+    expect(docling).toMatch(/^100%/);
     expect(claim("pdf-headings").detail).toMatch(/MarkItDown found none/);
+    // Docling found every heading only in the PDFs it converted: the detail says which.
+    const partial = docling.match(/\((\d+ of \d+) converted\)/);
+    if (partial) expect(claim("pdf-headings").detail).toContain(`${partial[1]} PDFs it converted`);
   });
 });
