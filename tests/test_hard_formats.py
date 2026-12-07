@@ -746,6 +746,118 @@ def test_epub_keeps_chapters_headings_and_table(convert, fixtures):
     assert "| Station | Reading |" in r.markdown
 
 
+def _epub(chapter_body: str, members: dict[str, bytes]) -> bytes:
+    """A one-chapter EPUB at OEBPS/text/ch1.xhtml, with `members` added beside it."""
+    import io
+    import zipfile
+
+    opf = (
+        '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0">'
+        '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Pictures</dc:title></metadata>'
+        '<manifest><item id="ch1" href="text/ch1.xhtml" media-type="application/xhtml+xml"/></manifest>'
+        '<spine><itemref idref="ch1"/></spine></package>'
+    )
+    container = (
+        '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+        '<rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>'
+    )
+    chapter = (
+        '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>One</title></head>'
+        f"<body><h1>One</h1>{chapter_body}</body></html>"
+    )
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
+        z.writestr("META-INF/container.xml", container)
+        z.writestr("OEBPS/content.opf", opf)
+        z.writestr("OEBPS/text/ch1.xhtml", chapter)
+        for name, data in members.items():
+            z.writestr(name, data)
+    return buffer.getvalue()
+
+
+def _photo() -> bytes:
+    """A PNG over `min_asset_bytes`, so it is kept."""
+    import io
+    import random
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.frombytes("RGB", (40, 40), random.Random(7).randbytes(40 * 40 * 3)).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+def test_epub_image_is_extracted_and_linked_where_it_is_written():
+    photo = _photo()
+    data = _epub(
+        '<p>Before.</p><p><img src="../images/map.png" alt="Map"/></p>'
+        '<p>See <img src="../images/map.png" alt="the map"/> here.</p>',
+        {"OEBPS/images/map.png": photo},
+    )
+    r = Converter().convert_bytes(data, "book.epub")
+    assert [(a.filename, a.data) for a in r.document.assets] == [("img-001-map.png", photo)]
+    block = next(b for b in r.document.blocks if b.type == "image")
+    assert block.content == "Map"
+    assert block.metadata == {"src": "assets/img-001-map.png", "asset_id": "img-001"}
+    assert r.markdown.index("Before.") < r.markdown.index("![Map](assets/img-001-map.png)")
+    assert "See ![the map](assets/img-001-map.png) here." in r.markdown
+    assert "../images" not in r.markdown
+
+
+@pytest.mark.parametrize(
+    "members, limits",
+    [
+        ({}, {}),  # the image is not in the archive
+        ({"OEBPS/images/map.png": b"\x89PNG tiny"}, {}),  # a spacer, under min_asset_bytes
+        ({"OEBPS/images/map.png": b"\0" * 3_000_000}, {"max_file_bytes": 1_000_000}),  # too large
+    ],
+    ids=["missing", "tiny", "too-large"],
+)
+def test_epub_image_that_is_not_kept_leaves_no_dangling_link(members, limits):
+    from papyrus.config import Limits
+
+    data = _epub(
+        '<div><img src="../images/map.png" alt="Map of the stations"/></div>'
+        '<p>See <img src="../images/map.png" alt="the map"/> here.</p>'
+        '<p><img src="../images/map.png"/></p>',
+        members,
+    )
+    r = Converter().convert_bytes(data, "book.epub", ConvertOptions(limits=Limits(**limits)))
+    assert not r.document.assets
+    assert "map.png" not in r.markdown
+    # The same rendering as an image Papyrus does not keep in placeholder mode.
+    assert "`[image: Map of the stations]`" in r.markdown
+    assert "See the map here." in r.markdown
+    assert "`[image]`" in r.markdown
+
+
+def test_epub_images_follow_the_image_mode():
+    data = _epub('<p><img src="../images/map.png" alt="Map"/></p>', {"OEBPS/images/map.png": _photo()})
+    placeholder = Converter().convert_bytes(data, "b.epub", ConvertOptions(images="placeholder"))
+    assert "`[image: Map]`" in placeholder.markdown
+    assert "](" not in placeholder.markdown
+    omitted = Converter().convert_bytes(data, "b.epub", ConvertOptions(images="omit"))
+    assert not omitted.document.assets
+    assert "map.png" not in omitted.markdown
+    assert "[image" not in omitted.markdown
+
+
+def test_epub_svg_image_is_not_extracted():
+    """An SVG can carry script; it is never written out as an asset."""
+    data = _epub(
+        '<p><img src="../images/map.svg" alt="Map"/></p>', {"OEBPS/images/map.svg": b"<svg>" + b" " * 4096}
+    )
+    r = Converter().convert_bytes(data, "b.epub")
+    assert not r.document.assets
+    assert "`[image: Map]`" in r.markdown
+
+
+def test_epub_keeps_a_web_image_as_a_link():
+    data = _epub('<p><img src="https://example.com/cover.png" alt="Cover"/></p>', {})
+    assert "![Cover](https://example.com/cover.png)" in Converter().convert_bytes(data, "b.epub").markdown
+
+
 def test_xml_document_converts_to_readable_text(convert, fixtures):
     r = convert(fixtures / "hard" / "catalog.xml")
     assert "Papyrus Field Guide" in r.markdown

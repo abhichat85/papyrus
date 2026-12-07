@@ -208,6 +208,10 @@ follows [Semantic Versioning](https://semver.org/).
 - `docs/output.md` documents typography folding: curly quotes become straight, an en dash `-`,
   an em dash `--`, an ellipsis `...` and a no-break space a space, for stable tokens in search
   and LLM input. The original characters are not kept. The behaviour is unchanged.
+- EPUB pictures are extracted as assets and linked where the chapter shows them. A picture that is
+  not kept (missing from the book, a spacer under `min_asset_bytes`, too large, or an SVG) no
+  longer leaves a link like `../images/map.png` to a file that was never written: it renders as
+  `` `[image: alt]` ``, as in placeholder mode, or as its alt text inside running text.
 
 ### Removed
 
