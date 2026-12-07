@@ -33,7 +33,8 @@ beside it when asked for. Several inputs need a directory.
 The CLI writes no `manifest.json`. Converting a folder flattens each path
 into its stem (`a/b/c.pdf` becomes `a-b-c`); if two files would share a
 stem, the extension and then a counter are added, so nothing is
-overwritten.
+overwritten. The MCP `convert_to_file` tool names a folder's outputs the
+same way.
 
 ## HTTP: `response_format=bundle`
 

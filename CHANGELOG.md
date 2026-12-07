@@ -212,6 +212,10 @@ follows [Semantic Versioning](https://semver.org/).
   not kept (missing from the book, a spacer under `min_asset_bytes`, too large, or an SVG) no
   longer leaves a link like `../images/map.png` to a file that was never written: it renders as
   `` `[image: alt]` ``, as in placeholder mode, or as its alt text inside running text.
+- The MCP `convert_to_file` tool names a folder's outputs with the CLI's function
+  (`papyrus.naming.output_stem`), so the same tree gives the same names: `sub/sample.txt` is
+  `sub-sample.md` rather than a name from the file name alone, and `manifest` and Windows
+  device names are made safe.
 
 ### Removed
 
