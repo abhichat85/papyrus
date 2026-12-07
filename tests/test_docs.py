@@ -144,11 +144,12 @@ def test_install_is_honest_while_pypi_is_not_live():
                 assert "uvx" not in body and "claude mcp" not in body, page.name
 
 
-def test_mcp_page_covers_each_host_with_a_pending_test_line():
+def test_mcp_page_says_how_each_host_was_tested():
     text = (DOCS / "mcp.md").read_text()
     for host in ("Claude Code", "Claude Desktop", "Cursor", "VS Code"):
         assert f"## {host}" in text
-    assert text.count("Tested on: pending") == 4
+    assert text.count("Tested on: ") == 4 and "Tested on: pending" not in text
+    assert "Tested on: Claude Code 2.1.273" in text
 
 
 def test_dev_page_has_no_base_url():
