@@ -424,12 +424,42 @@ def rule_markitdown_pdf_structure(res: Results) -> Check:
     )
 
 
-def rule_docling_cells_and_slower(res: Results, claimed: int) -> Check:
+def _docling_best_cells(res: Results) -> Check:
     cells = _all_rows(res, r"table cell recall") or {}
     mine = _numeric(cells.get("Docling", "—"))
     better = [t for t, c in cells.items() if t != "Docling" and (_numeric(c) or 0) >= (mine or 0)]
     if mine is None or better:
         return False, f"table cell recall: Docling is not the highest ({', '.join(better)})"
+    return True, f"Docling table cell recall {cells['Docling']}"
+
+
+def rule_docling_cells_and_slower_same_machine(res: Results, claimed: int) -> Check:
+    """Docling's best table-cell recall, and its same-machine median time over Papyrus's,
+    rounded to the whole number the sentence states ("about N× slower ... per document")."""
+    ok, ev = _docling_best_cells(res)
+    if not ok:
+        return ok, ev
+    row = _all_rows(res, r"median time vs papyrus, same machine.*") or {}
+    if "Docling" not in row:
+        return False, "RESULTS.md has no same-machine median time row for Docling"
+    if _numeric(row.get("Papyrus", "—")) != 1:
+        return False, f"same-machine row: Papyrus is {row.get('Papyrus')}, not the 1× baseline"
+    ratio = _numeric(row["Docling"])
+    if ratio is None or ratio <= 1:
+        return False, f"same-machine row: Docling is {row['Docling']}, not slower than Papyrus"
+    if round(ratio) != claimed:
+        return (
+            False,
+            f"RESULTS.md says Docling is {row['Docling']} Papyrus on the same machine, not about {claimed}×",
+        )
+    return True, f"RESULTS.md: {ev}; median time vs Papyrus, same machine: Docling {row['Docling']}"
+
+
+def rule_docling_cells_and_slower(res: Results, claimed: int) -> Check:
+    ok, ev = _docling_best_cells(res)
+    if not ok:
+        return ok, ev
+    cells = _all_rows(res, r"table cell recall") or {}
     secs = pdf_seconds(res) or {}
     if not (secs.get("Docling") and secs.get("Papyrus")):
         return False, "RESULTS.md has no PDF seconds for Docling and Papyrus"
@@ -911,7 +941,7 @@ def check_text(
     for m in list(
         re.finditer(
             r"the best text recall of the tools that converted every\s+document \(Marker balanced scores"
-            r"\s+(\d+)% on the (\d+)\s+of (\d+) documents it finished within the\s+time limit\)",
+            r"\s+(\d+)% on the (\d+)\s+of (\d+) documents it (?:finished|converted)\s+within the\s+time limit\)",
             body,
         )
     ):
@@ -924,10 +954,17 @@ def check_text(
         body = body.replace(m.group(0), "")
     for m in list(
         re.finditer(
-            r"Docling has the best table-cell recall and is about (\d+)× slower than Papyrus on PDFs", body
+            r"Docling has the best table-cell recall and is about (\d+)× slower than\s+Papyrus"
+            r"\s+(on PDFs|per document on the same machine)",
+            body,
         )
     ):
-        ok, ev = rule_docling_cells_and_slower(ctx.res, int(m.group(1)))
+        rule = (
+            rule_docling_cells_and_slower
+            if m.group(2) == "on PDFs"
+            else rule_docling_cells_and_slower_same_machine
+        )
+        ok, ev = rule(ctx.res, int(m.group(1)))
         (claim.evidence if ok else claim.problems).append(ev)
         body = body.replace(m.group(0), "")
     for pattern, rule in (
@@ -1261,9 +1298,18 @@ def homepage_claims(ctx: Context) -> list[Claim]:
                 claim.problems.append(f"MarkItDown found {row.get('MarkItDown')}, not none")
             if "found them all" in full and first_number(row.get("Docling", "x")) != 100:
                 claim.problems.append(f"Docling found {row.get('Docling')}, not all")
+            partial = re.search(r"\((\d+ of \d+) converted\)", row.get("Docling", ""))
+            if "found them all" in full and partial and f"{partial.group(1)} PDFs it converted" not in full:
+                claim.problems.append(
+                    f"Docling converted {partial.group(1)} PDFs: say 'in the {partial.group(1)} PDFs it converted'"
+                )
             m = re.search(r"(about )?(\d+) times slower", full)
             secs = pdf_seconds(res) or {}
-            if m and secs.get("Papyrus") and secs.get("Docling"):
+            if m and not (secs.get("Papyrus") and secs.get("Docling")):
+                claim.problems.append(
+                    f"'{m.group(0)}' but RESULTS.md has no PDF seconds for Docling and Papyrus"
+                )
+            elif m:
                 ratio = secs["Docling"] / secs["Papyrus"]
                 times = round(ratio) if m.group(1) else math.floor(ratio)
                 if int(m.group(2)) != times:

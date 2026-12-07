@@ -778,6 +778,62 @@ def test_best_text_recall_counts_only_tools_that_converted_every_document():
     assert not ok and "MinerU" in why
 
 
+SAME_MACHINE = (
+    "| | Papyrus 1.0 | MarkItDown 1.1 | Docling 2.2 |\n"
+    "|---|---:|---:|---:|\n"
+    "| table cell recall | 87% | 94% | 95% |\n"
+    "| median time vs Papyrus, same machine (Papyrus = 1×) | 1× | 4.3× | 7.1× |\n"
+    "| seconds for all 7 PDFs | 55.8 | 30.3 | — (6 of 7 converted) |\n"
+)
+
+
+def test_docling_slower_per_document_is_recomputed_from_the_same_machine_row():
+    res = cc.parse_results(SAME_MACHINE)
+    ok, why = cc.rule_docling_cells_and_slower_same_machine(res, 7)
+    assert ok, why
+    assert "7.1×" in why
+    for claimed in (6, 8):
+        ok, why = cc.rule_docling_cells_and_slower_same_machine(res, claimed)
+        assert not ok and "7.1×" in why
+    # The PDF-seconds form has nothing to compute from once Docling misses a PDF.
+    ok, why = cc.rule_docling_cells_and_slower(res, 7)
+    assert not ok and "no PDF seconds" in why
+    # Docling's table-cell lead is part of the same sentence.
+    res.rows["table cell recall"][1] = "96%"
+    ok, why = cc.rule_docling_cells_and_slower_same_machine(res, 7)
+    assert not ok and "MarkItDown" in why
+
+
+def test_docling_same_machine_rule_needs_papyrus_as_the_baseline_and_docling_slower():
+    res = cc.parse_results(SAME_MACHINE.replace("| 1× | 4.3× | 7.1× |", "| 1× | 4.3× | 0.8× |"))
+    ok, why = cc.rule_docling_cells_and_slower_same_machine(res, 1)
+    assert not ok and "not slower" in why
+    res = cc.parse_results(SAME_MACHINE.replace("| 1× | 4.3× | 7.1× |", "| 2× | 4.3× | 7.1× |"))
+    ok, why = cc.rule_docling_cells_and_slower_same_machine(res, 7)
+    assert not ok and "baseline" in why
+    res = cc.parse_results(SAME_MACHINE.replace("| median time vs Papyrus", "| median time vs nobody"))
+    ok, why = cc.rule_docling_cells_and_slower_same_machine(res, 7)
+    assert not ok and "same-machine" in why
+
+
+def test_the_readme_docling_sentence_is_checked_against_the_same_machine_row():
+    res = cc.parse_results((ROOT / "bench" / "RESULTS.md").read_text())
+    ctx = cc.Context(ROOT, res, None, cc.collect_facts(ROOT, res))
+    readme = " ".join((ROOT / "README.md").read_text().split())
+    sentence = next(s for s in re.split(r"(?<=[.!?])\s+", readme) if s.startswith("Docling has the best"))
+    assert "per document on the same machine" in sentence
+
+    def problems_of(text: str) -> list[str]:
+        claim = cc.Claim("README", "README.md", text)
+        cc.check_text(ctx, claim, text)
+        return claim.problems
+
+    assert problems_of(sentence) == []
+    m = re.search(r"about (\d+)×", sentence)
+    wrong = sentence.replace(m.group(0), f"about {int(m.group(1)) + 2}×")
+    assert any("same machine" in p for p in problems_of(wrong))
+
+
 # --- /privacy, /sponsor and /security (spec section 8) ------------------------
 
 
@@ -862,3 +918,50 @@ def test_a_privacy_evidence_cite_that_no_longer_resolves_fails_the_claim(tmp_pat
     edit(tree, "docs/privacy-evidence.md", "web/lib/share.ts:4", "web/lib/share.ts:9999")
     assert cc.main(["--root", str(tree), "--write"]) == 1
     assert "outside the file" in capsys.readouterr().err
+
+
+HEADINGS_CLAIM = """
+    {
+      id: "pdf-headings",
+      text: "Finds every heading in the benchmark's PDFs",
+      href: "/benchmark#results",
+      figure: "100%",
+      detail: "of their headings found. MarkItDown found none; Docling found them allTAIL.",
+    },
+"""
+
+
+def headings_claims(tmp: Path, detail_tail: str, docling_heading: str, docling_secs: str) -> list[str]:
+    tree = make_tree(tmp)
+    edit(
+        tree,
+        "web/lib/claims.ts",
+        '    { id: "formats"',
+        HEADINGS_CLAIM.replace("TAIL", detail_tail) + '    { id: "formats"',
+    )
+    results = RESULTS_NEW.replace(
+        "| PDF heading recall | **100%** | 0% | **100%** |",
+        f"| PDF heading recall | **100%** | 0% | {docling_heading} |",
+    ).replace(
+        "| seconds for all 4 PDFs | **20** | 50 | 100 |",
+        f"| seconds for all 4 PDFs | **20** | 50 | {docling_secs} |",
+    )
+    res = cc.parse_results(results)
+    ctx = cc.Context(tree, res, None, cc.collect_facts(tree, res))
+    found = [c for c in cc.homepage_claims(ctx) if c.where.endswith("`pdf-headings`")]
+    assert len(found) == 1
+    return found[0].problems
+
+
+def test_docling_finding_every_heading_must_name_the_pdfs_it_converted(tmp_path):
+    partial = ("100% (3 of 4 converted)", "— (3 of 4 converted)")
+    assert headings_claims(tmp_path / "a", "", "100%", "100") == []
+    assert any("3 of 4" in p for p in headings_claims(tmp_path / "b", "", *partial))
+    assert headings_claims(tmp_path / "c", " in the 3 of 4 PDFs it converted", *partial) == []
+
+
+def test_a_docling_times_slower_with_no_pdf_seconds_to_compute_it_from_fails(tmp_path):
+    partial = ("100% (3 of 4 converted)", "— (3 of 4 converted)")
+    tail = " in the 3 of 4 PDFs it converted, about 5 times slower"
+    assert headings_claims(tmp_path / "a", ", about 5 times slower", "100%", "100") == []
+    assert any("no PDF seconds" in p for p in headings_claims(tmp_path / "b", tail, *partial))
