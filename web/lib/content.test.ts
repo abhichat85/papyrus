@@ -64,7 +64,7 @@ describe("unsafe URLs", () => {
     "javascript&Tab;:alert(1)",
     "java&NewLine;script:alert(1)",
     " JaVaScRiPt:alert(1)",
-    "data:text/html,<b>x</b>",
+    "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
     "vbscript:msgbox(1)",
   ];
   for (const url of bad) {
@@ -76,6 +76,14 @@ describe("unsafe URLs", () => {
     });
   }
 
+  it("never emits a data: URL whose destination holds raw HTML", () => {
+    // CommonMark (marked 18+) does not parse "<" inside "<...>", so the
+    // bracketed form is escaped text; the bare form is still a link, and "#".
+    const html = renderMarkdown("[a](<data:text/html,<b>x</b>>) [b](data:text/html,<b>x</b>)");
+    expect(html).not.toMatch(/(?:href|src)="[^"]*data:/i);
+    expect(html).not.toContain("<b>");
+  });
+
   it("neutralises a reference-style definition", () => {
     const html = renderMarkdown("[a][r] ![b][r]\n\n[r]: javascript:alert(1)");
     expect(html).toContain('href="#"');
@@ -85,7 +93,8 @@ describe("unsafe URLs", () => {
 
   it("keeps query strings with & and relative links", () => {
     const html = renderMarkdown("[a](https://x.test/?a=1&b=2) [b](/pricing) [c](#top)");
-    expect(html).toContain("a=1&b=2");
+    // "&" is entity-encoded in the attribute; the browser reads it back as "&".
+    expect(html).toContain('href="https://x.test/?a=1&amp;b=2"');
     expect(html).toContain('href="/pricing"');
     expect(html).toContain('href="#top"');
   });
