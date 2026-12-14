@@ -18,14 +18,14 @@
     "@auth/neon-adapter": "1.11.3",
     "@neondatabase/serverless": "1.2.2",
     "dompurify": "^3.5.1",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "lucide-react": "^1.88.0",
     "marked": "^18.4.0",
     "next": "^16.5.1",
     "next-auth": "5.0.0-beta.32",
     "pdf-lib": "^1.17.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "turndown": "^7.2.5",
     "turndown-plugin-gfm": "^1.0.2"
   },
@@ -33,14 +33,14 @@
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
     "@types/node": "^22.20.7",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "@types/turndown": "^5.0.6",
     "@types/ws": "^8.18.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.1",
     "typescript": "5.7.3",
     "vitest": "^5.1.2",
-    "ws": "^8.23.1"
+    "ws": "^8.23.2"
   }
 }
