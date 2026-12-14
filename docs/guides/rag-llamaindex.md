@@ -9,10 +9,10 @@ with no LLM, so the same file always gives the same chunks.
 1. **Install**
 
    ```sh
-   pip install "papyrus-engine[llamaindex] @ git+https://github.com/abhichat85/papyrus"
+   pip install "papyrus-engine[llamaindex]"
    ```
 
-   (`pip install "papyrus-engine[llamaindex]"` once it is published.)
+   (From source: `pip install "papyrus-engine[llamaindex] @ git+https://github.com/abhichat85/papyrus"`.)
 
 2. **Read a file**
 

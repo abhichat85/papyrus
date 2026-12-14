@@ -3,7 +3,7 @@
 #
 # tests/test_readme.py requires each line of a ```bash fence in README.md to
 # appear here verbatim, so the README cannot show a command CI never ran.
-# Commands that cannot run in CI (installing from git, `claude mcp add`,
+# Commands that cannot run in CI (installing from PyPI, `claude mcp add`,
 # `docker compose up`, calls to the live site) live in `sh` or `text` fences.
 #
 #   bash scripts/readme_commands.sh      # needs `papyrus` on PATH, with [api]

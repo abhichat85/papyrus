@@ -39,7 +39,7 @@ def test_issue_config_and_pr_template_exist():
 
 def test_changelog_calls_out_the_error_body_change():
     text = (ROOT / "CHANGELOG.md").read_text()
-    assert "## [Unreleased]" in text
+    assert "## [1.0.0]" in text
     assert "`detail`" in text and "`bad_request`" in text and "422" in text
 
 

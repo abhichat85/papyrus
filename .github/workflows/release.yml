@@ -1,7 +1,7 @@
 # Publish papyrus-engine to PyPI, then the MCP server to the official
 # MCP Registry, when a version tag is pushed:
 #
-#   git tag v0.1.0 && git push origin v0.1.0
+#   git tag v1.0.0 && git push origin v1.0.0
 #
 # No tokens are stored anywhere. PyPI trusts this workflow through
 # GitHub's OIDC identity ("trusted publishing"), and the MCP Registry does

@@ -1,9 +1,12 @@
 /**
- * Install lines, from one switch. `pip install papyrus-engine` only works
- * once the package is on PyPI; until then every install line on the site
- * shows the command that works today, straight from GitHub.
+ * Install lines, from one switch. `PYPI_LIVE` is true: `papyrus-engine` is
+ * on PyPI, so every install line on the site is the PyPI form. The GitHub
+ * source lines below are the fallback if the switch is ever turned off.
+ *
+ * Do not deploy this file before PyPI serves 1.0.0: until then the PyPI
+ * lines would 404 for anyone who copies them.
  */
-export const PYPI_LIVE = false;
+export const PYPI_LIVE = true;
 
 const SOURCE = "git+https://github.com/abhichat85/papyrus";
 

@@ -15,6 +15,6 @@ Short and runnable. CI runs every one of them (`tests/test_examples.py`, plus
 files in sorted order, non-recursive; the first `report.*` becomes `report.md`, a
 later one with the same stem becomes `report-pdf.md`, then `report-2.md`.
 
-Install first: `pip install "papyrus-engine[api,mcp]"` (from source until it is on
-PyPI: `pip install ".[api,mcp]"`). For the HTTP example, start the server with
+Install first: `pip install "papyrus-engine[api,mcp]"` (from a clone of the repo:
+`pip install ".[api,mcp]"`). For the HTTP example, start the server with
 `papyrus serve --port 8787` and set `PAPYRUS_API` if it is elsewhere.

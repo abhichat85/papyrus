@@ -1,6 +1,6 @@
 [project]
 name = "papyrus-engine"
-version = "0.1.0"
+version = "1.0.0"
 description = "Papyrus — the universal document ingestion engine. Any file in, agent-ready Markdown out."
 readme = "README.md"
 requires-python = ">=3.11"

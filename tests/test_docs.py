@@ -135,13 +135,24 @@ def test_forbidden_strings(page):
     assert "nothing is stored" not in text.lower()
 
 
-def test_install_is_honest_while_pypi_is_not_live():
+def test_install_is_the_pypi_line_and_git_is_never_primary():
     for page in PAGES:
         text = page.read_text()
-        for lang in ("bash",):
+        assert "PyPI is not live" not in text and "once it is published" not in text, page.name
+        for body in fenced(text, "bash"):
+            assert "pip install papyrus-engine" not in body, page.name
+            assert "uvx" not in body and "claude mcp" not in body, page.name
+        # A git install is a "from source" note in prose, never inside a code block.
+        for lang in ("sh", "bash", "yaml", "json", "text"):
             for body in fenced(text, lang):
-                assert "pip install papyrus-engine" not in body, page.name
-                assert "uvx" not in body and "claude mcp" not in body, page.name
+                assert "git+https" not in body, page.name
+
+
+def test_install_lines_read_pip_install_papyrus_engine():
+    assert "pip install papyrus-engine\n" in (DOCS / "quickstart.md").read_text()
+    assert "pip install papyrus-engine\n" in (DOCS / "python.md").read_text()
+    assert "pip install papyrus-engine\n" in (DOCS / "guides" / "ci.md").read_text()
+    assert "uvx --from papyrus-engine papyrus-mcp" in (DOCS / "mcp.md").read_text()
 
 
 def test_mcp_page_says_how_each_host_was_tested():

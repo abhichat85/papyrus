@@ -8,14 +8,12 @@ gives the same Markdown, and your files stay on your machine.
 
 1. **Install**
 
-   PyPI is not live yet, so install from source:
-
    ```sh
-   pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"
+   pip install papyrus-engine
    ```
 
-   Once `papyrus-engine` is published, `pip install papyrus-engine` becomes
-   the line. Extras: `[api]` for the HTTP server, `[ocr]` for scanned pages
+   To install the development version from source instead, use
+   `pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"`. Extras: `[api]` for the HTTP server, `[ocr]` for scanned pages
    (needs the Tesseract program on the host), `[langchain]` and
    `[llamaindex]` for the [framework integrations](integrations.md).
    [Installation](installation.md) has the details.

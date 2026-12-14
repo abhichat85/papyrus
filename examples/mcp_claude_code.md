@@ -9,12 +9,9 @@ documents as clean Markdown, deterministically and with no LLM in the loop.
 claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp
 ```
 
-Until `papyrus-engine` is published to PyPI, that line will not resolve. Install
-from source instead:
-
-```sh
-claude mcp add papyrus -- uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp
-```
+To run the development version from source, use
+`uvx --from git+https://github.com/abhichat85/papyrus papyrus-mcp` in place of
+`uvx --from papyrus-engine papyrus-mcp`.
 
 To keep the server inside one project, add `--env PAPYRUS_MCP_ROOT="$PWD"`
 before the server name: every read and write must then resolve inside
@@ -38,9 +35,8 @@ output files are only replaced when a call passes `overwrite=true`. See
 tools. CI runs it on every change.
 
 ```sh
-pip install "papyrus-engine @ git+https://github.com/abhichat85/papyrus"
+pip install papyrus-engine
 python examples/mcp_check.py
-# once published on PyPI: pip install papyrus-engine
 ```
 
 Then, in Claude Code, ask: "Use papyrus to read ./report.pdf and summarise it."

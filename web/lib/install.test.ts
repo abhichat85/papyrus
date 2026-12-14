@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  AGENT_PROMPT,
+  INSTALL,
+  INSTALL_API,
   INSTALL_HOSTS,
+  INSTALL_OCR,
+  INSTALL_SHORT,
   MCP_ADD,
   MCP_ADD_OCR,
   MCP_SERVER,
@@ -140,5 +145,23 @@ describe("the README's install badges", () => {
   it("link to the same installs the site builds, so they flip with the PyPI switch", () => {
     expect(readme).toContain(`(${cursorInstallUrl(MCP_SERVER)})`);
     expect(readme).toContain(`(${vscodeInstallUrl(MCP_SERVER)})`);
+  });
+});
+
+describe("install lines", () => {
+  it("are the PyPI form, since 1.0.0 is published", () => {
+    expect(PYPI_LIVE).toBe(true);
+    expect(INSTALL).toBe("pip install papyrus-engine");
+    expect(INSTALL_SHORT).toBe("pip install papyrus-engine");
+    expect(INSTALL_OCR).toBe('pip install "papyrus-engine[ocr]"');
+    expect(INSTALL_API).toBe('pip install "papyrus-engine[api]"');
+    expect(UVX).toBe("uvx --from papyrus-engine");
+    expect(MCP_ADD).toBe("claude mcp add papyrus -- uvx --from papyrus-engine papyrus-mcp");
+  });
+
+  it("never show a git install as the primary line", () => {
+    for (const line of [INSTALL, INSTALL_SHORT, INSTALL_OCR, INSTALL_API, UVX, MCP_ADD, AGENT_PROMPT]) {
+      expect(line).not.toContain("git+");
+    }
   });
 });

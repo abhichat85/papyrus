@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -446,8 +447,20 @@ def build_server(converter: Converter | None = None) -> Any:
     return server
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     """Console entry point: `papyrus-mcp`."""
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        prog="papyrus-mcp",
+        description="Papyrus MCP server. Speaks MCP over stdio; add it to an MCP host "
+        "rather than running it by hand.",
+    )
+    # Unknown flags are ignored, not fatal: a host or wrapper may pass extras, and
+    # exiting 2 would stop the server starting. stdout carries MCP, so note on stderr.
+    _, unknown = parser.parse_known_args(argv)
+    if unknown:
+        print(f"papyrus-mcp: ignoring unknown arguments: {' '.join(unknown)}", file=sys.stderr)
     build_server().run(transport="stdio")
 
 
