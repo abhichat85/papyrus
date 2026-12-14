@@ -35,15 +35,17 @@ The deploy scripts set the expansion ceiling to 32 MB for the demo engine
 
 ### Dependency upgrades
 
-- **PR #43 (merged 2026-12-14):** took #37/#38/#40, i.e. the web-deps group,
-  lucide-react 1.x and marked 18. marked 18 only moved two content-test
-  expectations, and the sanitizer is unchanged.
-- **The follow-up PR on `claude/wonderful-hopper-qmmoij`** takes:
-  - #44: docs-site fumadocs-core 16.20.2 and next 16.5.1.
-  - The parts of #46 not already on `main`: fflate 0.8.4 and ws 8.23.2.
-  - It also restores the exact pins on `react`, `react-dom` and their types, which PR #43 accidentally loosened to `^`.
+- **Merged 2026-12-14:**
+  - PR #43: the web-deps group, lucide-react 1.x, marked 18. The sanitizer is unchanged; two content tests moved with marked's CommonMark output.
+  - PR #48: docs-site fumadocs-core 16.20.2 and next 16.5.1, web fflate and ws, and the exact `react`/`react-dom`/types pins restored.
+  - Dependabot closed #37, #38, #40, #44, #46 and #47 as covered.
+- **Open, ready to take (patch/minor only, opened after #48):**
+  - #50 (web): lucide-react 1.90, marked 18.4.1, @playwright/test 1.66.
+  - #49 (docs site): fumadocs-core 16.20.4, @types/node 26.6.12.
 
-  **Next step: merge it once CI is green.** Dependabot should then close #38, #40, #44 and #46.
+  **Next step:** wait for green CI on each, then merge with a merge commit.
+  If one shows a conflict, Dependabot rebases it by itself; wait for that rather than editing its branch.
+  Keep exact pins exact: npm writes `^` on `npm install pkg@x`.
 
 ### Declined for now (left open on purpose)
 
@@ -52,13 +54,18 @@ The deploy scripts set the expansion ceiling to 32 MB for the demo engine
 | #36 | typer `<0.30` | typer 0.29.3 still prints `<bool>`/`<str>` on every `--help` row. `tests/test_cli.py` pins `<0.28` for exactly this. |
 | #39 | TypeScript 7 | typescript-eslint does not support TS 7.0 yet. |
 | #41 | ESLint 10 | eslint-plugin-react (via eslint-config-next) crashes loading `react/display-name`. |
-| #45 | fumadocs-mdx 16 (docs site) | A rewrite, not a bump: the `fumadocs-mdx` CLI and `defineDocs`/`runtime/server` are gone (new satteri compiler, Vite/Rolldown peers). `docs-site/source.config.ts`, `lib/source.ts` and the CI step `npx fumadocs-mdx` need porting. Treat it as its own task. |
+| #45 | fumadocs-mdx 16 (docs site, now 16.1.2) | A rewrite, not a bump: the `fumadocs-mdx` CLI and `defineDocs`/`runtime/server` are gone (new satteri compiler, Vite/Rolldown peers). `docs-site/source.config.ts`, `lib/source.ts` and the CI step `npx fumadocs-mdx` need porting. Treat it as its own task. |
 | #10 | Release 1.0.0 | Draft. Do not merge until PyPI is set up and the founder says go. |
 
 ## What only the founder can do
 
 None of these can be done from a cloud session: it has no Google Cloud or
 Vercel login.
+
+**Status on 2026-12-14: not done.** `GET https://papyrus-web.vercel.app/api/share`
+still answers 405, so the live site still runs the old share route (anyone
+can mint branded share pages). After a redeploy it answers 404. That is a
+safe way to check.
 
 1. **Redeploy the engine and the API** so the new limits take effect:
    ```
@@ -95,10 +102,10 @@ Vercel login.
 Paste this into a new session on the `abhichat85/papyrus` repository:
 
 > Read HANDOVER.md and AGENTS.md. Then:
-> 1. Check CI on the open PR from branch `claude/wonderful-hopper-qmmoij`. If it is
->    green and mergeable, merge it with a merge commit. If not, root-cause the failure,
->    fix it on that branch, and push. Do not skip or weaken tests.
-> 2. Confirm Dependabot closed #38, #40, #44 and #46. For #36, #39 and #41, check whether
+> 1. Check CI on Dependabot PRs #49 and #50. If green and mergeable, merge each with a
+>    merge commit. If one fails, root-cause it and fix it on a `claude/` branch in a
+>    new PR. Do not skip or weaken tests.
+> 2. For #36, #39 and #41, check whether
 >    a newer typer, typescript-eslint or eslint-plugin-react has fixed the blocker listed
 >    in HANDOVER.md. Take an upgrade only if the full checks pass. Leave #45 (a docs-site
 >    migration) unless I ask for it.
