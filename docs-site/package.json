@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "fumadocs-core": "16.20.2",
+    "fumadocs-core": "16.20.4",
     "fumadocs-mdx": "15.6.5",
     "next": "16.5.1",
     "react": "19.3.1",
@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@types/mdx": "2.0.14",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "hast-util-to-html": "9.0.7",
