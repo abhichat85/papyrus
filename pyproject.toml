@@ -23,7 +23,7 @@ dependencies = [
     # Pinned to a minor: since 2.x, find_tables runs the pymupdf-layout
     # model, and a different model version means different tables. Same
     # bytes in, same Markdown out has to hold across installs.
-    "pymupdf>=2.2,<2.3",
+    "pymupdf>=2.2,<2.4",
     "python-docx>=1.1.0",
     "python-pptx>=1.0.0",
     "openpyxl>=3.1.0",
